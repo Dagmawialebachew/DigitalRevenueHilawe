@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | Upgrade Financials Tab (`Settlements` + `Tax Reserve` Sub-Tabs), 15% Per-Stream Income Tax Vault & Matching Minimalist PDF Engine |
+| **Active Task / Request** | Declutter `Settlements` Sub-Tab & Build Visual `Tax` Tab (Money Flow, Doughnut Chart, Guide & Calculator) |
 | **Session Status** | ✅ **COMPLETED** |
 | **Overall Progress** | [████████████████████] 100% |
 | **Session Started** | 2026-11-29 13:40:00 (EAT) |
-| **Last Updated** | 2026-11-29 13:50:00 (EAT) |
-| **Current In-Flight Step** | Backend API, Migration `0010`, `Settlements` & `Tax Reserve` UI, and minimalist PDF export ready for push/deploy |
+| **Last Updated** | 2026-11-29 14:00:00 (EAT) |
+| **Current In-Flight Step** | Completed & pushed (`DigitalRevenueHilaweMiniApp` `8cd7a5b`) |
 
 ---
 
@@ -23,7 +23,7 @@
 
 - [x] **Milestone 1: DB Migration (`0010`)** — Created [0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql) adding `tax_rate`, `tax_withheld`, `tax_paid`, per-stream tax columns, and partner tax shares to `payout_history` and [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py).
 - [x] **Milestone 2: Backend Tax & Payout API (`api/api.py`)** — Added shared `_compute_tri_stream_settlement()` helper, `tax_reserve` vault & live previews in `get_pending_payout_stats()`, `tax_rate` + `tax_payment` support in `confirm_payout()`, and tax columns in `get_payout_history()`.
-- [x] **Milestone 3: Modernize Financials UI (`LedgerView.jsx`)** — Built `Settlements` & `Tax Reserve` sub-tabs with plain everyday copy, live 15% per-stream calculator, 4k carryover toggle, tax vault cards, `Mark Tax Paid` form, and `Tax` history filter.
+- [x] **Milestone 3: Modernize & Declutter Financials UI (`LedgerView.jsx`)** — Simplified `Settlements` to 4 key numbers + 3 clean stream cards + Save Entry/History, and built a dedicated visual `Tax` sub-tab (3-step money flow, proportional bar, doughnut chart, plain-English `Why 15% (Not VAT)?` guide, tax controls/calculator, `Mark Tax Paid` form, and `Tax Vault Log`).
 - [x] **Milestone 4: Upgrade PDF Statement (`pdfExport.js`)** — Updated `generatePayoutPDF()` to output the clean 4-section minimalist breakdown matching the Chrome November calculation PDF.
 - [x] **Milestone 5: Add Tests & Verify Code (`test_payout_tristream.py`)** — Added unit tests for per-stream 15% tax math and `tax_payment` logging; inspected SQL parameter counts and React/JS changes. (Note: local `python.exe`/`node.exe` binaries were unavailable on this machine today, so `unittest`/`vite build` and `0010` startup migration should run on push to Render/Vercel.)
 
@@ -35,7 +35,7 @@
 | --- | --- | --- |
 | **Migration `0010` (Tax Reserve Vault)** | Adds `tax_rate`, `tax_withheld`, `tax_paid`, per-stream tax holds, and partner tax shares | [0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql) |
 | **Tri-Stream Tax & Vault API** | Shared per-stream calculation, live `tax_reserve` previews, `tax_payment` recording, and history fields | [api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py) · [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py) |
-| **Modern Financials UI (`Settlements` + `Tax Reserve`)** | Sub-tab cockpit, plain human wording, live 15% calculator, 4k carryover toggle, and tax vault tracking | [LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx) · [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx) |
+| **Modern Financials UI (`Settlements` + `Tax`)** | Decluttered `Settlements` view plus visual `Tax` hub with money-flow chart, guide, calculator & vault log (`8cd7a5b`) | [LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx) · [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx) |
 | **Minimalist 4-Section PDF Exporter** | Outputs the clean 1-page stream-by-stream revenue, 15% tax, expenses, and final partner payout PDF | [pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js) |
 | **November 2026 Chrome Calculation PDF** | Clean 1-page payout & 15% tax breakdown (`91,052` gross, `-13,657.80` tax, `-21,811.31` burn, `37,770.13` / `17,812.76`) | [November_2026_Settlement_and_Tax_Summary.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/November_2026_Settlement_and_Tax_Summary.pdf) |
 | **Tri-Stream Unit Tests** | Added tests for `tax_reserve` November math, `confirm_payout` with `tax_rate=0.15`, and `tax_payment` | [test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py) |
@@ -162,13 +162,13 @@
 
 ## 📜 Historical Session Log
 
-### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + `Tax Reserve` Sub-Tabs & Minimalist PDF)
+### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + Visual `Tax` Sub-Tab & Minimalist PDF)
 
-* **Goal:** Upgrade the Financials page with `Settlements` and `Tax Reserve` sub-tabs, remove robotic wording, track the 15% per-stream digital income tax sitting in the bank account separately from operating expenses, and align the exported PDF with the clean 1-page calculation sheet (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
+* **Goal:** Upgrade the Financials page with calm `Settlements` and visual `Tax` sub-tabs, remove robotic wording and scattered UI clutter, move all tax controls, illustrations, and explanations onto `Tax`, track the 15% per-stream income tax sitting in the bank account separately from burn, and match the clean 1-page calculation PDF (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
 * **Changes Implemented:**
   1. **Migration `0010` & Schema ([0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql), [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py)):** Added `tax_rate`, `tax_withheld`, `tax_paid`, `products_tax_withheld`, `club_tax_withheld`, `meal_tax_withheld`, `coach_tax_share`, and `dagmawi_tax_share` to `payout_history`.
   2. **Backend Financial API ([api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py)):** Added `_compute_tri_stream_settlement()`, `tax_reserve` previews & vault balances on `GET /api/admin/payouts/pending`, `tax_rate` + `entry_type='tax_payment'` support on `POST /api/admin/payouts/confirm`, and tax fields on `GET /api/admin/payouts/history`.
-  3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Built accessible `Settlements` and `Tax Reserve` sub-tabs, plain everyday labels, synced `15% Tax Held Before Split` & `4,000 ETB Oct Hold` toggles, live per-stream tax auto-calculator, `Mark Tax Paid` form, and `Tax` timeline.
+  3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Decluttered `Settlements` down to 4 key numbers + 3 clean stream cards + Save Entry/History (`1a6b02b`, polished in `8cd7a5b`), and placed all tax controls (`Tax On/Off`, `%` rate, `4k Hold`), 3-step money flow cards, stacked percentage bar, Chart.js doughnut breakdown, `Why 15% (Not VAT)?` guide, per-stream calculator table, `Mark Tax Paid` form, and `Tax Vault Log` inside the dedicated `Tax` sub-tab.
   4. **Minimalist PDF Exporter ([pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js)):** Rebuilt `generatePayoutPDF()` to produce the exact 4-section 1-page summary (Stream Revenue/Tax/Expenses, Deductibles Breakdown, Exact Partner Split, and Final Summary Cards).
   5. **Tests ([test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py)):** Added tests covering November `tax_reserve` math and `confirm_payout` with `tax_rate=0.15` + `tax_payment`.
 
@@ -327,13 +327,13 @@
 
 ## 📜 Historical Session Log
 
-### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + `Tax Reserve` Sub-Tabs & Minimalist PDF)
+### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + Visual `Tax` Sub-Tab & Minimalist PDF)
 
-* **Goal:** Upgrade the Financials page with `Settlements` and `Tax Reserve` sub-tabs, remove robotic wording, track the 15% per-stream digital income tax sitting in the bank account separately from operating expenses, and align the exported PDF with the clean 1-page calculation sheet (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
+* **Goal:** Upgrade the Financials page with calm `Settlements` and visual `Tax` sub-tabs, remove robotic wording and scattered UI clutter, move all tax controls, illustrations, and explanations onto `Tax`, track the 15% per-stream income tax sitting in the bank account separately from burn, and match the clean 1-page calculation PDF (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
 * **Changes Implemented:**
   1. **Migration `0010` & Schema ([0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql), [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py)):** Added `tax_rate`, `tax_withheld`, `tax_paid`, `products_tax_withheld`, `club_tax_withheld`, `meal_tax_withheld`, `coach_tax_share`, and `dagmawi_tax_share` to `payout_history`.
   2. **Backend Financial API ([api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py)):** Added `_compute_tri_stream_settlement()`, `tax_reserve` previews & vault balances on `GET /api/admin/payouts/pending`, `tax_rate` + `entry_type='tax_payment'` support on `POST /api/admin/payouts/confirm`, and tax fields on `GET /api/admin/payouts/history`.
-  3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Built accessible `Settlements` and `Tax Reserve` sub-tabs, plain everyday labels, synced `15% Tax Held Before Split` & `4,000 ETB Oct Hold` toggles, live per-stream tax auto-calculator, `Mark Tax Paid` form, and `Tax` timeline.
+  3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Decluttered `Settlements` down to 4 key numbers + 3 clean stream cards + Save Entry/History (`1a6b02b`, polished in `8cd7a5b`), and placed all tax controls (`Tax On/Off`, `%` rate, `4k Hold`), 3-step money flow cards, stacked percentage bar, Chart.js doughnut breakdown, `Why 15% (Not VAT)?` guide, per-stream calculator table, `Mark Tax Paid` form, and `Tax Vault Log` inside the dedicated `Tax` sub-tab.
   4. **Minimalist PDF Exporter ([pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js)):** Rebuilt `generatePayoutPDF()` to produce the exact 4-section 1-page summary (Stream Revenue/Tax/Expenses, Deductibles Breakdown, Exact Partner Split, and Final Summary Cards).
   5. **Tests ([test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py)):** Added tests covering November `tax_reserve` math and `confirm_payout` with `tax_rate=0.15` + `tax_payment`.
 
@@ -512,13 +512,13 @@ e%20hobby%202/DigitalRevenueHilawe/meal_plan/review_logic.py) |
 
 ## 📜 Historical Session Log
 
-### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + `Tax Reserve` Sub-Tabs & Minimalist PDF)
+### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + Visual `Tax` Sub-Tab & Minimalist PDF)
 
-* **Goal:** Upgrade the Financials page with `Settlements` and `Tax Reserve` sub-tabs, remove robotic wording, track the 15% per-stream digital income tax sitting in the bank account separately from operating expenses, and align the exported PDF with the clean 1-page calculation sheet (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
+* **Goal:** Upgrade the Financials page with calm `Settlements` and visual `Tax` sub-tabs, remove robotic wording and scattered UI clutter, move all tax controls, illustrations, and explanations onto `Tax`, track the 15% per-stream income tax sitting in the bank account separately from burn, and match the clean 1-page calculation PDF (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
 * **Changes Implemented:**
   1. **Migration `0010` & Schema ([0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql), [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py)):** Added `tax_rate`, `tax_withheld`, `tax_paid`, `products_tax_withheld`, `club_tax_withheld`, `meal_tax_withheld`, `coach_tax_share`, and `dagmawi_tax_share` to `payout_history`.
   2. **Backend Financial API ([api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py)):** Added `_compute_tri_stream_settlement()`, `tax_reserve` previews & vault balances on `GET /api/admin/payouts/pending`, `tax_rate` + `entry_type='tax_payment'` support on `POST /api/admin/payouts/confirm`, and tax fields on `GET /api/admin/payouts/history`.
-  3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Built accessible `Settlements` and `Tax Reserve` sub-tabs, plain everyday labels, synced `15% Tax Held Before Split` & `4,000 ETB Oct Hold` toggles, live per-stream tax auto-calculator, `Mark Tax Paid` form, and `Tax` timeline.
+  3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Decluttered `Settlements` down to 4 key numbers + 3 clean stream cards + Save Entry/History (`1a6b02b`, polished in `8cd7a5b`), and placed all tax controls (`Tax On/Off`, `%` rate, `4k Hold`), 3-step money flow cards, stacked percentage bar, Chart.js doughnut breakdown, `Why 15% (Not VAT)?` guide, per-stream calculator table, `Mark Tax Paid` form, and `Tax Vault Log` inside the dedicated `Tax` sub-tab.
   4. **Minimalist PDF Exporter ([pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js)):** Rebuilt `generatePayoutPDF()` to produce the exact 4-section 1-page summary (Stream Revenue/Tax/Expenses, Deductibles Breakdown, Exact Partner Split, and Final Summary Cards).
   5. **Tests ([test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py)):** Added tests covering November `tax_reserve` math and `confirm_payout` with `tax_rate=0.15` + `tax_payment`.
 
