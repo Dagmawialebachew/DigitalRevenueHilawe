@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from aiohttp import web
-from api.api import get_pending_payout_stats, confirm_payout
+from api.api import get_pending_payout_stats, confirm_payout, get_payout_history
 
 
 class TriStreamFinancialCoreTests(unittest.IsolatedAsyncioTestCase):
@@ -141,6 +141,7 @@ class TriStreamFinancialCoreTests(unittest.IsolatedAsyncioTestCase):
         })
 
         mock_conn = MagicMock()
+        mock_conn.fetchval = AsyncMock(return_value=57)
         mock_conn.execute = AsyncMock()
         mock_conn.transaction = MagicMock()
         mock_conn.transaction.return_value.__aenter__ = AsyncMock()
@@ -176,6 +177,14 @@ class TriStreamFinancialCoreTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(data["coach_share"], 7850.0)
         # Dagmawi share: 5000*0.30 (1500) + 3000*0.35 (1050) + 4000*0.40 (1600) = 4150
         self.assertEqual(data["dagmawi_share"], 4150.0)
+
+        # Verify settled_by_payout_id linking query ran with the new payout ID (57)
+        update_calls = [
+            call for call in mock_conn.execute.call_args_list
+            if "settled_by_payout_id" in call.args[0]
+        ]
+        self.assertEqual(len(update_calls), 1)
+        self.assertEqual(update_calls[0].args[1], 57)
 
     async def test_deductions_allocated_solely_to_digital_products(self):
         """All operational deductions are subtracted 100% from digital products, 0% from club & meal plan."""
@@ -249,6 +258,164 @@ class TriStreamFinancialCoreTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("/api/admin/payouts/pending", registered_paths)
         self.assertIn("/api/admin/payouts/history", registered_paths)
         self.assertIn("/api/admin/payouts/confirm", registered_paths)
+
+    async def test_settled_expenses_excluded_from_pending_burn(self):
+        """Expenses linked via settled_by_payout_id do not reduce Stream A pending revenue."""
+        db = MagicMock()
+        db.fetchval = AsyncMock(return_value=None)
+        db.fetchrow = AsyncMock(side_effect=[
+            {
+                "products_total": 71677, "products_count": 74,
+                "club_total": 3289, "club_count": 11,
+                "meal_total": 9500, "meal_count": 2,
+            },
+            {"cumulative_gross": 26910, "total_subscriptions": 80},
+            {"cumulative_gross": 19129.6, "total_plans": 5},
+            {"current_month_burn": 0},
+            {"pending_burn": 0},
+            {
+                "lt_products_gross": 413079, "lt_club_gross": 26910,
+                "lt_meal_gross": 19129.6, "lt_burn": 128120.69, "lt_paid": 240000,
+            },
+        ])
+        db.fetch = AsyncMock(return_value=[])
+
+        request = MagicMock()
+        request.app = {"db": db}
+
+        resp = await get_pending_payout_stats(request)
+        self.assertEqual(resp.status, 200)
+
+        import json
+        data = json.loads(resp.text)
+        self.assertEqual(data["pending_deductions"], 0.0)
+        self.assertEqual(data["products_stream"]["deductions"], 0.0)
+        self.assertEqual(data["products_stream"]["net"], 71677.0)
+
+        # Verify SQL filters settled_by_payout_id IS NULL for pending_burn and expense_only for lt_burn
+        sql_calls = [call.args[0] for call in db.fetchrow.call_args_list]
+        self.assertTrue(any("settled_by_payout_id IS NULL" in sql for sql in sql_calls))
+        self.assertTrue(any("WHERE entry_type = 'expense_only') as lt_burn" in sql for sql in sql_calls))
+
+    async def test_get_payout_history_ordering_and_settled_field(self):
+        """History endpoint sorts payout rows first on shared timestamps and returns settled_by_payout_id."""
+        db = MagicMock()
+        db.fetch = AsyncMock(return_value=[
+            {"id": 56, "entry_type": "payout", "settled_by_payout_id": None, "operational_deductions": 18936},
+            {"id": 54, "entry_type": "expense_only", "settled_by_payout_id": 56, "operational_deductions": 5186},
+        ])
+
+        request = MagicMock()
+        request.app = {"db": db}
+
+        resp = await get_payout_history(request)
+        self.assertEqual(resp.status, 200)
+
+        import json
+        rows = json.loads(resp.text)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["id"], 56)
+        self.assertEqual(rows[1]["settled_by_payout_id"], 56)
+        sql = db.fetch.call_args.args[0]
+        self.assertIn("CASE WHEN entry_type = 'payout' THEN 0 ELSE 1 END ASC", sql)
+
+    async def test_tax_reserve_per_stream_november_math(self):
+        """15% income tax is deducted per stream before splitting and excludes carryover in preview."""
+        db = MagicMock()
+        # last_payout_ts -> None, carryover -> 4000
+        db.fetchval = AsyncMock(side_effect=[None, Decimal("4000.00")])
+        db.fetchrow = AsyncMock(side_effect=[
+            {
+                "products_total": 77665, "products_count": 85,
+                "club_total": 3887, "club_count": 13,
+                "meal_total": 9500, "meal_count": 2,
+            },
+            {"cumulative_gross": 27508, "total_subscriptions": 85},
+            {"cumulative_gross": 19129.6, "total_plans": 5},
+            {"current_month_burn": 21811.31},
+            {"pending_burn": 21811.31},
+            {
+                "lt_products_gross": 423067, "lt_club_gross": 27508,
+                "lt_meal_gross": 19129.6, "lt_burn": 149932.0, "lt_paid": 240000,
+                "lt_tax_held": 13657.80, "lt_tax_paid": 0,
+                "lt_coach_tax_held": 9359.66, "lt_dag_tax_held": 4298.14,
+            },
+        ])
+        db.fetch = AsyncMock(return_value=[])
+
+        request = MagicMock()
+        request.app = {"db": db}
+
+        resp = await get_pending_payout_stats(request)
+        self.assertEqual(resp.status, 200)
+
+        import json
+        data = json.loads(resp.text)
+        no_co = data["tax_reserve"]["pending_without_carryover"]
+        self.assertEqual(no_co["gross_total"], 91052.0)
+        self.assertEqual(no_co["total_tax"], 13657.80)
+        self.assertEqual(no_co["net_distributable"], 55582.89)
+        self.assertEqual(no_co["coach_total"], 37770.13)
+        self.assertEqual(no_co["dagmawi_total"], 17812.76)
+        self.assertEqual(data["tax_reserve"]["vault"]["sitting_in_account"], 13657.80)
+
+    async def test_confirm_payout_with_tax_and_tax_payment(self):
+        """confirm_payout saves per-stream 15% tax holds and records tax_payment entries."""
+        db = MagicMock()
+        db.fetchval = AsyncMock(side_effect=[None, 27508, 19129.6])
+        db.fetchrow = AsyncMock(return_value={
+            "products_total": 77665,
+            "club_total": 3887,
+            "meal_total": 9500,
+        })
+
+        mock_conn = MagicMock()
+        mock_conn.fetchval = AsyncMock(side_effect=[59, 60])
+        mock_conn.execute = AsyncMock()
+        mock_conn.transaction = MagicMock()
+        mock_conn.transaction.return_value.__aenter__ = AsyncMock()
+        mock_conn.transaction.return_value.__aexit__ = AsyncMock()
+
+        db._pool = MagicMock()
+        db._pool.acquire = MagicMock()
+        db._pool.acquire.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
+        db._pool.acquire.return_value.__aexit__ = AsyncMock()
+
+        request = MagicMock()
+        request.app = {"db": db}
+        request.json = AsyncMock(return_value={
+            "entry_type": "payout",
+            "products_amount": 77665,
+            "club_amount": 3887,
+            "meal_amount": 9500,
+            "deductions": 21811.31,
+            "tax_rate": 0.15,
+            "note": "November Payout with 15% Tax Hold",
+        })
+
+        resp = await confirm_payout(request)
+        self.assertEqual(resp.status, 200)
+
+        import json
+        data = json.loads(resp.text)
+        self.assertEqual(data["tax_rate"], 0.15)
+        self.assertEqual(data["tax_withheld"], 13657.80)
+        self.assertEqual(data["coach_share"], 37770.13)
+        self.assertEqual(data["dagmawi_share"], 17812.76)
+
+        # Record tax_payment
+        tax_req = MagicMock()
+        tax_req.app = {"db": db}
+        tax_req.json = AsyncMock(return_value={
+            "entry_type": "tax_payment",
+            "amount": 13657.80,
+            "note": "Q4 Digital Income Tax paid to MOR",
+        })
+        tax_resp = await confirm_payout(tax_req)
+        self.assertEqual(tax_resp.status, 200)
+        tax_data = json.loads(tax_resp.text)
+        self.assertEqual(tax_data["entry_type"], "tax_payment")
+        self.assertEqual(tax_data["tax_paid"], 13657.80)
 
 
 if __name__ == "__main__":

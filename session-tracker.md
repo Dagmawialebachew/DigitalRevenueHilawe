@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | Comprehensive Coach AI & Chat Handler Overhaul (Paid Guard, Bank Dispatch, 600 Br Hardship, Meal Plan Router, Zero-Athlete) |
+| **Active Task / Request** | Upgrade Financials Tab (`Settlements` + `Tax Reserve` Sub-Tabs), 15% Per-Stream Income Tax Vault & Matching Minimalist PDF Engine |
 | **Session Status** | ✅ **COMPLETED** |
 | **Overall Progress** | [████████████████████] 100% |
-| **Session Started** | 2026-11-24 09:22:00 (EAT) |
-| **Last Updated** | 2026-11-24 10:45:00 (EAT) |
-| **Current In-Flight Step** | Overhaul complete, verified, and committed to main |
+| **Session Started** | 2026-11-29 13:40:00 (EAT) |
+| **Last Updated** | 2026-11-29 13:50:00 (EAT) |
+| **Current In-Flight Step** | Backend API, Migration `0010`, `Settlements` & `Tax Reserve` UI, and minimalist PDF export ready for push/deploy |
 
 ---
 
@@ -21,13 +21,79 @@
 
 ### Current Session Tasks
 
-- [x] **Milestone 1-32: Previous Sprints (Payouts, Anti-Truncation, Persuasion, Multilingual, Health Reviews Batch)** — Completed and pushed to main.
-- [x] **Milestone 33: Inspect `scheduler/ascension_broadcast.py` Architecture** — Verified graduation filter (`pay.created_at <= NOW() - INTERVAL '56 days'`), 749 ETB pricing, 24h atomic deal price lock, and 1-tap `pay_{target_pid}` button.
-- [x] **Milestone 34: Inspect `scheduler/retarget_hot_unpaid_leads.py` Architecture** — Verified 7-day recency window, unpaid safety exclusion against `payments`, 949 ETB pricing, and deep assessment data injection (name, gender, days, goal, obstacle).
-- [x] **Milestone 35: Live Database Audience Count Query** — Queried live Neon DB: exactly **457 Ascension graduates** (269 Beg->Inter, 188 Inter->Adv) and **386 Hot Leads** (291 male, 95 female). Total addressable audience: **843 users**.
-- [x] **Milestone 36: Comprehensive Brainstorming Briefing to Founder** — Formatted clear breakdown covering audience rules, exact message copy, buttons, safety guards, and execution options.
-- [x] **Milestone 37: Broadcast Execution** — Launched live Hot Leads (338 delivered) & Ascension (376 delivered) broadcasts with 0.06s concurrency pacing and routed completion cards exclusively to founder (`1131741322`).
-- [x] **Milestone 38: AI Coach Intelligence Deep Dive & Architecture Fix** — Purged 'Athlete'/'አትሌት' culture mismatch across all handlers, eliminated re-pitching of paid members (e.g. Dawit Ayele), added empathetic 600 Br hardship downsell with 24h deal lock, routed meal plan inquiries to 5-state mini-app engine, and replaced robotic canned repetition with natural Addis gym coach voice.
+- [x] **Milestone 1: DB Migration (`0010`)** — Created [0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql) adding `tax_rate`, `tax_withheld`, `tax_paid`, per-stream tax columns, and partner tax shares to `payout_history` and [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py).
+- [x] **Milestone 2: Backend Tax & Payout API (`api/api.py`)** — Added shared `_compute_tri_stream_settlement()` helper, `tax_reserve` vault & live previews in `get_pending_payout_stats()`, `tax_rate` + `tax_payment` support in `confirm_payout()`, and tax columns in `get_payout_history()`.
+- [x] **Milestone 3: Modernize Financials UI (`LedgerView.jsx`)** — Built `Settlements` & `Tax Reserve` sub-tabs with plain everyday copy, live 15% per-stream calculator, 4k carryover toggle, tax vault cards, `Mark Tax Paid` form, and `Tax` history filter.
+- [x] **Milestone 4: Upgrade PDF Statement (`pdfExport.js`)** — Updated `generatePayoutPDF()` to output the clean 4-section minimalist breakdown matching the Chrome November calculation PDF.
+- [x] **Milestone 5: Add Tests & Verify Code (`test_payout_tristream.py`)** — Added unit tests for per-stream 15% tax math and `tax_payment` logging; inspected SQL parameter counts and React/JS changes. (Note: local `python.exe`/`node.exe` binaries were unavailable on this machine today, so `unittest`/`vite build` and `0010` startup migration should run on push to Render/Vercel.)
+
+---
+
+## 📦 Recent Session Deliverables & File Links
+
+| Deliverable | Description | File Path |
+| --- | --- | --- |
+| **Migration `0010` (Tax Reserve Vault)** | Adds `tax_rate`, `tax_withheld`, `tax_paid`, per-stream tax holds, and partner tax shares | [0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql) |
+| **Tri-Stream Tax & Vault API** | Shared per-stream calculation, live `tax_reserve` previews, `tax_payment` recording, and history fields | [api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py) · [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py) |
+| **Modern Financials UI (`Settlements` + `Tax Reserve`)** | Sub-tab cockpit, plain human wording, live 15% calculator, 4k carryover toggle, and tax vault tracking | [LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx) · [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx) |
+| **Minimalist 4-Section PDF Exporter** | Outputs the clean 1-page stream-by-stream revenue, 15% tax, expenses, and final partner payout PDF | [pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js) |
+| **November 2026 Chrome Calculation PDF** | Clean 1-page payout & 15% tax breakdown (`91,052` gross, `-13,657.80` tax, `-21,811.31` burn, `37,770.13` / `17,812.76`) | [November_2026_Settlement_and_Tax_Summary.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/November_2026_Settlement_and_Tax_Summary.pdf) |
+| **Tri-Stream Unit Tests** | Added tests for `tax_reserve` November math, `confirm_payout` with `tax_rate=0.15`, and `tax_payment` | [test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py) |
+
+---
+
+## 📦 Recent Session Deliverables & File Links
+
+| Deliverable | Description | File Path |
+| --- | --- | --- |
+| **Ashenafi Desalegn Meal Plan PDF** | Clean 15-page client deliverable PDF (start date 2026-11-28, 1,750 kcal target on pages 1 & 2, clean headers with client name only, zero MP-0000 codes, fasting badges on Wed/Fri only, zero Misir, strict 60g/120g Injera) | [Ashenafi-Desalegn-Meal-Plan.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/Ashenafi-Desalegn-Meal-Plan.pdf) |
+| **Ashenafi Desalegn Meal Plan DOCX** | Editable Word document with matching clean client branding and retail packaging | [Ashenafi-Desalegn-Meal-Plan.docx](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/Ashenafi-Desalegn-Meal-Plan.docx) |
+| **Ashenafi Desalegn Meal Plan JSON** | Plan data structure with 30-day rotation, 37-item grocery list, and 1,750 kcal targets | [Ashenafi-Desalegn-Meal-Plan.json](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/Ashenafi-Desalegn-Meal-Plan.json) |
+| **Renderer Improvements** | Calorie fallback across target_kcal/daily_calories, R025 yogurt oat bowl copy fix, client-name header branding | [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py) · [docx_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/docx_renderer.py) |
+
+---
+
+## 📦 Recent Session Deliverables & File Links
+
+| Deliverable | Description | File Path |
+| --- | --- | --- |
+| **Migration `0009` (DB Fix & Expense Linking)** | Added `settled_by_payout_id`, linked `#53`/`#54` to `#56`, and shifted `#53`/`#54` dates to `2026-10-31` | [0009_link_settled_expenses_and_fix_oct_burn.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0009_link_settled_expenses_and_fix_oct_burn.sql) |
+| **Payout API & Schema Updates** | Explicit `settled_by_payout_id` filtering/linking, `lt_burn` double-count fix, and payout-first sorting | [api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py) · [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py) |
+| **MiniApp Ledger UI Fixes** | Dynamic settlement date label, `All / Payouts / Expenses` filters, `Latest` & `Settled` badges, and real error/retry bar | [LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx) |
+| **Tri-Stream Payout Tests** | 7 passing unit tests covering settled burn exclusion, payout-expense linking, and history sorting | [test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py) |
+---
+
+## 📦 Recent Session Deliverables & File Links
+
+| Deliverable | Description | File Path |
+| --- | --- | --- |
+| **Ashenafi Desalegn V8 100% Fasting PDF** | Clean 15-page 100% fasting deliverable (single-protein meals, 60g/120g Injera with 80g/160g sweet potato swaps, 1,731–1,767 kcal, 113–121g protein, fasting badges) | [MP-000093-Ashenafi-Desalegn-V8.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/MP-000093-Ashenafi-Desalegn-V8.pdf) |
+| **Ashenafi Desalegn V8 DOCX Source** | Fully formatted 100% fasting editable Word document | [MP-000093-Ashenafi-Desalegn-V8.docx](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/MP-000093-Ashenafi-Desalegn-V8.docx) |
+| **Ashenafi Desalegn V8 Plan JSON** | 100% strict fasting plan JSON with 30-day fasting rotation, single-protein balance, and unified 30-item fasting grocery list | [meal_plan_v8_ashenafi_perfect_fasting.json](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/meal_plan_v8_ashenafi_perfect_fasting.json) |
+| **HTML PDF Renderer & Helper Engines** | Top-right fasting badge alignment, strict 60g/120g Injera familiar portioning, and 80g/160g sweet potato swap auto-matching | [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py) · [helpers.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/helpers.py) |
+
+---
+
+## 📦 Recent Session Deliverables & File Links
+
+| Deliverable | Description | File Path |
+| --- | --- | --- |
+| **Ashenafi Desalegn V7 100% Fasting PDF** | Clean 15-page 100% fasting client deliverable (zero eggs, zero animal products, 1,704–1,769 kcal) | [MP-000093-Ashenafi-Desalegn-V7.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/MP-000093-Ashenafi-Desalegn-V7.pdf) |
+| **Ashenafi Desalegn V7 DOCX Source** | Fully formatted 100% fasting editable Word document | [MP-000093-Ashenafi-Desalegn-V7.docx](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/MP-000093-Ashenafi-Desalegn-V7.docx) |
+| **Ashenafi Desalegn V7 Plan JSON** | 100% strict fasting plan JSON with 30-day fasting rotation and unified 34-item fasting grocery list | [meal_plan_v7_ashenafi_100_fasting.json](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/meal_plan_v7_ashenafi_100_fasting.json) |
+| **HTML PDF Renderer Engine** | Dynamic fasting-sensitive meal prep tips, zero-animal storage tips, and 15-page strict fasting layout | [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py) |
+
+---
+
+## 📦 Recent Session Deliverables & File Links
+
+| Deliverable | Description | File Path |
+| --- | --- | --- |
+| **Ashenafi Desalegn V6 24-Page PDF** | Clean 24-page client deliverable with 1,700–1,775 kcal fasting targets, 115g protein, exact card sums, and zero text/font glitches | [MP-000093-Ashenafi-Desalegn-V6.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/MP-000093-Ashenafi-Desalegn-V6.pdf) |
+| **Ashenafi Desalegn V6 Plan JSON** | Fixed meal plan JSON with tomorrow start date (`2026-11-25`), adjusted food grams, and rebuilt grocery lists | [meal_plan_v6_ashenafi_fixed.json](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/meal_plan_v6_ashenafi_fixed.json) |
+| **HTML PDF Renderer Engine** | Embedded base64 font prioritization across body & tables, dynamic integer header sums, Day 01 prefix, and nowrap worksheet card titles | [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py) |
+| **Localized Formatting Engine** | Added natural Amharic household measures (`በግምት 1 ትልቅ ብርጭቆ`) for 250ml plant milk and cleaned quirky measure phrases | [formatting.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/formatting.py) |
+| **Grocery Generation & Helpers** | Ensured clean non-hyphen tilde spacing (`~ `) for all raw cuts, vegetables, and tubers, preventing OCR minus sign artifacts | [grocery.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/grocery.py) |
 
 ---
 
@@ -95,6 +161,49 @@
 ---
 
 ## 📜 Historical Session Log
+
+### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + `Tax Reserve` Sub-Tabs & Minimalist PDF)
+
+* **Goal:** Upgrade the Financials page with `Settlements` and `Tax Reserve` sub-tabs, remove robotic wording, track the 15% per-stream digital income tax sitting in the bank account separately from operating expenses, and align the exported PDF with the clean 1-page calculation sheet (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
+* **Changes Implemented:**
+  1. **Migration `0010` & Schema ([0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql), [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py)):** Added `tax_rate`, `tax_withheld`, `tax_paid`, `products_tax_withheld`, `club_tax_withheld`, `meal_tax_withheld`, `coach_tax_share`, and `dagmawi_tax_share` to `payout_history`.
+  2. **Backend Financial API ([api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py)):** Added `_compute_tri_stream_settlement()`, `tax_reserve` previews & vault balances on `GET /api/admin/payouts/pending`, `tax_rate` + `entry_type='tax_payment'` support on `POST /api/admin/payouts/confirm`, and tax fields on `GET /api/admin/payouts/history`.
+  3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Built accessible `Settlements` and `Tax Reserve` sub-tabs, plain everyday labels, synced `15% Tax Held Before Split` & `4,000 ETB Oct Hold` toggles, live per-stream tax auto-calculator, `Mark Tax Paid` form, and `Tax` timeline.
+  4. **Minimalist PDF Exporter ([pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js)):** Rebuilt `generatePayoutPDF()` to produce the exact 4-section 1-page summary (Stream Revenue/Tax/Expenses, Deductibles Breakdown, Exact Partner Split, and Final Summary Cards).
+  5. **Tests ([test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py)):** Added tests covering November `tax_reserve` math and `confirm_payout` with `tax_rate=0.15` + `tax_payment`.
+
+### Session: 2026-11-26 — Fix October Burnout Rate Double-Deduction & Payout History Ordering
+
+* **Goal:** Stop October's `18,936 ETB` expenses (`#53` + `#54`) from subtracting from November's revenue, keep the `4,000 ETB` carryover on November revenue, and make October Settlement `#56` appear cleanly at the top of Settlement Archive & Statements.
+* **Root Cause:** Rows `#53` (`13,750 ETB`) and `#54` (`5,186 ETB`) had `payout_date` timestamps on `2026-11-01 10:26/10:27 UTC`, which came *after* the backdated `2026-11-01 00:00:00 UTC` cutoff of October payout `#56`. Because of that 10.5-hour gap, `pending_burn` and `current_month_burn` picked up `#53` and `#54` again for November, and `ORDER BY payout_date DESC` sorted `#54` and `#53` above `#56`.
+* **Changes Implemented & Verified:**
+  1. **Migration `0009` ([0009_link_settled_expenses_and_fix_oct_burn.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0009_link_settled_expenses_and_fix_oct_burn.sql)):** Added `settled_by_payout_id` to `payout_history`, shifted `#53` and `#54` to `2026-10-31 23:58/23:59 UTC`, and backfilled `settled_by_payout_id` on all historical expenses (`#53` & `#54` -> `56`, `unsettled_expenses = 0`).
+  2. **Backend API ([api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py) & [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py)):** Filtered `pending_burn` by `settled_by_payout_id IS NULL`, fixed `lt_burn` to sum only `entry_type = 'expense_only'` (`128,120.69 ETB` vs double-counted `179,372.12 ETB`), updated `confirm_payout()` to link unsettled expenses to the new payout ID inside the transaction, and updated `get_payout_history()` to sort `payout` rows first on shared timestamps.
+  3. **MiniApp UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx)):** Removed the silent August 8 fallback rows, replaced the hardcoded `Post-August 8, 2026` subtitle with the live `last_payout_at` date, and added `All / Payouts / Expenses` filter pills, a `Latest` payout badge, and `Settled / Pending` expense badges.
+  4. **Verification:** Live `/api/admin/payouts/pending` now returns `pending_deductions: 0.0`, `current_month_burn: 0.0`, `products_stream.net: 71,677.0` (with `4,000 ETB` carryover kept), and `/api/admin/payouts/history` returns `#56` first; 7/7 tests in `tests/test_payout_tristream.py` pass; React bundle compiles cleanly via `esbuild`.
+
+### Session: 2026-11-24 — Ashenafi Desalegn Meal Plan Overhaul (MP-000093 · V6)
+
+* **Goal:** Fix all quality and macro issues for client Ashenafi Desalegn (Order ID 93, 1,750 kcal target, 139g protein, 30 days duration), set starting date to tomorrow (2026-11-25), trim high calorie drift on Gena fast days, lift protein dip on Day 05, eradicate font fallback and OCR extraction errors (`HaD`, `TTS`, `1.3 ..ግ`, `-`), fix Soy Milk measure to Amharic, and ensure exact equality between daily header macro pills and per-meal integer sums across all 24 pages.
+* **Key Achievements & Deliverables:**
+  1. **Fasting Days Calorie Trim (Pages 13 & 15):**
+     - **Page 13 (ቀን 02 · ረቡዕ):** Trimmed Kik Alicha (220g -> 175g), Injera (120g -> 80g), and breakfast Oats (70g -> 60g). Calories dropped from 1,949 kcal to **1,769 kcal** (258g carbs, 118g protein), landing right inside the 1,700–1,775 kcal target.
+     - **Page 15 (ቀን 04 · አርብ):** Trimmed cooked sweet potato (120g -> 90g) and whole-wheat pasta (180g -> 140g). Calories dropped from 1,803 kcal to **1,721 kcal** (222g carbs, 136g protein).
+  2. **Fasting Day 05 Protein Lift (Page 16):**
+     - Adjusted white rice (120g -> 90g), bumped dry soy chunks (48g -> 60g in Lunch, 48g -> 65g in Dinner), and reduced Dinich wot (425g -> 350g).
+     - Protein lifted from 100g to **115g** (+15g clean boost) while holding daily calories steady at **1,716 kcal**.
+  3. **Typography, Text Extraction & Font Fallback Fixes:**
+     - Prioritized embedded base64 `NotoSansCustom` across `body`, `h1-h4`, and `.modern-table` CSS so Chromium never falls back to unmapped Windows `Segoe UI` fonts. Eliminated OCR/extraction errors (`ሙዝ` as `HaD`, `ፓፓያ` as `TTS`).
+     - Fixed Gena Fast Day 01 header to explicitly print `የገና ጾም ተዘዋዋሪ ፕላን · ቀን 01 · {day_name}` so the `01` day number is never omitted.
+     - Standardized Soy Milk measure in `formatting.py` and `html_pdf_renderer.py` to natural Amharic: `(በግምት 1 ትልቅ ብርጭቆ)` instead of raw `250 ml`.
+     - Formatted all grocery tilde amounts with clean spacing (`~ `) to prevent PDF extractors from misinterpreting `~` as a minus sign `-`. Formatted Injera as `1.3 ኪ.ግ`.
+     - Added `font-size: 11px; white-space: nowrap;` to `.worksheet-card-title` on Page 19, completely preventing title clipping before `07 Check-In`.
+  4. **Per-Meal Macro Sums vs. Daily Headers:**
+     - Updated header pills in `build_day_html()` to calculate sums from visible rounded meal card integers (`sum(m_kcals)`). Daily headers now match the sum of individual meal cards with 100% exact math on every page.
+  5. **Client Deliverable & Database State:**
+     - Re-rendered full 24-page luxury client PDF via Headless Chromium: [MP-000093-Ashenafi-Desalegn-V6.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/MP-000093-Ashenafi-Desalegn-V6.pdf).
+     - Successfully inserted version 6 (ID 39, public ID `b79d63bc-ef8c-4da1-bb6d-c9848346959e`) into `meal_plan_versions`.
+     - Updated `meal_orders` order 93 with `current_plan_version_id = 39`, `start_date = 2026-11-25` (tomorrow), and `ends_on = 2026-12-24`.
 
 ### Session: 2026-11-24 — AI Coach Intelligence Overhaul, 600 Br Hardship Downsell & Athlete Terminology Purge
 
@@ -217,6 +326,49 @@
 ---
 
 ## 📜 Historical Session Log
+
+### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + `Tax Reserve` Sub-Tabs & Minimalist PDF)
+
+* **Goal:** Upgrade the Financials page with `Settlements` and `Tax Reserve` sub-tabs, remove robotic wording, track the 15% per-stream digital income tax sitting in the bank account separately from operating expenses, and align the exported PDF with the clean 1-page calculation sheet (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
+* **Changes Implemented:**
+  1. **Migration `0010` & Schema ([0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql), [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py)):** Added `tax_rate`, `tax_withheld`, `tax_paid`, `products_tax_withheld`, `club_tax_withheld`, `meal_tax_withheld`, `coach_tax_share`, and `dagmawi_tax_share` to `payout_history`.
+  2. **Backend Financial API ([api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py)):** Added `_compute_tri_stream_settlement()`, `tax_reserve` previews & vault balances on `GET /api/admin/payouts/pending`, `tax_rate` + `entry_type='tax_payment'` support on `POST /api/admin/payouts/confirm`, and tax fields on `GET /api/admin/payouts/history`.
+  3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Built accessible `Settlements` and `Tax Reserve` sub-tabs, plain everyday labels, synced `15% Tax Held Before Split` & `4,000 ETB Oct Hold` toggles, live per-stream tax auto-calculator, `Mark Tax Paid` form, and `Tax` timeline.
+  4. **Minimalist PDF Exporter ([pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js)):** Rebuilt `generatePayoutPDF()` to produce the exact 4-section 1-page summary (Stream Revenue/Tax/Expenses, Deductibles Breakdown, Exact Partner Split, and Final Summary Cards).
+  5. **Tests ([test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py)):** Added tests covering November `tax_reserve` math and `confirm_payout` with `tax_rate=0.15` + `tax_payment`.
+
+### Session: 2026-11-26 — Fix October Burnout Rate Double-Deduction & Payout History Ordering
+
+* **Goal:** Stop October's `18,936 ETB` expenses (`#53` + `#54`) from subtracting from November's revenue, keep the `4,000 ETB` carryover on November revenue, and make October Settlement `#56` appear cleanly at the top of Settlement Archive & Statements.
+* **Root Cause:** Rows `#53` (`13,750 ETB`) and `#54` (`5,186 ETB`) had `payout_date` timestamps on `2026-11-01 10:26/10:27 UTC`, which came *after* the backdated `2026-11-01 00:00:00 UTC` cutoff of October payout `#56`. Because of that 10.5-hour gap, `pending_burn` and `current_month_burn` picked up `#53` and `#54` again for November, and `ORDER BY payout_date DESC` sorted `#54` and `#53` above `#56`.
+* **Changes Implemented & Verified:**
+  1. **Migration `0009` ([0009_link_settled_expenses_and_fix_oct_burn.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0009_link_settled_expenses_and_fix_oct_burn.sql)):** Added `settled_by_payout_id` to `payout_history`, shifted `#53` and `#54` to `2026-10-31 23:58/23:59 UTC`, and backfilled `settled_by_payout_id` on all historical expenses (`#53` & `#54` -> `56`, `unsettled_expenses = 0`).
+  2. **Backend API ([api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py) & [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py)):** Filtered `pending_burn` by `settled_by_payout_id IS NULL`, fixed `lt_burn` to sum only `entry_type = 'expense_only'` (`128,120.69 ETB` vs double-counted `179,372.12 ETB`), updated `confirm_payout()` to link unsettled expenses to the new payout ID inside the transaction, and updated `get_payout_history()` to sort `payout` rows first on shared timestamps.
+  3. **MiniApp UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx)):** Removed the silent August 8 fallback rows, replaced the hardcoded `Post-August 8, 2026` subtitle with the live `last_payout_at` date, and added `All / Payouts / Expenses` filter pills, a `Latest` payout badge, and `Settled / Pending` expense badges.
+  4. **Verification:** Live `/api/admin/payouts/pending` now returns `pending_deductions: 0.0`, `current_month_burn: 0.0`, `products_stream.net: 71,677.0` (with `4,000 ETB` carryover kept), and `/api/admin/payouts/history` returns `#56` first; 7/7 tests in `tests/test_payout_tristream.py` pass; React bundle compiles cleanly via `esbuild`.
+
+### Session: 2026-11-24 — Ashenafi Desalegn Meal Plan Overhaul (MP-000093 · V6)
+
+* **Goal:** Fix all quality and macro issues for client Ashenafi Desalegn (Order ID 93, 1,750 kcal target, 139g protein, 30 days duration), set starting date to tomorrow (2026-11-25), trim high calorie drift on Gena fast days, lift protein dip on Day 05, eradicate font fallback and OCR extraction errors (`HaD`, `TTS`, `1.3 ..ግ`, `-`), fix Soy Milk measure to Amharic, and ensure exact equality between daily header macro pills and per-meal integer sums across all 24 pages.
+* **Key Achievements & Deliverables:**
+  1. **Fasting Days Calorie Trim (Pages 13 & 15):**
+     - **Page 13 (ቀን 02 · ረቡዕ):** Trimmed Kik Alicha (220g -> 175g), Injera (120g -> 80g), and breakfast Oats (70g -> 60g). Calories dropped from 1,949 kcal to **1,769 kcal** (258g carbs, 118g protein), landing right inside the 1,700–1,775 kcal target.
+     - **Page 15 (ቀን 04 · አርብ):** Trimmed cooked sweet potato (120g -> 90g) and whole-wheat pasta (180g -> 140g). Calories dropped from 1,803 kcal to **1,721 kcal** (222g carbs, 136g protein).
+  2. **Fasting Day 05 Protein Lift (Page 16):**
+     - Adjusted white rice (120g -> 90g), bumped dry soy chunks (48g -> 60g in Lunch, 48g -> 65g in Dinner), and reduced Dinich wot (425g -> 350g).
+     - Protein lifted from 100g to **115g** (+15g clean boost) while holding daily calories steady at **1,716 kcal**.
+  3. **Typography, Text Extraction & Font Fallback Fixes:**
+     - Prioritized embedded base64 `NotoSansCustom` across `body`, `h1-h4`, and `.modern-table` CSS so Chromium never falls back to unmapped Windows `Segoe UI` fonts. Eliminated OCR/extraction errors (`ሙዝ` as `HaD`, `ፓፓያ` as `TTS`).
+     - Fixed Gena Fast Day 01 header to explicitly print `የገና ጾም ተዘዋዋሪ ፕላን · ቀን 01 · {day_name}` so the `01` day number is never omitted.
+     - Standardized Soy Milk measure in `formatting.py` and `html_pdf_renderer.py` to natural Amharic: `(በግምት 1 ትልቅ ብርጭቆ)` instead of raw `250 ml`.
+     - Formatted all grocery tilde amounts with clean spacing (`~ `) to prevent PDF extractors from misinterpreting `~` as a minus sign `-`. Formatted Injera as `1.3 ኪ.ግ`.
+     - Added `font-size: 11px; white-space: nowrap;` to `.worksheet-card-title` on Page 19, completely preventing title clipping before `07 Check-In`.
+  4. **Per-Meal Macro Sums vs. Daily Headers:**
+     - Updated header pills in `build_day_html()` to calculate sums from visible rounded meal card integers (`sum(m_kcals)`). Daily headers now match the sum of individual meal cards with 100% exact math on every page.
+  5. **Client Deliverable & Database State:**
+     - Re-rendered full 24-page luxury client PDF via Headless Chromium: [MP-000093-Ashenafi-Desalegn-V6.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/MP-000093-Ashenafi-Desalegn-V6.pdf).
+     - Successfully inserted version 6 (ID 39, public ID `b79d63bc-ef8c-4da1-bb6d-c9848346959e`) into `meal_plan_versions`.
+     - Updated `meal_orders` order 93 with `current_plan_version_id = 39`, `start_date = 2026-11-25` (tomorrow), and `ends_on = 2026-12-24`.
 
 ### Session: 2026-11-24 — AI Coach Intelligence Overhaul, 600 Br Hardship Downsell & Athlete Terminology Purge
 
@@ -359,6 +511,49 @@ e%20hobby%202/DigitalRevenueHilawe/meal_plan/review_logic.py) |
 ---
 
 ## 📜 Historical Session Log
+
+### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + `Tax Reserve` Sub-Tabs & Minimalist PDF)
+
+* **Goal:** Upgrade the Financials page with `Settlements` and `Tax Reserve` sub-tabs, remove robotic wording, track the 15% per-stream digital income tax sitting in the bank account separately from operating expenses, and align the exported PDF with the clean 1-page calculation sheet (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
+* **Changes Implemented:**
+  1. **Migration `0010` & Schema ([0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql), [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py)):** Added `tax_rate`, `tax_withheld`, `tax_paid`, `products_tax_withheld`, `club_tax_withheld`, `meal_tax_withheld`, `coach_tax_share`, and `dagmawi_tax_share` to `payout_history`.
+  2. **Backend Financial API ([api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py)):** Added `_compute_tri_stream_settlement()`, `tax_reserve` previews & vault balances on `GET /api/admin/payouts/pending`, `tax_rate` + `entry_type='tax_payment'` support on `POST /api/admin/payouts/confirm`, and tax fields on `GET /api/admin/payouts/history`.
+  3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Built accessible `Settlements` and `Tax Reserve` sub-tabs, plain everyday labels, synced `15% Tax Held Before Split` & `4,000 ETB Oct Hold` toggles, live per-stream tax auto-calculator, `Mark Tax Paid` form, and `Tax` timeline.
+  4. **Minimalist PDF Exporter ([pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js)):** Rebuilt `generatePayoutPDF()` to produce the exact 4-section 1-page summary (Stream Revenue/Tax/Expenses, Deductibles Breakdown, Exact Partner Split, and Final Summary Cards).
+  5. **Tests ([test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py)):** Added tests covering November `tax_reserve` math and `confirm_payout` with `tax_rate=0.15` + `tax_payment`.
+
+### Session: 2026-11-26 — Fix October Burnout Rate Double-Deduction & Payout History Ordering
+
+* **Goal:** Stop October's `18,936 ETB` expenses (`#53` + `#54`) from subtracting from November's revenue, keep the `4,000 ETB` carryover on November revenue, and make October Settlement `#56` appear cleanly at the top of Settlement Archive & Statements.
+* **Root Cause:** Rows `#53` (`13,750 ETB`) and `#54` (`5,186 ETB`) had `payout_date` timestamps on `2026-11-01 10:26/10:27 UTC`, which came *after* the backdated `2026-11-01 00:00:00 UTC` cutoff of October payout `#56`. Because of that 10.5-hour gap, `pending_burn` and `current_month_burn` picked up `#53` and `#54` again for November, and `ORDER BY payout_date DESC` sorted `#54` and `#53` above `#56`.
+* **Changes Implemented & Verified:**
+  1. **Migration `0009` ([0009_link_settled_expenses_and_fix_oct_burn.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0009_link_settled_expenses_and_fix_oct_burn.sql)):** Added `settled_by_payout_id` to `payout_history`, shifted `#53` and `#54` to `2026-10-31 23:58/23:59 UTC`, and backfilled `settled_by_payout_id` on all historical expenses (`#53` & `#54` -> `56`, `unsettled_expenses = 0`).
+  2. **Backend API ([api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py) & [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py)):** Filtered `pending_burn` by `settled_by_payout_id IS NULL`, fixed `lt_burn` to sum only `entry_type = 'expense_only'` (`128,120.69 ETB` vs double-counted `179,372.12 ETB`), updated `confirm_payout()` to link unsettled expenses to the new payout ID inside the transaction, and updated `get_payout_history()` to sort `payout` rows first on shared timestamps.
+  3. **MiniApp UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx)):** Removed the silent August 8 fallback rows, replaced the hardcoded `Post-August 8, 2026` subtitle with the live `last_payout_at` date, and added `All / Payouts / Expenses` filter pills, a `Latest` payout badge, and `Settled / Pending` expense badges.
+  4. **Verification:** Live `/api/admin/payouts/pending` now returns `pending_deductions: 0.0`, `current_month_burn: 0.0`, `products_stream.net: 71,677.0` (with `4,000 ETB` carryover kept), and `/api/admin/payouts/history` returns `#56` first; 7/7 tests in `tests/test_payout_tristream.py` pass; React bundle compiles cleanly via `esbuild`.
+
+### Session: 2026-11-24 — Ashenafi Desalegn Meal Plan Overhaul (MP-000093 · V6)
+
+* **Goal:** Fix all quality and macro issues for client Ashenafi Desalegn (Order ID 93, 1,750 kcal target, 139g protein, 30 days duration), set starting date to tomorrow (2026-11-25), trim high calorie drift on Gena fast days, lift protein dip on Day 05, eradicate font fallback and OCR extraction errors (`HaD`, `TTS`, `1.3 ..ግ`, `-`), fix Soy Milk measure to Amharic, and ensure exact equality between daily header macro pills and per-meal integer sums across all 24 pages.
+* **Key Achievements & Deliverables:**
+  1. **Fasting Days Calorie Trim (Pages 13 & 15):**
+     - **Page 13 (ቀን 02 · ረቡዕ):** Trimmed Kik Alicha (220g -> 175g), Injera (120g -> 80g), and breakfast Oats (70g -> 60g). Calories dropped from 1,949 kcal to **1,769 kcal** (258g carbs, 118g protein), landing right inside the 1,700–1,775 kcal target.
+     - **Page 15 (ቀን 04 · አርብ):** Trimmed cooked sweet potato (120g -> 90g) and whole-wheat pasta (180g -> 140g). Calories dropped from 1,803 kcal to **1,721 kcal** (222g carbs, 136g protein).
+  2. **Fasting Day 05 Protein Lift (Page 16):**
+     - Adjusted white rice (120g -> 90g), bumped dry soy chunks (48g -> 60g in Lunch, 48g -> 65g in Dinner), and reduced Dinich wot (425g -> 350g).
+     - Protein lifted from 100g to **115g** (+15g clean boost) while holding daily calories steady at **1,716 kcal**.
+  3. **Typography, Text Extraction & Font Fallback Fixes:**
+     - Prioritized embedded base64 `NotoSansCustom` across `body`, `h1-h4`, and `.modern-table` CSS so Chromium never falls back to unmapped Windows `Segoe UI` fonts. Eliminated OCR/extraction errors (`ሙዝ` as `HaD`, `ፓፓያ` as `TTS`).
+     - Fixed Gena Fast Day 01 header to explicitly print `የገና ጾም ተዘዋዋሪ ፕላን · ቀን 01 · {day_name}` so the `01` day number is never omitted.
+     - Standardized Soy Milk measure in `formatting.py` and `html_pdf_renderer.py` to natural Amharic: `(በግምት 1 ትልቅ ብርጭቆ)` instead of raw `250 ml`.
+     - Formatted all grocery tilde amounts with clean spacing (`~ `) to prevent PDF extractors from misinterpreting `~` as a minus sign `-`. Formatted Injera as `1.3 ኪ.ግ`.
+     - Added `font-size: 11px; white-space: nowrap;` to `.worksheet-card-title` on Page 19, completely preventing title clipping before `07 Check-In`.
+  4. **Per-Meal Macro Sums vs. Daily Headers:**
+     - Updated header pills in `build_day_html()` to calculate sums from visible rounded meal card integers (`sum(m_kcals)`). Daily headers now match the sum of individual meal cards with 100% exact math on every page.
+  5. **Client Deliverable & Database State:**
+     - Re-rendered full 24-page luxury client PDF via Headless Chromium: [MP-000093-Ashenafi-Desalegn-V6.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/artifacts/MP-000093-Ashenafi-Desalegn-V6.pdf).
+     - Successfully inserted version 6 (ID 39, public ID `b79d63bc-ef8c-4da1-bb6d-c9848346959e`) into `meal_plan_versions`.
+     - Updated `meal_orders` order 93 with `current_plan_version_id = 39`, `start_date = 2026-11-25` (tomorrow), and `ends_on = 2026-12-24`.
 
 ### Session: 2026-11-24 — AI Coach Intelligence Overhaul, 600 Br Hardship Downsell & Athlete Terminology Purge
 
@@ -782,8 +977,20 @@ un_full_demo.ps1, demo_plan_7d.json, ll_database_foods.json.
   5. **Admin Telegram Command:** Implemented `@router.message(Command("requeue"))` in [`admin_reset.py`](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/admin_reset.py) allowing admins to execute `/requeue <order_id>` directly in Telegram with live progress tracking.
   6. **Automated Verification:** Verified 100% pass rate across unit tests and end-to-end integration test suite (`test_pipeline_e2e.py`).
 
-### Session: 2026-10-30 — Generation Queue Diagnosis & Bezawit Nigusse (Order #26) Fulfillment
+### Session: 2026-11-24 — Ashenafi Desalegn (Order #93) V8 Polish & Coach Review Dispatch
 
-* **Goal:** Diagnose why generation queue failed/stalled after payment approval; build, calibrate, audit, render, register, and deliver certified 15-page meal plan for Bezawit Nigusse (`MP-000026`).
+* **Goal:** Eliminate double-protein/legume stacking, lock Injera portions strictly to 60g/120g with exact 80g/160g sweet potato swaps, ensure top-right `የጾም ቀን` badge across all 7 days, compile clean 15-page client deliverable, and dispatch official Review Card with 4 inline buttons to Telegram.
+* **Changes Implemented & Verified:**
+  1. **Top-Right Fasting Badge:** Moved `የጾም ቀን` badge into the top-right header flex container next to `የተመጣጠነ ምግብ` across all 7 days in `html_pdf_renderer.py`. Page 5 (Day 01) and all other days clearly display the badge.
+  2. **Single-Protein Balance (Zero Double-Stacking):** Completely eliminated combining two heavy plant-proteins/legumes in one sitting (e.g. Tofu + Misir, Kik + Soy, White beans + Soy). Every meal now features exactly one star protein (Tofu Tibs, Soy Tibs, Kik Alicha, Misir Wot, Shiro Wot, Ful, or Soy Chunk Bolognese).
+  3. **Strict Injera & Swap Alignment:** Standardized Injera to strict 60g (½ piece) or 120g (1 piece) increments. Updated `helpers.py` to auto-align sweet potato swaps: 60g Injera strictly swaps to 80g sweet potato (`ግማሽ መካከለኛ ስኳር ድንች`), and 120g Injera strictly swaps to 160g sweet potato (`1 መካከለኛ ስኳር ድንች`).
+  4. **Macro Precision:** All 7 core days land strictly between **1,731 and 1,767 kcal** (target 1,750 kcal) and protein between **113g and 121g** (target 112–136g).
+  5. **100% Fasting Grocery List:** Rebuilt single clean grocery list with 30 items and zero animal products.
+  6. **Dispatch to Telegram Review Group:**
+     - Registered Version 8 (ID 41, `status = 'REVIEW_PENDING'`) in Neon PostgreSQL.
+     - Uploaded editable DOCX and clean 15-page PDF to group `-5592866261`.
+     - Posted review card (Msg `485552`) with 4 interactive buttons: `[✅ Approve]`, `[🔁 Generate Again]`, `[📎 Replace Files]`, `[👤 Client]`.
+     - Cleared buttons from previous V7 message (`485524`).
+
 - **Root Cause Found:** On the Render Linux production host, headless Chromium timed out after 90 seconds during the `DOCUMENTS` stage (Job #12) due to `--virtual-time-budget=10000` combined with CPU/memory constraints on the container and large base64-embedded fonts. The exception handler updated `meal_generation_jobs` to `FAILED` and `meal_orders` to `GENERATION_FAILED`, halting the queue for that order without automated retries.
 - **Findings & Result:** Calibrated 7-day 3-meal plan for Bezawit Nigusse (Female, 42y, 74kg -> 65kg Fat Loss, 1,675 kcal, P: 140g, C: 173g, F: 47g, Wed/Fri fasting with fish allowed). Verified 100% clean of all disliked foods (pasta, rice) and allergies (soy, shellfish). Rendered certified 15-page client PDF (`Bezawit-Nigusse-7days-plan.pdf`) and editable DOCX in 5.11 seconds. Registered Version 23 in PostgreSQL, stored artifacts, and delivered the official Coach Review Card to Telegram group `-5592866261` with Message ID `446191`.

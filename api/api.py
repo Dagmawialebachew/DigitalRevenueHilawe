@@ -482,6 +482,125 @@ async def get_user_testimonials(request: web.Request) -> web.Response:
 
 # --- Payouts & Dual-Stream Financial Core (Contract Date: 2026-08-10) --------
 
+def _compute_tri_stream_settlement(
+    products_gross: Decimal,
+    club_gross: Decimal,
+    meal_gross: Decimal,
+    deductions: Decimal,
+    club_coach_rate: Decimal,
+    meal_coach_rate: Decimal,
+    tax_rate: Decimal = Decimal('0'),
+) -> Dict[str, Any]:
+    """Compute per-stream tax holds, expense deductions, and partner take-home splits."""
+    safe_rate = max(Decimal('0'), min(Decimal('0.50'), tax_rate))
+
+    prod_tax = round(products_gross * safe_rate, 2)
+    club_tax = round(club_gross * safe_rate, 2)
+    meal_tax = round(meal_gross * safe_rate, 2)
+    total_tax = prod_tax + club_tax + meal_tax
+
+    prod_after_tax = max(Decimal('0'), products_gross - prod_tax)
+    club_after_tax = max(Decimal('0'), club_gross - club_tax)
+    meal_after_tax = max(Decimal('0'), meal_gross - meal_tax)
+
+    prod_deduct = round(max(Decimal('0'), deductions), 2)
+    net_products = max(Decimal('0'), prod_after_tax - prod_deduct)
+    net_club = club_after_tax
+    net_meal = meal_after_tax
+
+    prod_coach_share = round(net_products * Decimal('0.70'), 2)
+    prod_dag_share = net_products - prod_coach_share
+
+    club_coach_share = round(net_club * club_coach_rate, 2)
+    club_dag_share = net_club - club_coach_share
+
+    meal_coach_share = round(net_meal * meal_coach_rate, 2)
+    meal_dag_share = net_meal - meal_coach_share
+
+    coach_total = prod_coach_share + club_coach_share + meal_coach_share
+    dag_total = prod_dag_share + club_dag_share + meal_dag_share
+    net_distributable = net_products + net_club + net_meal
+
+    coach_tax_share = (
+        round(prod_tax * Decimal('0.70'), 2)
+        + round(club_tax * club_coach_rate, 2)
+        + round(meal_tax * meal_coach_rate, 2)
+    )
+    dag_tax_share = total_tax - coach_tax_share
+
+    return {
+        "tax_rate": safe_rate,
+        "gross_total": products_gross + club_gross + meal_gross,
+        "total_tax": total_tax,
+        "prod_tax": prod_tax,
+        "club_tax": club_tax,
+        "meal_tax": meal_tax,
+        "prod_after_tax": prod_after_tax,
+        "club_after_tax": club_after_tax,
+        "meal_after_tax": meal_after_tax,
+        "prod_deduct": prod_deduct,
+        "net_products": net_products,
+        "net_club": net_club,
+        "net_meal": net_meal,
+        "net_distributable": net_distributable,
+        "prod_coach_share": prod_coach_share,
+        "prod_dag_share": prod_dag_share,
+        "club_coach_share": club_coach_share,
+        "club_dag_share": club_dag_share,
+        "meal_coach_share": meal_coach_share,
+        "meal_dag_share": meal_dag_share,
+        "coach_total": coach_total,
+        "dag_total": dag_total,
+        "coach_tax_share": coach_tax_share,
+        "dag_tax_share": dag_tax_share,
+    }
+
+
+def _serialize_tax_preview(calc: Dict[str, Any]) -> Dict[str, Any]:
+    """Convert Decimal settlement breakdown to JSON-safe floats."""
+    return {
+        "tax_rate": float(calc["tax_rate"]),
+        "gross_total": float(calc["gross_total"]),
+        "total_tax": float(calc["total_tax"]),
+        "after_tax_total": float(calc["prod_after_tax"] + calc["club_after_tax"] + calc["meal_after_tax"]),
+        "deductions": float(calc["prod_deduct"]),
+        "net_distributable": float(calc["net_distributable"]),
+        "coach_total": float(calc["coach_total"]),
+        "dagmawi_total": float(calc["dag_total"]),
+        "coach_tax_share": float(calc["coach_tax_share"]),
+        "dagmawi_tax_share": float(calc["dag_tax_share"]),
+        "streams": {
+            "products": {
+                "gross": float(calc["prod_after_tax"] + calc["prod_tax"]),
+                "tax_held": float(calc["prod_tax"]),
+                "after_tax": float(calc["prod_after_tax"]),
+                "deductions": float(calc["prod_deduct"]),
+                "net": float(calc["net_products"]),
+                "coach_share": float(calc["prod_coach_share"]),
+                "dagmawi_share": float(calc["prod_dag_share"]),
+            },
+            "club": {
+                "gross": float(calc["club_after_tax"] + calc["club_tax"]),
+                "tax_held": float(calc["club_tax"]),
+                "after_tax": float(calc["club_after_tax"]),
+                "deductions": 0.0,
+                "net": float(calc["net_club"]),
+                "coach_share": float(calc["club_coach_share"]),
+                "dagmawi_share": float(calc["club_dag_share"]),
+            },
+            "meal": {
+                "gross": float(calc["meal_after_tax"] + calc["meal_tax"]),
+                "tax_held": float(calc["meal_tax"]),
+                "after_tax": float(calc["meal_after_tax"]),
+                "deductions": 0.0,
+                "net": float(calc["net_meal"]),
+                "coach_share": float(calc["meal_coach_share"]),
+                "dagmawi_share": float(calc["meal_dag_share"]),
+            },
+        },
+    }
+
+
 async def get_pending_payout_stats(request: web.Request) -> web.Response:
     """
     GET /api/admin/payouts/pending
@@ -589,45 +708,66 @@ async def get_pending_payout_stats(request: web.Request) -> web.Response:
         """)
         current_month_burn = Decimal(str(infra_stats['current_month_burn']))
 
-        # 5. Unsettled Expenses logged since last payout
+        # 5. Unsettled Expenses logged since last payout (not yet linked to any payout)
         unsettled_burn_row = await db.fetchrow("""
             SELECT COALESCE(SUM(operational_deductions), 0) as pending_burn
             FROM payout_history
-            WHERE entry_type = 'expense_only' AND payout_date > $1
+            WHERE entry_type = 'expense_only'
+              AND settled_by_payout_id IS NULL
+              AND payout_date > $1
         """, last_payout_ts)
         pending_deductions = Decimal(str(unsettled_burn_row['pending_burn']))
 
         # 6. Operational Deductions: 100% allocated strictly to Stream A (Digital Products)
-        products_deductions = round(pending_deductions, 2)
+        pre_tax_calc = _compute_tri_stream_settlement(
+            pending_products, pending_club, pending_meal,
+            pending_deductions, club_coach_rate, meal_coach_rate, Decimal('0')
+        )
+        products_deductions = pre_tax_calc["prod_deduct"]
         club_deductions = Decimal('0')
         meal_deductions = Decimal('0')
 
-        net_products = max(Decimal('0'), pending_products - products_deductions)
-        net_club = pending_club
-        net_meal = pending_meal
+        net_products = pre_tax_calc["net_products"]
+        net_club = pre_tax_calc["net_club"]
+        net_meal = pre_tax_calc["net_meal"]
 
         # 7. Exact Partner Splits (Products: 70/30 | Club: 60/40 or 65/35 | Meal Plan: 60/40 or 65/35)
-        prod_coach_share = round(net_products * Decimal('0.70'), 2)
-        prod_dag_share = net_products - prod_coach_share
+        prod_coach_share = pre_tax_calc["prod_coach_share"]
+        prod_dag_share = pre_tax_calc["prod_dag_share"]
 
-        club_coach_share = round(net_club * club_coach_rate, 2)
-        club_dag_share = net_club - club_coach_share
+        club_coach_share = pre_tax_calc["club_coach_share"]
+        club_dag_share = pre_tax_calc["club_dag_share"]
 
-        meal_coach_share = round(net_meal * meal_coach_rate, 2)
-        meal_dag_share = net_meal - meal_coach_share
+        meal_coach_share = pre_tax_calc["meal_coach_share"]
+        meal_dag_share = pre_tax_calc["meal_dag_share"]
 
-        total_coach_payout = prod_coach_share + club_coach_share + meal_coach_share
-        total_dag_payout = prod_dag_share + club_dag_share + meal_dag_share
-        net_distributable_total = net_products + net_club + net_meal
+        total_coach_payout = pre_tax_calc["coach_total"]
+        total_dag_payout = pre_tax_calc["dag_total"]
+        net_distributable_total = pre_tax_calc["net_distributable"]
 
-        # 8. Lifetime Aggregates
+        # 7b. Live 15% Digital Income Tax previews (with and without unsettled carryover)
+        tax_with_carryover = _compute_tri_stream_settlement(
+            pending_products, pending_club, pending_meal,
+            pending_deductions, club_coach_rate, meal_coach_rate, Decimal('0.15')
+        )
+        pure_products = max(Decimal('0'), pending_products - product_carryover)
+        tax_without_carryover = _compute_tri_stream_settlement(
+            pure_products, pending_club, pending_meal,
+            pending_deductions, club_coach_rate, meal_coach_rate, Decimal('0.15')
+        )
+
+        # 8. Lifetime Aggregates & Tax Vault totals
         lifetime_stats = await db.fetchrow("""
             SELECT 
                 (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'approved') as lt_products_gross,
                 (SELECT COALESCE(SUM(amount), 0) FROM club_payments WHERE status = 'approved') as lt_club_gross,
                 (SELECT COALESCE(SUM(COALESCE(settlement_amount, expected_amount)), 0) FROM meal_payments WHERE status = 'APPROVED') as lt_meal_gross,
-                (SELECT COALESCE(SUM(operational_deductions), 0) FROM payout_history) as lt_burn,
-                (SELECT COALESCE(SUM(coach_share + dagmawi_share), 0) FROM payout_history) as lt_paid
+                (SELECT COALESCE(SUM(operational_deductions), 0) FROM payout_history WHERE entry_type = 'expense_only') as lt_burn,
+                (SELECT COALESCE(SUM(coach_share + dagmawi_share), 0) FROM payout_history WHERE entry_type = 'payout') as lt_paid,
+                (SELECT COALESCE(SUM(tax_withheld), 0) FROM payout_history WHERE entry_type = 'payout') as lt_tax_held,
+                (SELECT COALESCE(SUM(tax_paid), 0) FROM payout_history WHERE entry_type = 'tax_payment') as lt_tax_paid,
+                (SELECT COALESCE(SUM(coach_tax_share), 0) FROM payout_history WHERE entry_type = 'payout') as lt_coach_tax_held,
+                (SELECT COALESCE(SUM(dagmawi_tax_share), 0) FROM payout_history WHERE entry_type = 'payout') as lt_dag_tax_held
         """)
         lt_products_gross = Decimal(str(lifetime_stats['lt_products_gross']))
         lt_club_gross = Decimal(str(lifetime_stats['lt_club_gross']))
@@ -635,7 +775,11 @@ async def get_pending_payout_stats(request: web.Request) -> web.Response:
         lt_gross_total = lt_products_gross + lt_club_gross + lt_meal_gross
         lt_burn = Decimal(str(lifetime_stats['lt_burn']))
         lt_paid = Decimal(str(lifetime_stats['lt_paid']))
-        reserve_balance = lt_gross_total - lt_burn - lt_paid
+        lt_tax_held = Decimal(str(lifetime_stats.get('lt_tax_held', 0) or 0))
+        lt_tax_paid = Decimal(str(lifetime_stats.get('lt_tax_paid', 0) or 0))
+        lt_coach_tax_held = Decimal(str(lifetime_stats.get('lt_coach_tax_held', 0) or 0))
+        lt_dag_tax_held = Decimal(str(lifetime_stats.get('lt_dag_tax_held', 0) or 0))
+        reserve_balance = lt_gross_total - lt_burn - lt_paid - lt_tax_held
 
         # 9. Recent settlement trend points
         history_points = await db.fetch("""
@@ -708,6 +852,20 @@ async def get_pending_payout_stats(request: web.Request) -> web.Response:
                 "pending_burn": float(pending_deductions),
             },
 
+            # Income Tax Reserve Vault (15% Schedule D Reserve)
+            "tax_reserve": {
+                "default_rate": 0.15,
+                "pending_with_carryover": _serialize_tax_preview(tax_with_carryover),
+                "pending_without_carryover": _serialize_tax_preview(tax_without_carryover),
+                "vault": {
+                    "total_tax_held": float(lt_tax_held),
+                    "total_tax_paid": float(lt_tax_paid),
+                    "sitting_in_account": float(lt_tax_held - lt_tax_paid),
+                    "coach_tax_held": float(lt_coach_tax_held),
+                    "dagmawi_tax_held": float(lt_dag_tax_held),
+                },
+            },
+
             # Lifetime Financial Health
             "lifetime_gross": float(lt_gross_total),
             "lifetime_products_gross": float(lt_products_gross),
@@ -767,6 +925,7 @@ async def confirm_payout(request: web.Request) -> web.Response:
             total_gross = products_gross + club_gross + meal_gross
 
             deductions = Decimal(str(data.get('deductions', 0) or 0))
+            tax_rate = Decimal(str(data.get('tax_rate', 0) or 0))
 
             # Cumulative Club Milestone Check (Section 6.2 - 50k ETB)
             club_stats = await db.fetchval("SELECT COALESCE(SUM(amount), 0) FROM club_payments WHERE status = 'approved'")
@@ -774,7 +933,6 @@ async def confirm_payout(request: web.Request) -> web.Response:
             is_club_mature = club_cumulative >= Decimal('50000.00')
             club_stage = "mature_65_35" if is_club_mature else "initial_60_40"
             club_coach_rate = Decimal('0.65') if is_club_mature else Decimal('0.60')
-            club_dag_rate = Decimal('0.35') if is_club_mature else Decimal('0.40')
 
             # Cumulative Meal Plan Milestone Check (Stream C - 100k ETB)
             meal_stats = await db.fetchval("SELECT COALESCE(SUM(COALESCE(settlement_amount, expected_amount)), 0) FROM meal_payments WHERE status = 'APPROVED'")
@@ -782,46 +940,46 @@ async def confirm_payout(request: web.Request) -> web.Response:
             is_meal_mature = meal_cumulative >= Decimal('100000.00')
             meal_stage = "mature_35_65" if is_meal_mature else "initial_40_60"
             meal_coach_rate = Decimal('0.65') if is_meal_mature else Decimal('0.60')
-            meal_dag_rate = Decimal('0.35') if is_meal_mature else Decimal('0.40')
 
-            # Operational deductions are applied 100% to digital products (Stream A)
-            prod_deduct = round(deductions, 2)
-            club_deduct = Decimal('0')
-            meal_deduct = Decimal('0')
-
-            net_products = max(Decimal('0'), products_gross - prod_deduct)
-            net_club = club_gross
-            net_meal = meal_gross
-
-            prod_coach_share = round(net_products * Decimal('0.70'), 2)
-            prod_dag_share = net_products - prod_coach_share
-
-            club_coach_share = round(net_club * club_coach_rate, 2)
-            club_dag_share = net_club - club_coach_share
-
-            meal_coach_share = round(net_meal * meal_coach_rate, 2)
-            meal_dag_share = net_meal - meal_coach_share
-
-            coach_total_share = prod_coach_share + club_coach_share + meal_coach_share
-            dag_total_share = prod_dag_share + club_dag_share + meal_dag_share
-            net_distributable = net_products + net_club + net_meal
+            # Per-stream tax hold before splitting; operating expenses from Stream A
+            calc = _compute_tri_stream_settlement(
+                products_gross, club_gross, meal_gross,
+                deductions, club_coach_rate, meal_coach_rate, tax_rate
+            )
+            coach_total_share = calc["coach_total"]
+            dag_total_share = calc["dag_total"]
+            net_distributable = calc["net_distributable"]
 
             async with db._pool.acquire() as conn:
                 async with conn.transaction():
-                    await conn.execute("""
+                    payout_id = await conn.fetchval("""
                         INSERT INTO payout_history 
                         (gross_revenue, operational_deductions, net_profit, 
                          coach_share, dagmawi_share, tier_applied, expense_note, entry_type,
                          products_gross, club_gross, club_stage, club_cumulative_at_payout,
                          meal_plan_gross, meal_plan_stage, meal_plan_cumulative_at_payout,
-                         infra_deductions, production_deductions)
-                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+                         infra_deductions, production_deductions,
+                         tax_rate, tax_withheld, products_tax_withheld, club_tax_withheld,
+                         meal_tax_withheld, coach_tax_share, dagmawi_tax_share)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+                        RETURNING id
                     """, total_gross, deductions, net_distributable,
                         coach_total_share, dag_total_share, 2 if is_club_mature else 1,
                         note, 'payout',
                         products_gross, club_gross, club_stage, club_cumulative,
                         meal_gross, meal_stage, meal_cumulative,
-                        deductions, Decimal('0'))
+                        deductions, Decimal('0'),
+                        calc["tax_rate"], calc["total_tax"], calc["prod_tax"],
+                        calc["club_tax"], calc["meal_tax"],
+                        calc["coach_tax_share"], calc["dag_tax_share"])
+
+                    await conn.execute("""
+                        UPDATE payout_history
+                        SET settled_by_payout_id = $1
+                        WHERE entry_type = 'expense_only'
+                          AND settled_by_payout_id IS NULL
+                          AND payout_date <= NOW()
+                    """, payout_id)
 
                     await conn.execute("""
                         INSERT INTO system_metadata (key, value_timestamp) 
@@ -832,8 +990,16 @@ async def confirm_payout(request: web.Request) -> web.Response:
             return web.json_response({
                 "status": "success",
                 "entry_type": "payout",
+                "payout_id": payout_id,
                 "gross_revenue": float(total_gross),
                 "deductions": float(deductions),
+                "tax_rate": float(calc["tax_rate"]),
+                "tax_withheld": float(calc["total_tax"]),
+                "products_tax_withheld": float(calc["prod_tax"]),
+                "club_tax_withheld": float(calc["club_tax"]),
+                "meal_tax_withheld": float(calc["meal_tax"]),
+                "coach_tax_share": float(calc["coach_tax_share"]),
+                "dagmawi_tax_share": float(calc["dag_tax_share"]),
                 "net_distributable": float(net_distributable),
                 "coach_share": float(coach_total_share),
                 "dagmawi_share": float(dag_total_share),
@@ -842,6 +1008,36 @@ async def confirm_payout(request: web.Request) -> web.Response:
                 "club_stage": club_stage,
                 "meal_gross": float(meal_gross),
                 "meal_stage": meal_stage
+            })
+
+        elif entry_type == 'tax_payment':
+            raw_amount = Decimal(str(data.get('amount', 0) or 0))
+            if raw_amount <= 0:
+                return web.json_response({"error": "invalid_tax_amount"}, status=400)
+            tax_note = note or "Income Tax Payment to Tax Office"
+
+            async with db._pool.acquire() as conn:
+                async with conn.transaction():
+                    payment_row_id = await conn.fetchval("""
+                        INSERT INTO payout_history
+                        (gross_revenue, operational_deductions, net_profit,
+                         coach_share, dagmawi_share, tier_applied, expense_note, entry_type,
+                         products_gross, club_gross, club_stage, club_cumulative_at_payout,
+                         infra_deductions, production_deductions, tax_paid)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+                        RETURNING id
+                    """, Decimal('0'), Decimal('0'), Decimal('0'),
+                        Decimal('0'), Decimal('0'), 1,
+                        tax_note, 'tax_payment',
+                        Decimal('0'), Decimal('0'), 'initial_60_40', Decimal('0'),
+                        Decimal('0'), Decimal('0'), round(raw_amount, 2))
+
+            return web.json_response({
+                "status": "success",
+                "entry_type": "tax_payment",
+                "id": payment_row_id,
+                "tax_paid": float(round(raw_amount, 2)),
+                "note": tax_note
             })
 
         else:
@@ -895,6 +1091,7 @@ async def get_payout_history(request: web.Request) -> web.Response:
                 id, gross_revenue, operational_deductions, net_profit, 
                 coach_share, dagmawi_share, tier_applied, cumulative_profit_at_time, 
                 payout_date, expense_note, entry_type,
+                settled_by_payout_id,
                 COALESCE(products_gross, 0) as products_gross,
                 COALESCE(club_gross, 0) as club_gross,
                 COALESCE(club_stage, 'initial_60_40') as club_stage,
@@ -903,9 +1100,17 @@ async def get_payout_history(request: web.Request) -> web.Response:
                 COALESCE(meal_plan_stage, 'initial_40_60') as meal_plan_stage,
                 COALESCE(meal_plan_cumulative_at_payout, 0) as meal_plan_cumulative_at_payout,
                 COALESCE(infra_deductions, 0) as infra_deductions,
-                COALESCE(production_deductions, 0) as production_deductions
+                COALESCE(production_deductions, 0) as production_deductions,
+                COALESCE(tax_rate, 0) as tax_rate,
+                COALESCE(tax_withheld, 0) as tax_withheld,
+                COALESCE(tax_paid, 0) as tax_paid,
+                COALESCE(products_tax_withheld, 0) as products_tax_withheld,
+                COALESCE(club_tax_withheld, 0) as club_tax_withheld,
+                COALESCE(meal_tax_withheld, 0) as meal_tax_withheld,
+                COALESCE(coach_tax_share, 0) as coach_tax_share,
+                COALESCE(dagmawi_tax_share, 0) as dagmawi_tax_share
             FROM payout_history 
-            ORDER BY payout_date DESC, id DESC 
+            ORDER BY payout_date DESC, CASE WHEN entry_type = 'payout' THEN 0 ELSE 1 END ASC, id DESC 
             LIMIT 50
         """)
         return web.json_response(records_to_list(rows))
