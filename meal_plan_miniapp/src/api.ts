@@ -123,6 +123,8 @@ export type CheckoutPrice = {
   id: number | null
   currency: 'ETB' | 'USD' | null
   amount: string | null
+  original_amount?: string | null
+  discount_pct?: number
   label: string | null
 }
 
@@ -132,6 +134,8 @@ export type PriceOption = {
   service_type: 'PLAN' | 'FOLLOW_UP'
   currency: 'ETB' | 'USD'
   amount: string
+  original_amount?: string | null
+  discount_pct?: number
   label: string | null
 }
 

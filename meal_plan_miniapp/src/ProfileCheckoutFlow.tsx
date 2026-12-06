@@ -184,51 +184,39 @@ function FastingCalendarPanel({ context, language }: { context: FastingCalendarC
   </div>
 }
 
+function formatAmount(amount: number, currency: string) {
+  return currency === 'ETB' ? `${amount.toLocaleString()} Br` : `$${amount.toLocaleString()}`
+}
+
 function formatPrice(price: PriceOption | undefined) {
   if (!price) return '—'
-  const amount = Number(price.amount)
-  return price.currency === 'ETB' ? `${amount.toLocaleString()} Br` : `$${amount.toLocaleString()}`
+  return formatAmount(Number(price.amount), price.currency)
 }
 
 function originalAnchorPrice(price: PriceOption | undefined) {
   if (!price) return null
-  const currency = price.currency
-  if (currency === 'ETB') {
-    if (price.duration_days === 7) return '4,500 Br'
-    if (price.duration_days === 14) return '6,000 Br'
-    if (price.duration_days === 30) {
-      return price.service_type === 'FOLLOW_UP' ? '12,500 Br' : '10,000 Br'
-    }
-  } else {
-    if (price.duration_days === 7) return '$29'
-    if (price.duration_days === 14) return '$45'
-    if (price.duration_days === 30) {
-      return price.service_type === 'FOLLOW_UP' ? '$119' : '$75'
-    }
+  const orig = Number(price.original_amount)
+  const curr = Number(price.amount)
+  if (Number.isFinite(orig) && orig > curr) {
+    return formatAmount(orig, price.currency)
   }
   return null
 }
 
 function getSavingsPill(
-  curr: string | null | undefined,
-  days: number | undefined,
-  svc: string | undefined,
+  price: { currency?: string | null; amount?: string | null; original_amount?: string | null; discount_pct?: number } | null | undefined,
   language: Language,
 ) {
-  if (!curr || !days) return null
-
-  if (curr === 'ETB') {
-    if (days === 7) return language === 'AM' ? '1,500 Br ቅናሽ (33%)' : 'Save 1,500 Br (33% OFF)'
-    if (days === 14) return language === 'AM' ? '2,000 Br ቅናሽ (35%)' : 'Save 2,000 Br (35% OFF)'
-    if (days === 30 && svc === 'FOLLOW_UP') return language === 'AM' ? '4,500 Br ቅናሽ (36%)' : 'Save 4,500 Br (36% OFF)'
-    if (days === 30) return language === 'AM' ? '3,500 Br ቅናሽ (35%)' : 'Save 3,500 Br (35% OFF)'
-  } else {
-    if (days === 7) return language === 'AM' ? '$10 ቅናሽ (34%)' : 'Save $10 (34% OFF)'
-    if (days === 14) return language === 'AM' ? '$16 ቅናሽ (35%)' : 'Save $16 (35% OFF)'
-    if (days === 30 && svc === 'FOLLOW_UP') return language === 'AM' ? '$40 ቅናሽ (34%)' : 'Save $40 (34% OFF)'
-    if (days === 30) return language === 'AM' ? '$26 ቅናሽ (35%)' : 'Save $26 (35% OFF)'
-  }
-  return null
+  if (!price?.currency || !price?.amount) return null
+  const current = Number(price.amount)
+  const original = Number(price.original_amount)
+  if (!Number.isFinite(original) || original <= current) return null
+  const saved = Math.round((original - current) * 100) / 100
+  const pct = price.discount_pct && price.discount_pct > 0
+    ? price.discount_pct
+    : Math.round(((original - current) / original) * 100)
+  const savedText = formatAmount(saved, price.currency)
+  return language === 'AM' ? `${savedText} ቅናሽ (${pct}%)` : `Save ${savedText} (${pct}% OFF)`
 }
 
 function CoachGuaranteeCard({ language }: { language: Language }) {
@@ -543,8 +531,8 @@ export default function ProfileCheckoutFlow({ initData, language, firstName, ans
           <div className="hero-price" style={{ margin: 0 }}>
             {result.price.currency === 'ETB' ? `${Number(result.price.amount).toLocaleString()} Br` : `$${Number(result.price.amount).toLocaleString()}`}
           </div>
-          {getSavingsPill(result.price.currency, config.duration_days, config.service_type, language) && (
-            <span className="savings-pill">{getSavingsPill(result.price.currency, config.duration_days, config.service_type, language)}</span>
+          {getSavingsPill(result.price, language) && (
+            <span className="savings-pill">{getSavingsPill(result.price, language)}</span>
           )}
         </div>
       )}
@@ -628,11 +616,14 @@ export default function ProfileCheckoutFlow({ initData, language, firstName, ans
         const p = prices.find((item) => item.duration_days === days && item.service_type === 'PLAN')
         const orig = originalAnchorPrice(p)
         const isPopular = days === 30
-        const discountLabel = days === 7
-          ? (language === 'AM' ? '33% ቅናሽ' : '33% OFF')
-          : days === 14
-          ? (language === 'AM' ? '35% ቅናሽ' : '35% OFF')
-          : (language === 'AM' ? '🔥 ተመራጭ · 35% ቅናሽ' : '🔥 MOST POPULAR · 35% OFF')
+        const pct = p?.discount_pct && p.discount_pct > 0
+          ? p.discount_pct
+          : (p?.original_amount && Number(p.original_amount) > Number(p.amount)
+            ? Math.round(((Number(p.original_amount) - Number(p.amount)) / Number(p.original_amount)) * 100)
+            : 27)
+        const discountLabel = isPopular
+          ? (language === 'AM' ? `🔥 ተመራጭ · ${pct}% ቅናሽ` : `🔥 MOST POPULAR · ${pct}% OFF`)
+          : (language === 'AM' ? `${pct}% ቅናሽ` : `${pct}% OFF`)
 
         return (
           <button
@@ -681,9 +672,18 @@ export default function ProfileCheckoutFlow({ initData, language, firstName, ans
         >
           <span className="service-step-badge">01</span>
           <strong className="service-card-title">{t.planOnly}</strong>
-          <span className="service-card-price">
-            {formatPrice(prices.find((item) => item.duration_days === 30 && item.service_type === 'PLAN'))}
-          </span>
+          <div className="price-strike-wrap">
+            {pricingMode !== 'MANUAL' && originalAnchorPrice(prices.find((item) => item.duration_days === 30 && item.service_type === 'PLAN')) && (
+              <span className="price-original">
+                {originalAnchorPrice(prices.find((item) => item.duration_days === 30 && item.service_type === 'PLAN'))}
+              </span>
+            )}
+            <span className="price-current">
+              {pricingMode === 'MANUAL'
+                ? (language === 'AM' ? 'ዋጋ ይረጋገጣል' : 'Manual quote')
+                : formatPrice(prices.find((item) => item.duration_days === 30 && item.service_type === 'PLAN'))}
+            </span>
+          </div>
         </button>
 
         <button
@@ -697,9 +697,9 @@ export default function ProfileCheckoutFlow({ initData, language, firstName, ans
             <span className="vip-badge">VIP COACHING</span>
           </div>
           <div className="price-strike-wrap">
-            {pricingMode !== 'MANUAL' && (
+            {pricingMode !== 'MANUAL' && originalAnchorPrice(prices.find((item) => item.duration_days === 30 && item.service_type === 'FOLLOW_UP')) && (
               <span className="price-original">
-                {prices[0]?.currency === 'ETB' ? '12,500 Br' : '$119'}
+                {originalAnchorPrice(prices.find((item) => item.duration_days === 30 && item.service_type === 'FOLLOW_UP'))}
               </span>
             )}
             <span className="price-current">

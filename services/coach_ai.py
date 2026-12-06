@@ -258,7 +258,7 @@ async def generate_coach_reply(
     Accurately differentiates paid members, banking requests, hardship downsells,
     meal plan requests, and general fitness questions with modular fallbacks.
     """
-    user = user or {}
+    user = dict(user) if user else {}
     raw_name = user.get("full_name") or user.get("first_name") or ""
     clean_name = _clean_display_name(raw_name)
     gender = (user.get("gender") or "MALE").upper()

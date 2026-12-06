@@ -269,6 +269,8 @@ async def retry_payment(callback: types.CallbackQuery, state: FSMContext, db: Da
         payment = await repo.create_retry_payment(order_id, callback.from_user.id)
     except (PermissionError, RecordNotFound, ConcurrentUpdate, ValueError) as exc:
         return await callback.answer(str(exc), show_alert=True)
+    user = await db.get_user(callback.from_user.id)
+    lang = ((user.get("language") if user else None) or "AM").upper()
     await state.set_state(MealPaymentState.awaiting_proof)
     await state.update_data(meal_payment_id=payment["id"])
     await callback.answer()

@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | Declutter `Settlements` Sub-Tab & Build Visual `Tax` Tab (Money Flow, Doughnut Chart, Guide & Calculator) |
+| **Active Task / Request** | Deep Dive into Latest 33 Production Error Logs (`d:\Downloads\error_*.txt`) — Find Causes & Eliminate Them |
 | **Session Status** | ✅ **COMPLETED** |
 | **Overall Progress** | [████████████████████] 100% |
-| **Session Started** | 2026-11-29 13:40:00 (EAT) |
-| **Last Updated** | 2026-11-29 14:00:00 (EAT) |
-| **Current In-Flight Step** | Completed & pushed (`DigitalRevenueHilaweMiniApp` `8cd7a5b`) |
+| **Session Started** | 2026-12-06 13:44:34 (EAT) |
+| **Last Updated** | 2026-12-06 14:05:30 (EAT) |
+| **Current In-Flight Step** | All 3 root causes eliminated across `handlers/payment.py`, `services/coach_ai.py`, `meal_plan/payment.py`, and `app_context.py` |
 
 ---
 
@@ -21,11 +21,33 @@
 
 ### Current Session Tasks
 
-- [x] **Milestone 1: DB Migration (`0010`)** — Created [0010_add_tax_reserve_vault.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0010_add_tax_reserve_vault.sql) adding `tax_rate`, `tax_withheld`, `tax_paid`, per-stream tax columns, and partner tax shares to `payout_history` and [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py).
-- [x] **Milestone 2: Backend Tax & Payout API (`api/api.py`)** — Added shared `_compute_tri_stream_settlement()` helper, `tax_reserve` vault & live previews in `get_pending_payout_stats()`, `tax_rate` + `tax_payment` support in `confirm_payout()`, and tax columns in `get_payout_history()`.
-- [x] **Milestone 3: Modernize & Declutter Financials UI (`LedgerView.jsx`)** — Simplified `Settlements` to 4 key numbers + 3 clean stream cards + Save Entry/History, and built a dedicated visual `Tax` sub-tab (3-step money flow, proportional bar, doughnut chart, plain-English `Why 15% (Not VAT)?` guide, tax controls/calculator, `Mark Tax Paid` form, and `Tax Vault Log`).
-- [x] **Milestone 4: Upgrade PDF Statement (`pdfExport.js`)** — Updated `generatePayoutPDF()` to output the clean 4-section minimalist breakdown matching the Chrome November calculation PDF.
-- [x] **Milestone 5: Add Tests & Verify Code (`test_payout_tristream.py`)** — Added unit tests for per-stream 15% tax math and `tax_payment` logging; inspected SQL parameter counts and React/JS changes. (Note: local `python.exe`/`node.exe` binaries were unavailable on this machine today, so `unittest`/`vite build` and `0010` startup migration should run on push to Render/Vercel.)
+- [x] **Milestone 1: Inspect & Group All 33 Error Logs** — Grouped all 33 logs into 3 exact failure causes (27 `asyncpg.Record` assignment crashes, 4 `NameError` on `lang`, 2 `TelegramNetworkError` drops).
+- [x] **Milestone 2: Trace Root Causes in Codebase** — Located exact broken lines in `handlers/payment.py`, `meal_plan/payment.py`, and `app_context.py`.
+- [x] **Milestone 3: Share Plain-English Breakdown Before Editing** — Aligned with founder on exact fixes for all 3 root causes.
+- [x] **Milestone 4: Apply Permanent Fixes & Verify** — Applied all 3 fixes cleanly across `handlers/payment.py`, `services/coach_ai.py`, `meal_plan/payment.py`, and `app_context.py` and verified all edited lines by reading back the files.
+
+---
+
+## 📦 Recent Session Deliverables & File Links
+
+| Deliverable | Description | File Path |
+| --- | --- | --- |
+| **Coach Query & Checkout Fixes** | Converts `asyncpg.Record` to mutable `dict`, guards `None` user in `initiate_payment`, safely answers spinner, and ensures plain-text fallback | [handlers/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/payment.py) |
+| **Coach AI Safety Guard** | Ensures `user` is converted to mutable `dict` inside `generate_coach_reply` | [services/coach_ai.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py) |
+| **Meal Plan Payment Retry Fix** | Looks up user language (`AM` fallback) in `retry_payment` before formatting prompt | [meal_plan/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/payment.py) |
+| **Resilient Telegram HTTP Session** | Forces IPv4 (`AF_INET`) and retries transient `ClientConnectorError` drops up to 3 times | [app_context.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/app_context.py) |
+
+---
+
+## 📜 Historical Session Log
+
+### Session: 2026-12-06 — Eliminate All 3 Root Causes from Latest 33 Production Error Logs
+
+* **Goal:** Inspect all 33 error log files uploaded from `d:\Downloads`, find the exact root causes, and eliminate them cleanly.
+* **What We Found & Fixed:**
+  1. **Read-Only `asyncpg.Record` Assignment (27 logs):** `handle_user_query_message` assigned `gender`, `deal_price`, `_meal_state`, and `_mini_app_url` directly onto the immutable DB row returned by `db.get_user()`. Fixed by converting to `dict(user_row)` in `handlers/payment.py` and `services/coach_ai.py`. Also guarded `None` `user_data` in `initiate_payment` and forced `parse_mode=None` on fallback replies.
+  2. **Missing `lang` in Payment Retry (4 logs):** `retry_payment` in `meal_plan/payment.py` checked `lang == "EN"` without defining `lang`. Fixed by fetching user language from DB with `"AM"` default.
+  3. **Telegram API Connect Drops (2 logs):** Added `ResilientAiohttpSession` in `app_context.py` forcing IPv4 (`socket.AF_INET`) and retrying transient `ClientConnectorError` failures up to 3 times, plus guarded `callback.answer()` in `initiate_payment`.
 
 ---
 
@@ -162,6 +184,15 @@
 
 ## 📜 Historical Session Log
 
+### Session: 2026-12-06 — Meal Plan 27% Discount Pricing & Before-Discount DB Storage
+
+* **Goal:** Bring back the ~27% Meal Plan discount (`3,000 → 2,200 ETB` on 7-day, `4,000 → 2,920`, `6,500 → 4,750`, `8,000 → 5,840`, plus USD equivalents) while keeping the before-discount prices inside `meal_pricing`.
+* **Changes Implemented:**
+  1. **Migration `0011` ([0011_add_meal_plan_discount_pricing.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0011_add_meal_plan_discount_pricing.sql)):** Added `original_amount` and `discount_pct` columns to `meal_pricing`, deactivated old full-price rows, and inserted active discounted rows for Ethiopia (`2,200` 7-day · `3,499` 14-day · `4,750` 30-day · `5,840` follow-up ETB) and US/Europe/UAE (`$14 / $21 / $36 / $58 USD`) with pre-discount prices preserved.
+  2. **Backend API & Repo ([meal_plan/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/api.py), [meal_plan/repository.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/repository.py)):** Exposed `original_amount` and `discount_pct` in `_money()` and `get_checkout_options()`, and added optional `original_amount` / `discount_pct` parameters to `set_price()`.
+  3. **Meal Plan Checkout UI ([api.ts](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/api.ts), [ProfileCheckoutFlow.tsx](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/ProfileCheckoutFlow.tsx)):** Replaced hardcoded anchor prices/savings pills with dynamic values read directly from `original_amount`, `amount`, and `discount_pct` in PostgreSQL.
+  4. **Discount Broadcast Command ([pilot_broadcast.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/pilot_broadcast.py)):** Added `/meal_discount_broadcast` with gendered Amharic copy for Paid & Unpaid users showing the `2,200 / 3,499 / 4,750 Br` discount prices, 4-variant preview, and segment buttons.
+
 ### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + Visual `Tax` Sub-Tab & Minimalist PDF)
 
 * **Goal:** Upgrade the Financials page with calm `Settlements` and visual `Tax` sub-tabs, remove robotic wording and scattered UI clutter, move all tax controls, illustrations, and explanations onto `Tax`, track the 15% per-stream income tax sitting in the bank account separately from burn, and match the clean 1-page calculation PDF (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
@@ -171,6 +202,7 @@
   3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Decluttered `Settlements` down to 4 key numbers + 3 clean stream cards + Save Entry/History (`1a6b02b`, polished in `8cd7a5b`), and placed all tax controls (`Tax On/Off`, `%` rate, `4k Hold`), 3-step money flow cards, stacked percentage bar, Chart.js doughnut breakdown, `Why 15% (Not VAT)?` guide, per-stream calculator table, `Mark Tax Paid` form, and `Tax Vault Log` inside the dedicated `Tax` sub-tab.
   4. **Minimalist PDF Exporter ([pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js)):** Rebuilt `generatePayoutPDF()` to produce the exact 4-section 1-page summary (Stream Revenue/Tax/Expenses, Deductibles Breakdown, Exact Partner Split, and Final Summary Cards).
   5. **Tests ([test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py)):** Added tests covering November `tax_reserve` math and `confirm_payout` with `tax_rate=0.15` + `tax_payment`.
+  6. **Live Database Registration (Payout `#59`):** Recorded November 2026 Payout `#59` via `POST /api/admin/payouts/confirm` (`91,052.00` gross, `13,657.80` 15% tax held in Tax Vault, `21,811.31` burn settling `#57` & `#58`, `37,770.13` Coach / `17,812.76` Dagmawi, `last_payout_at` advanced to `2026-11-29T11:08:24Z`).
 
 ### Session: 2026-11-26 — Fix October Burnout Rate Double-Deduction & Payout History Ordering
 
@@ -327,6 +359,15 @@
 
 ## 📜 Historical Session Log
 
+### Session: 2026-12-06 — Meal Plan 27% Discount Pricing & Before-Discount DB Storage
+
+* **Goal:** Bring back the ~27% Meal Plan discount (`3,000 → 2,200 ETB` on 7-day, `4,000 → 2,920`, `6,500 → 4,750`, `8,000 → 5,840`, plus USD equivalents) while keeping the before-discount prices inside `meal_pricing`.
+* **Changes Implemented:**
+  1. **Migration `0011` ([0011_add_meal_plan_discount_pricing.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0011_add_meal_plan_discount_pricing.sql)):** Added `original_amount` and `discount_pct` columns to `meal_pricing`, deactivated old full-price rows, and inserted active discounted rows for Ethiopia (`2,200` 7-day · `3,499` 14-day · `4,750` 30-day · `5,840` follow-up ETB) and US/Europe/UAE (`$14 / $21 / $36 / $58 USD`) with pre-discount prices preserved.
+  2. **Backend API & Repo ([meal_plan/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/api.py), [meal_plan/repository.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/repository.py)):** Exposed `original_amount` and `discount_pct` in `_money()` and `get_checkout_options()`, and added optional `original_amount` / `discount_pct` parameters to `set_price()`.
+  3. **Meal Plan Checkout UI ([api.ts](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/api.ts), [ProfileCheckoutFlow.tsx](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/ProfileCheckoutFlow.tsx)):** Replaced hardcoded anchor prices/savings pills with dynamic values read directly from `original_amount`, `amount`, and `discount_pct` in PostgreSQL.
+  4. **Discount Broadcast Command ([pilot_broadcast.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/pilot_broadcast.py)):** Added `/meal_discount_broadcast` with gendered Amharic copy for Paid & Unpaid users showing the `2,200 / 3,499 / 4,750 Br` discount prices, 4-variant preview, and segment buttons.
+
 ### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + Visual `Tax` Sub-Tab & Minimalist PDF)
 
 * **Goal:** Upgrade the Financials page with calm `Settlements` and visual `Tax` sub-tabs, remove robotic wording and scattered UI clutter, move all tax controls, illustrations, and explanations onto `Tax`, track the 15% per-stream income tax sitting in the bank account separately from burn, and match the clean 1-page calculation PDF (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
@@ -336,6 +377,7 @@
   3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Decluttered `Settlements` down to 4 key numbers + 3 clean stream cards + Save Entry/History (`1a6b02b`, polished in `8cd7a5b`), and placed all tax controls (`Tax On/Off`, `%` rate, `4k Hold`), 3-step money flow cards, stacked percentage bar, Chart.js doughnut breakdown, `Why 15% (Not VAT)?` guide, per-stream calculator table, `Mark Tax Paid` form, and `Tax Vault Log` inside the dedicated `Tax` sub-tab.
   4. **Minimalist PDF Exporter ([pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js)):** Rebuilt `generatePayoutPDF()` to produce the exact 4-section 1-page summary (Stream Revenue/Tax/Expenses, Deductibles Breakdown, Exact Partner Split, and Final Summary Cards).
   5. **Tests ([test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py)):** Added tests covering November `tax_reserve` math and `confirm_payout` with `tax_rate=0.15` + `tax_payment`.
+  6. **Live Database Registration (Payout `#59`):** Recorded November 2026 Payout `#59` via `POST /api/admin/payouts/confirm` (`91,052.00` gross, `13,657.80` 15% tax held in Tax Vault, `21,811.31` burn settling `#57` & `#58`, `37,770.13` Coach / `17,812.76` Dagmawi, `last_payout_at` advanced to `2026-11-29T11:08:24Z`).
 
 ### Session: 2026-11-26 — Fix October Burnout Rate Double-Deduction & Payout History Ordering
 
@@ -512,6 +554,15 @@ e%20hobby%202/DigitalRevenueHilawe/meal_plan/review_logic.py) |
 
 ## 📜 Historical Session Log
 
+### Session: 2026-12-06 — Meal Plan 27% Discount Pricing & Before-Discount DB Storage
+
+* **Goal:** Bring back the ~27% Meal Plan discount (`3,000 → 2,200 ETB` on 7-day, `4,000 → 2,920`, `6,500 → 4,750`, `8,000 → 5,840`, plus USD equivalents) while keeping the before-discount prices inside `meal_pricing`.
+* **Changes Implemented:**
+  1. **Migration `0011` ([0011_add_meal_plan_discount_pricing.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0011_add_meal_plan_discount_pricing.sql)):** Added `original_amount` and `discount_pct` columns to `meal_pricing`, deactivated old full-price rows, and inserted active discounted rows for Ethiopia (`2,200` 7-day · `3,499` 14-day · `4,750` 30-day · `5,840` follow-up ETB) and US/Europe/UAE (`$14 / $21 / $36 / $58 USD`) with pre-discount prices preserved.
+  2. **Backend API & Repo ([meal_plan/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/api.py), [meal_plan/repository.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/repository.py)):** Exposed `original_amount` and `discount_pct` in `_money()` and `get_checkout_options()`, and added optional `original_amount` / `discount_pct` parameters to `set_price()`.
+  3. **Meal Plan Checkout UI ([api.ts](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/api.ts), [ProfileCheckoutFlow.tsx](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/ProfileCheckoutFlow.tsx)):** Replaced hardcoded anchor prices/savings pills with dynamic values read directly from `original_amount`, `amount`, and `discount_pct` in PostgreSQL.
+  4. **Discount Broadcast Command ([pilot_broadcast.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/pilot_broadcast.py)):** Added `/meal_discount_broadcast` with gendered Amharic copy for Paid & Unpaid users showing the `2,200 / 3,499 / 4,750 Br` discount prices, 4-variant preview, and segment buttons.
+
 ### Session: 2026-11-29 — Financials Tab Overhaul (`Settlements` + Visual `Tax` Sub-Tab & Minimalist PDF)
 
 * **Goal:** Upgrade the Financials page with calm `Settlements` and visual `Tax` sub-tabs, remove robotic wording and scattered UI clutter, move all tax controls, illustrations, and explanations onto `Tax`, track the 15% per-stream income tax sitting in the bank account separately from burn, and match the clean 1-page calculation PDF (`91,052.00` gross, `-13,657.80` 15% tax, `-21,811.31` burn, `37,770.13` Coach / `17,812.76` Dagmawi).
@@ -521,6 +572,7 @@ e%20hobby%202/DigitalRevenueHilawe/meal_plan/review_logic.py) |
   3. **MiniApp Financials UI ([LedgerView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/LedgerView.jsx), [Header.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/components/layout/Header.jsx)):** Decluttered `Settlements` down to 4 key numbers + 3 clean stream cards + Save Entry/History (`1a6b02b`, polished in `8cd7a5b`), and placed all tax controls (`Tax On/Off`, `%` rate, `4k Hold`), 3-step money flow cards, stacked percentage bar, Chart.js doughnut breakdown, `Why 15% (Not VAT)?` guide, per-stream calculator table, `Mark Tax Paid` form, and `Tax Vault Log` inside the dedicated `Tax` sub-tab.
   4. **Minimalist PDF Exporter ([pdfExport.js](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/services/pdfExport.js)):** Rebuilt `generatePayoutPDF()` to produce the exact 4-section 1-page summary (Stream Revenue/Tax/Expenses, Deductibles Breakdown, Exact Partner Split, and Final Summary Cards).
   5. **Tests ([test_payout_tristream.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_payout_tristream.py)):** Added tests covering November `tax_reserve` math and `confirm_payout` with `tax_rate=0.15` + `tax_payment`.
+  6. **Live Database Registration (Payout `#59`):** Recorded November 2026 Payout `#59` via `POST /api/admin/payouts/confirm` (`91,052.00` gross, `13,657.80` 15% tax held in Tax Vault, `21,811.31` burn settling `#57` & `#58`, `37,770.13` Coach / `17,812.76` Dagmawi, `last_payout_at` advanced to `2026-11-29T11:08:24Z`).
 
 ### Session: 2026-11-26 — Fix October Burnout Rate Double-Deduction & Payout History Ordering
 

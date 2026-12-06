@@ -542,6 +542,8 @@ class MealPlanRepository:
         amount: Decimal | str | int | float,
         created_by: int | None = None,
         label: str | None = None,
+        original_amount: Decimal | str | int | float | None = None,
+        discount_pct: int = 0,
     ):
         key = PriceKey.build(region, duration_days, service_type)
         currency = currency.upper().strip()
@@ -550,6 +552,10 @@ class MealPlanRepository:
         money = Decimal(str(amount))
         if money < 0:
             raise ValueError("Price cannot be negative")
+        orig_money = Decimal(str(original_amount)) if original_amount is not None else None
+        if orig_money is not None and orig_money < 0:
+            raise ValueError("Original price cannot be negative")
+        pct = max(0, min(95, int(discount_pct or 0)))
         async with self.pool.acquire() as conn:
             async with conn.transaction():
                 await conn.execute(
@@ -561,11 +567,14 @@ class MealPlanRepository:
                 )
                 return await conn.fetchrow(
                     """
-                    INSERT INTO meal_pricing(region,duration_days,service_type,currency,amount,label,created_by)
-                    VALUES($1,$2,$3,$4,$5,$6,$7)
+                    INSERT INTO meal_pricing(
+                        region,duration_days,service_type,currency,amount,original_amount,discount_pct,label,created_by
+                    )
+                    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
                     RETURNING *
                     """,
-                    key.region, key.duration_days, key.service_type.value, currency, money, label, created_by,
+                    key.region, key.duration_days, key.service_type.value, currency, money,
+                    orig_money, pct, label, created_by,
                 )
 
     async def confirm_quote(

@@ -427,3 +427,209 @@ async def execute_fix_broadcast(callback: types.CallbackQuery, bot: Bot, db: Dat
         parse_mode="HTML",
     )
 
+
+# ─────────────────────────────────────────────────────────────
+# MEAL PLAN DISCOUNT BROADCAST (27% OFF · 2,200 / 3,499 / 4,750 BR)
+# ─────────────────────────────────────────────────────────────
+
+def format_discount_broadcast_message(
+    full_name: str | None,
+    gender: str | None,
+    has_bought: bool,
+    mini_app_url: str | None = None,
+) -> tuple[str, InlineKeyboardMarkup]:
+    """Personalized Amharic broadcast for the Meal Plan discount (2,200 / 3,499 / 4,750 ETB)."""
+    name_clean = (full_name or "").strip().split()[0].capitalize() if full_name else ""
+    is_female = str(gender or "").strip().upper() == "FEMALE"
+
+    if not name_clean:
+        name_clean = "እህቴ" if is_female else "ወንድሜ"
+
+    price_block = (
+        "🔥 <b>ለዛሬ ብቻ የሚቆይ ቅናሽ (እስከ 27% ቅናሽ)፦</b>\n"
+        "• 7 ቀን ፕላን፦ <s>3,000 ብር</s> ➡️ <code>2,200 ብር</code>\n"
+        "• 14 ቀን ፕላን፦ <s>4,000 ብር</s> ➡️ <code>3,499 ብር</code>\n"
+        "• 30 ቀን ፕላን፦ <s>6,500 ብር</s> ➡️ <code>4,750 ብር</code>\n\n"
+    )
+
+    if has_bought:
+        if is_female:
+            text = (
+                f"<b>🥗✨ {name_clean}፣ ስትጠይቁት የነበረው የምግብ ፕላን ቅናሽ ለዛሬ ብቻ ተከፈተ!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━\n\n"
+                f"{name_clean} 👋 አሰልጣኝ ህላዌ ነኝ።\n\n"
+                f"ብዙዎቻችሁ «የምግብ ፕላን በቅናሽ!» ስትሉ ቆይታችኋል። ስለዚህ ፕሮግራሜን ወስደሽ ጥሩ እንቅስቃሴ ላይ ላለሽውና "
+                f"<b>እዚህ ቦት ላይ ላላችሁ ብቻ — ለዛሬ ብቻ የሚቆይ</b> ልዩ ቅናሽ ከፍተናል! 🔥⏳\n\n"
+                f"80% ውጤት የሚመጣው በትክክለኛው የሀገራችን ምግብ መጠን ስትመገቢ ስለሆነ፣ ይህን እድል ዛሬውኑ ተጠቀሚበት።\n\n"
+                f"{price_block}"
+                f"⏳ <b>ቅናሹ ዛሬ ማታ ስለሚዘጋ አሁኑኑ ቦታሽን ያዢ፦</b>"
+            )
+            btn_text = f"🥗 የዛሬውን ቅናሽ ተጠቀሚ ({name_clean})"
+        else:
+            text = (
+                f"<b>🥗✨ {name_clean}፣ ስትጠይቁት የነበረው የምግብ ፕላን ቅናሽ ለዛሬ ብቻ ተከፈተ!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━\n\n"
+                f"{name_clean} 👋 አሰልጣኝ ህላዌ ነኝ።\n\n"
+                f"ብዙዎቻችሁ «የምግብ ፕላን በቅናሽ!» ስትሉ ቆይታችኋል። ስለዚህ ፕሮግራሜን ወስደህ ጥሩ እንቅስቃሴ ላይ ላለኸውና "
+                f"<b>እዚህ ቦት ላይ ላላችሁ ብቻ — ለዛሬ ብቻ የሚቆይ</b> ልዩ ቅናሽ ከፍተናል! 🔥⏳\n\n"
+                f"80% ውጤት የሚመጣው በትክክለኛው የሀገራችን ምግብ መጠን ስትመገብ ስለሆነ፣ ይህን እድል ዛሬውኑ ተጠቀምበት።\n\n"
+                f"{price_block}"
+                f"⏳ <b>ቅናሹ ዛሬ ማታ ስለሚዘጋ አሁኑኑ ቦታህን ያዝ፦</b>"
+            )
+            btn_text = f"🥗 የዛሬውን ቅናሽ ተጠቀም ({name_clean})"
+    else:
+        if is_female:
+            text = (
+                f"<b>🥗🔥 {name_clean}፣ «የምግብ ፕላን በቅናሽ!» ላላችሁ — ለዛሬ ብቻ!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━\n\n"
+                f"{name_clean} 👋 አሰልጣኝ ህላዌ ነኝ።\n\n"
+                f"ብዙዎቻችሁ «የምግብ ፕላን በቅናሽ አውጡልን!» ስትሉ ቆይታችኋል። ስለዚህ <b>እዚህ ቦት ላይ ላላችሁ ብቻ</b>፣ "
+                f"<b>ለዛሬ ብቻ የሚቆይ</b> ልዩ ቅናሽ ከፍተናል! ⏳🔥\n\n"
+                f"ሳትራቢ እና የሀገራችንን ምግብ ሳትተዪ ለአንቺ ክብደትና ግብ ብቻ የተሰላ የምግብ ፕላን ዛሬውኑ በቅናሽ ጀምሪ።\n\n"
+                f"{price_block}"
+                f"⏳ <b>ከዛሬ በኋላ ወደ ሙሉ ዋጋ ስለሚመለስ አሁኑኑ ቦታሽን ያዢ፦</b>"
+            )
+            btn_text = f"⚡️ የዛሬውን ቅናሽ ያዢ ({name_clean})"
+        else:
+            text = (
+                f"<b>🥗🔥 {name_clean}፣ «የምግብ ፕላን በቅናሽ!» ላላችሁ — ለዛሬ ብቻ!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━\n\n"
+                f"{name_clean} 👋 አሰልጣኝ ህላዌ ነኝ።\n\n"
+                f"ብዙዎቻችሁ «የምግብ ፕላን በቅናሽ አውጡልን!» ስትሉ ቆይታችኋል። ስለዚህ <b>እዚህ ቦት ላይ ላላችሁ ብቻ</b>፣ "
+                f"<b>ለዛሬ ብቻ የሚቆይ</b> ልዩ ቅናሽ ከፍተናል! ⏳🔥\n\n"
+                f"በግምት መመገብን ትተህ በሀገራችን ምግቦች ለአንተ ክብደትና ግብ ብቻ የተሰላ የምግብ ፕላን ዛሬውኑ በቅናሽ ጀምር።\n\n"
+                f"{price_block}"
+                f"⏳ <b>ከዛሬ በኋላ ወደ ሙሉ ዋጋ ስለሚመለስ አሁኑኑ ቦታህን ያዝ፦</b>"
+            )
+            btn_text = f"⚡️ የዛሬውን ቅናሽ ያዝ ({name_clean})"
+
+    resolved_url = mini_app_url or frontend_url()
+    if frontend_url_is_valid(resolved_url) and not resolved_url.startswith("http://localhost"):
+        button = InlineKeyboardButton(text=btn_text, web_app=WebAppInfo(url=resolved_url))
+    else:
+        button = InlineKeyboardButton(text=btn_text, callback_data="meal_pilot_app_open")
+
+    return text, InlineKeyboardMarkup(inline_keyboard=[[button]])
+
+
+def discount_broadcast_admin_kb() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text="🧪 Test Preview (4 Variants)", callback_data="disc_bc:test")
+    builder.button(text="🎯 Send to Unpaid Leads", callback_data="disc_bc:unpaid")
+    builder.button(text="🔥 Send to Paid Buyers", callback_data="disc_bc:paid")
+    builder.button(text="📣 Broadcast to All Users", callback_data="disc_bc:all")
+    builder.button(text="❌ Cancel", callback_data="disc_bc:cancel")
+    builder.adjust(1, 2, 1, 1)
+    return builder.as_markup()
+
+
+@router.message(Command("meal_discount_broadcast", "discount_broadcast"))
+async def admin_discount_broadcast_dashboard(message: types.Message, db: Database):
+    """Admin dashboard to preview and launch the Meal Plan discount broadcast."""
+    if not _authorized_admin(message.from_user.id):
+        return
+
+    stats = await db._pool.fetchrow("""
+        SELECT
+            COUNT(1) AS total,
+            COUNT(1) FILTER (WHERE EXISTS (
+                SELECT 1 FROM payments p WHERE p.user_id = u.telegram_id AND p.status = 'approved'
+                UNION
+                SELECT 1 FROM club_payments cp WHERE cp.user_id = u.telegram_id AND cp.status = 'approved'
+            )) AS paid_total
+        FROM users u
+        WHERE u.telegram_id > 0
+    """)
+    total = stats["total"] if stats else 0
+    paid = stats["paid_total"] if stats else 0
+    unpaid = total - paid
+
+    dashboard = (
+        "🥗 <b>MEAL PLAN DISCOUNT BROADCAST (27% OFF)</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        "• 7-Day: <code>2,200 Br</code> (was 3,000)\n"
+        "• 14-Day: <code>3,499 Br</code> (was 4,000)\n"
+        "• 30-Day: <code>4,750 Br</code> (was 6,500)\n\n"
+        f"👥 Total Users: <code>{total:,}</code> | Paid: <code>{paid:,}</code> | Unpaid: <code>{unpaid:,}</code>"
+    )
+    await message.answer(dashboard, reply_markup=discount_broadcast_admin_kb(), parse_mode="HTML")
+
+
+@router.callback_query(F.data == "disc_bc:test")
+async def execute_discount_test_previews(callback: types.CallbackQuery, bot: Bot):
+    if not _authorized_admin(callback.from_user.id):
+        return await callback.answer("⚠️ Access Denied", show_alert=True)
+
+    await callback.answer("Sending 4 discount previews...")
+    chat_id = callback.message.chat.id
+    for label, name, gender, bought in [
+        ("PAID MALE", "ዳዊት", "MALE", True),
+        ("PAID FEMALE", "ሰላም", "FEMALE", True),
+        ("UNPAID MALE", "ዮናስ", "MALE", False),
+        ("UNPAID FEMALE", "ሄለን", "FEMALE", False),
+    ]:
+        txt, kb = format_discount_broadcast_message(name, gender, bought)
+        await bot.send_message(chat_id, f"📝 <b>[PREVIEW: {label}]</b>\n\n{txt}", reply_markup=kb, parse_mode="HTML")
+
+
+@router.callback_query(F.data.startswith("disc_bc:"))
+async def execute_live_discount_broadcast(callback: types.CallbackQuery, bot: Bot, db: Database):
+    admin_id = callback.from_user.id
+    if not _authorized_admin(admin_id):
+        return await callback.answer("⚠️ Access Denied", show_alert=True)
+
+    segment = callback.data.split(":")[1]
+    if segment == "cancel":
+        await callback.message.edit_text("🚫 Discount broadcast cancelled.")
+        return await callback.answer()
+    if segment not in {"paid", "unpaid", "all"}:
+        return
+
+    await callback.answer(f"Starting {segment} discount broadcast...")
+    targets = await fetch_broadcast_targets(db, segment)
+    total = len(targets)
+    if total == 0:
+        return await callback.message.answer(f"⚠️ No users found in segment '{segment}'.")
+
+    status_msg = await callback.message.answer(
+        f"🚀 <b>Broadcasting Meal Plan Discount to {total:,} users ({segment.upper()})...</b>\n"
+        f"Progress: 0/{total}\n✅ Sent: 0 | 🚫 Failed: 0",
+        parse_mode="HTML",
+    )
+
+    sent = 0
+    failed = 0
+    app_url = frontend_url()
+
+    for idx, user in enumerate(targets, start=1):
+        text, kb = format_discount_broadcast_message(
+            user.get("full_name") or "",
+            user.get("gender") or "MALE",
+            bool(user.get("has_bought")),
+            mini_app_url=app_url,
+        )
+        try:
+            await bot.send_message(chat_id=user["telegram_id"], text=text, reply_markup=kb, parse_mode="HTML")
+            sent += 1
+        except (TelegramForbiddenError, TelegramAPIError, Exception):
+            failed += 1
+
+        await asyncio.sleep(0.04)
+        if idx % 50 == 0 or idx == total:
+            try:
+                await status_msg.edit_text(
+                    f"🚀 <b>Broadcasting Meal Plan Discount to {total:,} users ({segment.upper()})...</b>\n"
+                    f"Progress: {idx}/{total}\n✅ Sent: {sent} | 🚫 Failed: {failed}",
+                    parse_mode="HTML",
+                )
+            except Exception:
+                pass
+
+    await callback.message.answer(
+        f"🏁 <b>Meal Plan Discount Broadcast Complete!</b>\n"
+        f"🎯 Segment: <code>{segment.upper()}</code>\n"
+        f"✅ Delivered: <code>{sent:,}</code> | 🚫 Failed: <code>{failed:,}</code>",
+        parse_mode="HTML",
+    )
+
+

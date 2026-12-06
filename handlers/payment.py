@@ -62,13 +62,16 @@ class PaymentStates(StatesGroup):
 
 @router.callback_query(F.data.startswith("pay_"))
 async def initiate_payment(callback: types.CallbackQuery, state: FSMContext, db: Database, bot: Bot):
-    await callback.answer()  # Stop the spinner immediately
+    try:
+        await callback.answer()  # Stop the spinner immediately
+    except Exception:
+        pass
     
     product_id = int(callback.data.split("_")[1])
     user_id = callback.from_user.id
 
     user_data = await db.get_user(user_id)
-    lang = user_data.get("language", "EN") if user_data else "EN"
+    lang = ((user_data.get("language") if user_data else None) or "AM").upper()
 
     product = await db._pool.fetchrow("SELECT * FROM products WHERE id = $1", product_id)
     if not product:
@@ -78,8 +81,8 @@ async def initiate_payment(callback: types.CallbackQuery, state: FSMContext, db:
     display_price = product['price']
     now = datetime.now(timezone.utc)
     
-    deal_price = user_data.get("deal_price")
-    deal_expiry = user_data.get("deal_expires_at")
+    deal_price = user_data.get("deal_price") if user_data else None
+    deal_expiry = user_data.get("deal_expires_at") if user_data else None
 
     if deal_expiry and deal_expiry.tzinfo is None:
         deal_expiry = deal_expiry.replace(tzinfo=timezone.utc)
@@ -607,7 +610,8 @@ async def handle_user_query_message(message: types.Message, bot: Bot, db: Databa
     and forwards executive summary to Founder ID (1131741322).
     """
     user_id = message.from_user.id
-    user = await db.get_user(user_id)
+    user_row = await db.get_user(user_id)
+    user = dict(user_row) if user_row else None
     text_lower = (message.text or "").lower().strip()
 
     # 1. Typing action for realistic feedback
@@ -726,7 +730,7 @@ async def handle_user_query_message(message: types.Message, bot: Bot, db: Databa
     try:
         await message.answer(ai_reply, reply_markup=reply_markup, parse_mode="HTML")
     except Exception:
-        await message.answer(ai_reply, reply_markup=reply_markup)
+        await message.answer(ai_reply, reply_markup=reply_markup, parse_mode=None)
 
     # 11. Forward summary card strictly to Founder ID (1131741322)
     user_status = (
@@ -741,7 +745,7 @@ async def handle_user_query_message(message: types.Message, bot: Bot, db: Databa
     founder_card = (
         f"💬 <b>የደንበኛ ጥያቄ እና የኮች ምላሽ (Customer Query)</b>\n"
         f"━━━━━━━━━━━━━━━━━━\n"
-        f"👤 <b>User:</b> {html.escape(message.from_user.full_name)} (`{user_id}`)\n"
+        f"👤 <b>User:</b> {html.escape(message.from_user.full_name)} (<code>{user_id}</code>)\n"
         f"🔗 <b>Username:</b> @{message.from_user.username or 'No Username'}\n"
         f"📊 <b>Status:</b> {user_status} | 💰 <b>Price:</b> {int(price)} ETB\n"
         f"🎯 <b>Goal:</b> {html.escape(str(user_goal))}\n\n"

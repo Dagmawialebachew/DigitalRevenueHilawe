@@ -104,10 +104,13 @@ def _money(row) -> dict[str, Any] | None:
     if not row:
         return None
     amount = row.get("amount")
+    original_amount = row.get("original_amount")
     return {
         "id": row.get("id"),
         "currency": row.get("currency"),
         "amount": str(amount) if amount is not None else None,
+        "original_amount": str(original_amount) if original_amount is not None else None,
+        "discount_pct": int(row.get("discount_pct") or 0),
         "label": row.get("label"),
     }
 
@@ -524,7 +527,10 @@ async def checkout_options(request: web.Request) -> web.Response:
     rows = await repo.get_active_prices_for_region(region)
     prices = [{
         "id": row["id"], "duration_days": row["duration_days"], "service_type": row["service_type"],
-        "currency": row["currency"], "amount": str(row["amount"]), "label": row.get("label"),
+        "currency": row["currency"], "amount": str(row["amount"]),
+        "original_amount": str(row["original_amount"]) if row.get("original_amount") is not None else None,
+        "discount_pct": int(row.get("discount_pct") or 0),
+        "label": row.get("label"),
     } for row in rows]
     return web.json_response({"ok": True, "pricing_mode": "AUTOMATIC", "prices": prices})
 
