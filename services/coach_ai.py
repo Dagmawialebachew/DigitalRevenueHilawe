@@ -16,6 +16,7 @@ from typing import Any, Dict, Optional
 import aiohttp
 
 from config import settings
+from services.coach_rag import get_coach_rag_pipeline
 
 logger = logging.getLogger("COACH_AI")
 
@@ -117,8 +118,17 @@ def is_meal_plan_intent(query: str) -> bool:
     q = (query or "").lower()
     if any(k in q for k in MEAL_PLAN_KEYWORDS):
         return True
-    has_food = any(t in q for t in ("ምግብ", "አመጋገብ", "meal", "migib", "megib"))
-    has_plan_ask = any(t in q for t in ("ፕላን", "እቅድ", "ፕሮግራም", "ዝርዝር", "ቅናሽ", "ብቻ", "plan"))
+    # Catch natural Amharic combinations including possessive/definite suffixes (ፕላኔ/ፕላኑ/እቅዴ/እቅዱ)
+    has_food = any(t in q for t in ("ምግብ", "ምግቤ", "ምግቡ", "ምግባ", "አመጋገብ", "አመጋገቤ", "አመጋገቡ", "meal", "migib", "megib"))
+    has_plan_ask = any(
+        t in q
+        for t in (
+            "ፕላን", "ፕላኔ", "ፕላኑ", "ፕላና",
+            "እቅድ", "እቅዴ", "እቅዱ", "እቅዳ",
+            "ፕሮግራም", "ፕሮግራሜ", "ፕሮግራሙ",
+            "ዝርዝር", "ቅናሽ", "ብቻ", "plan",
+        )
+    )
     return has_food and has_plan_ask
 
 
@@ -166,7 +176,9 @@ def _build_system_instruction(
     is_home_workout_request: bool = False,
     is_paid_issue: bool = False,
     meal_state: str = "NEW",
+    rag_context: str = "",
 ) -> str:
+    kb_block = rag_context.strip() if rag_context and rag_context.strip() else KNOWLEDGE_CHUNKS
     # Determine dynamic operating mode block (Priority: Meal Plan -> Home Inquiry -> Paid Issue -> Paid Member -> Payment Info -> Hardship -> General Gym)
     if is_meal_plan_request:
         if meal_state in ("READY_TO_PAY", "AWAITING_PAYMENT"):
@@ -294,9 +306,9 @@ In Ethiopian culture, "አትሌት" means an Olympic track runner. ALWAYS addre
 {mode_instruction}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-4. KNOWLEDGE BASE & TONE GUIDELINES
+4. KNOWLEDGE BASE (RAG) & TONE GUIDELINES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-{KNOWLEDGE_CHUNKS}
+{kb_block}
 
 • ርዝመት፦ ምላሽህ ግልጽ፣ ቀጥተኛና አጭር ይሁን (ከ 45 እስከ 85 ቃላት ብቻ)።
 • ሙሉ አረፍተ ነገር ብቻ ተጠቀም። በጭራሽ ሳይጠናቀቅ እንዳይቀር።
@@ -422,6 +434,19 @@ async def generate_coach_reply(
         pronoun = "አንተ"
         verb_ending = "እንድትሰራ / ብትጀምር / ልታሳካ"
 
+    rag_context = ""
+    try:
+        rag_context = await get_coach_rag_pipeline().ainvoke(
+            query,
+            is_meal_plan_request=is_meal_plan_request,
+            is_home_workout_request=is_home_workout_request,
+            is_paid_member=is_paid_member,
+            is_paid_issue=is_paid_issue,
+            k=4,
+        )
+    except Exception as exc:
+        logger.warning("RAG lookup skipped due to error: %s", exc)
+
     system_instruction = _build_system_instruction(
         gender=gender,
         clean_name=clean_name,
@@ -437,6 +462,7 @@ async def generate_coach_reply(
         is_home_workout_request=is_home_workout_request,
         is_paid_issue=is_paid_issue,
         meal_state=meal_state,
+        rag_context=rag_context,
     )
 
     # Never inject workout price (1,299 / 600 Br) into Meal Plan prompts!

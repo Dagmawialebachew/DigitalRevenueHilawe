@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | AI Coach Refinement, Gym-Only Honesty, Normal Meal Plan Pricing Restore & 1-Tap Profile Card Checkout |
+| **Active Task / Request** | Coach AI Hybrid RAG (Gemini Embeddings + LangChain-Compatible Retriever) & Full End-to-End Verification |
 | **Session Status** | ✅ **COMPLETED** |
 | **Overall Progress** | `[████████████████████] 100%` |
-| **Session Started** | 2026-12-07 14:07:51 (EAT) |
-| **Last Updated** | 2026-12-07 23:12:00 (EAT) |
-| **Current In-Flight Step** | Verified `py_compile`, 20 unit tests, live AI replies, and Neon DB migration `0012`; committing and pushing changes |
+| **Session Started** | 2026-12-07 23:18:00 (EAT) |
+| **Last Updated** | 2026-12-07 23:24:00 (EAT) |
+| **Current In-Flight Step** | Committed locally (pending user confirmation before `git push`); verified 26 unit tests and 12/12 live E2E RAG+AI scenarios |
 
 ---
 
@@ -21,11 +21,10 @@
 
 ### Current Session Tasks
 
-- [x] **Milestone 1: Inspect All 24 Product PDFs & Live DB Flows** — Downloaded and extracted all 24 workout PDFs (`prod_1`–`prod_25`). Confirmed 24/24 require gym equipment (zero home-only workouts) and contain DIY meal guidance on Pages 11–13 (no custom meal plan).
-- [x] **Milestone 2: Restore Normal Meal Plan Pricing (`0012`)** — Applied migration `0012` to Neon restoring standard pricing (`3,000 / 4,000 / 6,500 / 8,000 ETB` and `$19 / $29 / $49 / $79 USD`), deactivating temporary 27% discount rows.
-- [x] **Milestone 3: AI Coach Grounding & Honest Gym/Home Pivot** — Updated [`services/coach_ai.py`](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py) to separate Meal Plan from 1,299 Br gym prompts, tell home-only leads honestly that 8-week plans require a gym while pivoting them to the Custom Meal Plan, and strip banned greetings and bracket artifacts.
-- [x] **Milestone 4: 1-Tap Profile Card (`mp_card`) & Meal Plan Receipt Routing** — Built 1-tap `mp_card:{intake_id}` flow in [`scheduler/meal_plan_precheckout_recovery.py`](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scheduler/meal_plan_precheckout_recovery.py) using live DB prices + Mini App option, wired `mp_pick` to set `MealPaymentState.awaiting_proof` + `settlement_amount`, fixed dead callbacks/deep links, and routed unprompted Meal Plan photos/SMS cleanly in [`handlers/payment.py`](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/payment.py).
-- [x] **Milestone 5: Compile, Unit Test, Live AI Check & Push** — Ran `py_compile` across all modified files, verified 20 unit tests in `test_meal_plan_phase2.py`, verified intent/keyboard/AI checks in `scratch/verify_ai_meal_refactor.py`, and pushed to `main`.
+- [x] **Milestone 1: Extract Support & Product Knowledge + Build Embeddings Index** — Extracted 13,366 historical chat messages + 24 PDFs into 16 curated docs in `services/coach_rag_kb.json`, checked LangChain dependency constraints against `requirements.txt` (`aiogram==3.4.1`, `pydantic==2.5.3`, `packaging==26.0`), and built `services/coach_rag_embeddings.json` (`16 x 3072` via `gemini-embedding-001`).
+- [x] **Milestone 2: Wire `CoachRAGPipeline` into `services/coach_ai.py`** — Injected scope-filtered retrieved knowledge chunks dynamically into `_build_system_instruction` and `generate_coach_reply`, plus fixed Amharic possessive suffix matching (`ፕላኔ`, `እቅዴ`, etc.) in `is_meal_plan_intent`.
+- [x] **Milestone 3: Add Unit Tests & Run Full E2E Checks** — Added `tests/test_coach_rag.py`, verified all 26 unit tests (`test_coach_rag` + `test_meal_plan_phase2`), re-verified `scratch/verify_ai_meal_refactor.py`, and passed 12/12 live E2E RAG+Gemini scenarios (`scratch/test_everything_e2e.py`).
+- [x] **Milestone 4: Commit Locally & Report Before Push** — Updated tracker and committed locally cleanly without pushing until founder approval.
 
 ---
 
@@ -33,6 +32,11 @@
 
 | Deliverable | Description | File Path |
 | --- | --- | --- |
+| **Hybrid RAG Engine** | LangChain-compatible `CoachDocument`, `CoachHybridRetriever`, and `CoachRAGPipeline` backed by `gemini-embedding-001` (`3072` dims) + NumPy/pure-Python cosine + lexical scope filtering | [coach_rag.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_rag.py) |
+| **Curated RAG Knowledge Base** | 16 scope-tagged (`workout`, `workout_sales`, `meal_plan`, `shared`, `paid_member`) documents extracted from 24 workout PDFs, 13,366 support/bot messages, and custom meal plan rules | [coach_rag_kb.json](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_rag_kb.json) |
+| **Precomputed Embeddings Index** | `16 x 3072` L2-normalized embedding matrix generated from `gemini-embedding-001` (`462,212` bytes) | [coach_rag_embeddings.json](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_rag_embeddings.json) |
+| **Coach AI Integration & Suffix Fix** | Wired `get_coach_rag_pipeline().ainvoke(...)` into `generate_coach_reply` and broadened `is_meal_plan_intent` for Amharic possessive stems (`ፕላኔ`, `እቅዴ`) | [services/coach_ai.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py) |
+| **RAG & Intent Unit Tests** | 6 unit/async tests covering KB-embedding sync, scope isolation, Amharic intent splits, and live RAG prompt injection | [tests/test_coach_rag.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/tests/test_coach_rag.py) |
 | **Migration `0012` (Normal Pricing)** | Deactivates 27% discount rows and restores standard ETB (`3k/4k/6.5k/8k`) and USD (`$19/$29/$49/$79`) Meal Plan pricing | [0012_restore_normal_meal_plan_pricing.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0012_restore_normal_meal_plan_pricing.sql) |
 | **Coach AI Scope & Honesty Overhaul** | Shared intent detectors, honest gym-only product facts from all 24 PDFs, home-to-Meal-Plan pivot, zero 1299 Br leaks | [services/coach_ai.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py) |
 | **1-Tap Profile Card & Live Checkout** | `mp_card` loader, normal DB prices + Mini App option, and `mp_pick` settlement + `awaiting_proof` FSM handoff | [meal_plan_precheckout_recovery.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scheduler/meal_plan_precheckout_recovery.py) |
@@ -43,6 +47,15 @@
 ---
 
 ## 📜 Historical Session Log
+
+### Session: 2026-12-07 (Part 5) — Coach AI Hybrid RAG, Support/PDF Knowledge Base & 12-Scenario E2E Verification
+
+* **Goal:** Train a real RAG knowledge base from all 24 workout PDFs, Custom Meal Plan pricing/rules, and 13,366 historical Telegram support/bot messages; integrate LangChain-style retriever/pipeline abstractions safely without breaking `requirements.txt`; run end-to-end tests across every user/AI/button flow; and commit locally without pushing until approved.
+* **What We Built & Checked:**
+  * Checked `langchain-core` PyPI compatibility against `requirements.txt` (`aiogram==3.4.1` requires `pydantic<2.6,>=2.4.1`, `pydantic==2.5.3`, `packaging==26.0`): `langchain-core` conflicts with `packaging==26.0` and `pydantic==2.5.3`, so we kept `requirements.txt` untouched and built a LangChain-compatible `CoachDocument`, `CoachHybridRetriever`, and `CoachRAGPipeline` in `services/coach_rag.py` powered by `gemini-embedding-001` (`3072` dims) + NumPy/pure-Python cosine + lexical scoring.
+  * Curated `services/coach_rag_kb.json` (`16` scope-isolated documents covering `WPS Office` video link fix, `2 RIR` & starting weight rules, 8-week progressive overload, gym-only honesty, Custom Meal Plan vs DIY meal guidance, Ethiopian fasting/protein powder, recomposition, 600 Br concession, and bank/Telebirr accounts) and built `services/coach_rag_embeddings.json` (`16 x 3072`).
+  * Integrated `CoachRAGPipeline` into `services/coach_ai.py` and fixed Amharic possessive suffixes (`ፕላኔ`, `ፕላኑ`, `እቅዴ`, `እቅዱ`) in `is_meal_plan_intent`.
+  * **Verified:** `py_compile`, 26/26 unit tests (`tests/test_coach_rag.py` + `tests/test_meal_plan_phase2.py`), `scratch/verify_ai_meal_refactor.py`, and 12/12 live Gemini + RAG scenarios (`scratch/test_everything_e2e.py`).
 
 ### Session: 2026-12-07 (Part 4) — AI Coach Honesty Fix, Normal Meal Plan Pricing & 1-Tap Profile Checkout
 
