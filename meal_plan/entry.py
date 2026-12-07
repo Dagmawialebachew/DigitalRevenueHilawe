@@ -8,6 +8,7 @@ from aiogram import F, Router, types
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
+from config import settings
 
 from database.db import Database
 from meal_plan.countries import country_label, normalize_region, validate_other_country_name
@@ -100,29 +101,45 @@ async def _send_launch(message: types.Message, lang: str, intake) -> None:
     await message.answer(text, reply_markup=launch_markup(lang, url), parse_mode="HTML")
 
 
-@router.message(F.text.in_(MEAL_MENU_TEXTS))
-async def open_meal_plan_entry(message: types.Message, state: FSMContext, db: Database):
+async def trigger_meal_plan_entry(
+    target_message: types.Message,
+    state: FSMContext,
+    db: Database,
+    *,
+    user_id: int,
+    full_name: str | None = None,
+    username: str | None = None,
+    prefer_en: bool = False,
+) -> None:
     if not meal_plan_enabled():
-        return await message.answer(
+        await target_message.answer(
             "Meal Plan is not enabled on this bot yet."
-            if message.text == "🥗 Meal Plan"
+            if prefer_en
             else "የምግብ ፕላኑ በዚህ bot ላይ ገና አልተከፈተም።"
         )
+        return
 
     await state.clear()
-    user = await db.get_user(message.from_user.id)
+    user = await db.get_user(user_id)
     if not user:
-        return await message.answer("Please send /start first." if message.text == "🥗 Meal Plan" else "እባክዎ መጀመሪያ /start ይላኩ።")
+        await db.create_or_update_user(
+            user_id,
+            full_name=(full_name or "Member"),
+            username=username,
+            language="EN" if prefer_en else "AM",
+        )
+        user = await db.get_user(user_id)
 
     lang = _language(user)
     repo = get_meal_plan_repository(db)
-    active_order = await repo.get_current_order_for_user(message.from_user.id)
+    active_order = await repo.get_current_order_for_user(user_id)
     if active_order:
         intake = await repo.get_intake(active_order["intake_id"])
-        return await _send_launch(message, lang, intake)
+        await _send_launch(target_message, lang, intake)
+        return
 
-    if pilot_cap_enabled() and message.from_user.id not in set(admin_ids()):
-        user_approved = await repo.is_user_pilot_approved(message.from_user.id)
+    if pilot_cap_enabled() and user_id not in set(admin_ids()):
+        user_approved = await repo.is_user_pilot_approved(user_id)
         if not user_approved:
             approved_count = await repo.get_approved_paid_user_count()
             cap = pilot_cap()
@@ -141,18 +158,138 @@ async def open_meal_plan_entry(message: types.Message, state: FSMContext, db: Da
                         f"አሁን {cap}ቱም ቦታዎች ሙሉ በሙሉ ተይዘዋል!\n\n"
                         "ቀጣዩ ዙር (Round 2) ሲከፈት ወዲያውኑ መልእክት ይደርስዎታል። ስለመረጡን እናመሰግናለን! 🙏"
                     )
-                return await message.answer(full_text, parse_mode="HTML")
+                await target_message.answer(full_text, parse_mode="HTML")
+                return
 
     intake = await repo.create_or_resume_intake(
-        message.from_user.id,
+        user_id,
         lang,
         source="BOT_MENU",
     )
 
     if intake.get("country_region"):
-        return await _send_launch(message, lang, intake)
+        await _send_launch(target_message, lang, intake)
+        return
 
-    await message.answer(_country_prompt(lang), reply_markup=country_gate_markup(lang), parse_mode="HTML")
+    await target_message.answer(_country_prompt(lang), reply_markup=country_gate_markup(lang), parse_mode="HTML")
+
+
+@router.message(F.text.in_(MEAL_MENU_TEXTS))
+async def open_meal_plan_entry(message: types.Message, state: FSMContext, db: Database):
+    await trigger_meal_plan_entry(
+        message,
+        state,
+        db,
+        user_id=message.from_user.id,
+        full_name=message.from_user.full_name,
+        username=message.from_user.username,
+        prefer_en=(message.text == "🥗 Meal Plan"),
+    )
+
+
+@router.callback_query(F.data == "meal_pilot_app_open")
+async def callback_meal_pilot_app_open(callback: types.CallbackQuery, state: FSMContext, db: Database):
+    try:
+        await callback.answer()
+    except Exception:
+        pass
+    await trigger_meal_plan_entry(
+        callback.message,
+        state,
+        db,
+        user_id=callback.from_user.id,
+        full_name=callback.from_user.full_name,
+        username=callback.from_user.username,
+    )
+
+
+@router.callback_query(F.data == "meal_plan_status")
+async def callback_meal_plan_status(callback: types.CallbackQuery, db: Database):
+    try:
+        await callback.answer()
+    except Exception:
+        pass
+    user_id = callback.from_user.id
+    repo = get_meal_plan_repository(db)
+    order = await repo.get_current_order_for_user(user_id)
+    if order:
+        st = str(order["state"])
+        if st in {"PAYMENT_REVIEW", "PAID", "GENERATING", "REVIEW_PENDING"}:
+            msg = (
+                "⏳ <b>የምግብ ፕላንዎ በዝግጅት ላይ ነው!</b>\n\n"
+                "ክፍያዎና ትዕዛዝዎ በኮች ህላዌ ቡድን እየተጣራ / እየተዘጋጀ ነው። "
+                "እንደተጠናቀቀ ወዲያውኑ እዚሁ ቻት ላይ ይላክልዎታል። 🙏\n\n"
+                f"ድጋፍ ካስፈለገ፦ @{settings.SUPPORT_BOT_USERNAME}"
+            )
+        elif st in {"APPROVED", "ACTIVE"}:
+            msg = (
+                "✅ <b>የምግብ ፕላንዎ ጸድቋል!</b>\n\n"
+                f"ችግር ካለ ወይም ፋይሉን እንደገና ከፈለጉ @{settings.SUPPORT_BOT_USERNAME} ያናግሩን።"
+            )
+        else:
+            msg = (
+                f"📋 <b>የምግብ ፕላን ትዕዛዝ ሁኔታ፦</b> <code>{st}</code>\n\n"
+                f"ድጋፍ ካስፈለገ፦ @{settings.SUPPORT_BOT_USERNAME}"
+            )
+        return await callback.message.answer(msg, parse_mode="HTML")
+
+    intake = await db._pool.fetchrow(
+        "SELECT state FROM meal_intakes WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 1",
+        user_id,
+    )
+    ist = str(intake["state"]) if intake else "NEW"
+    if ist == "HEALTH_REVIEW_REQUIRED":
+        msg = (
+            "⏳ <b>የጤና ግምገማዎ በሂደት ላይ ነው</b>\n\n"
+            "የሞሉት የጤና መረጃ በኮች ህላዌ እየተገመገመ ነው። ልክ እንደጸደቀ እዚሁ መልዕክት ይደርስዎታል! 🙏\n\n"
+            f"አስቸኳይ ጥያቄ ካለ፦ @{settings.SUPPORT_BOT_USERNAME}"
+        )
+    elif ist == "HEALTH_DECLINED":
+        msg = (
+            "⚠️ <b>የጤና ሁኔታዎን በተመለከተ</b>\n\n"
+            "ለደህንነትዎ ቅድሚያ ስለምንሰጥ እባክዎ በቀጥታ ኮች ህላዌን እዚህ ያናግሩ፦ "
+            f"@{settings.SUPPORT_BOT_USERNAME}"
+        )
+    else:
+        msg = (
+            "🥗 የምግብ ፕላንዎን ለመቀጠል ከታች ባለው '🥗 የምግብ ፕላን' ምናሌ ይግቡ።\n\n"
+            f"ድጋፍ ካስፈለገ፦ @{settings.SUPPORT_BOT_USERNAME}"
+        )
+    await callback.message.answer(msg, parse_mode="HTML")
+
+
+@router.callback_query(F.data == "meal_plan_deliver_latest")
+async def callback_meal_plan_deliver_latest(callback: types.CallbackQuery, db: Database):
+    try:
+        await callback.answer()
+    except Exception:
+        pass
+    user_id = callback.from_user.id
+    row = await db._pool.fetchrow(
+        """
+        SELECT v.pdf_telegram_file_id, v.version_number, o.duration_days
+        FROM meal_plan_versions v
+        JOIN meal_orders o ON o.id = v.order_id
+        WHERE o.user_id = $1 AND v.status IN ('APPROVED', 'DELIVERED')
+        ORDER BY v.version_number DESC, v.id DESC
+        LIMIT 1
+        """,
+        user_id,
+    )
+    if row and row.get("pdf_telegram_file_id"):
+        return await callback.message.answer_document(
+            document=row["pdf_telegram_file_id"],
+            caption=f"🥗 የእርስዎ የግል የምግብ ፕላን ({row['duration_days']} ቀን · V{row['version_number']}) ዝግጁ ነው!",
+        )
+    if frontend_url_is_valid(frontend_url()):
+        return await callback.message.answer(
+            "🥗 የምግብ ፕላንዎን ለማየት Mini App ይክፈቱ ወይም ድጋፍ ቡድናችንን ያናግሩ፦ "
+            f"@{settings.SUPPORT_BOT_USERNAME}",
+            reply_markup=launch_markup("AM", frontend_url()),
+        )
+    await callback.message.answer(
+        f"🥗 የምግብ ፕላን ፋይልዎን ለማግኘት @{settings.SUPPORT_BOT_USERNAME} ያናግሩን።"
+    )
 
 
 @router.callback_query(F.data == "meal_country_change")

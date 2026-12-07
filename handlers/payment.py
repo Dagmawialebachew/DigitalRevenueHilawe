@@ -21,8 +21,16 @@ import time
 from aiogram.types import WebAppInfo
 from handlers.verify import extract_local_data, verify_external, is_hilawe_receiver
 from handlers.forensic_stamp import process_and_stamp_incoming_proof
-from services.coach_ai import generate_coach_reply
+from services.coach_ai import (
+    generate_coach_reply,
+    is_hardship_intent,
+    is_home_workout_intent,
+    is_meal_plan_intent,
+    is_paid_issue_intent,
+    is_payment_details_intent,
+)
 from scheduler.retarget_hot_unpaid_leads import get_fallback_product_id
+from meal_plan.payment import looks_like_bank_sms, submit_meal_payment_photo, submit_meal_payment_sms
 from meal_plan.runtime import frontend_url, frontend_url_is_valid
 REPORT_CACHE = {}
 
@@ -348,14 +356,101 @@ async def show_full_audit_report(callback: types.CallbackQuery):
     await callback.message.reply(report, parse_mode="HTML")
     await callback.answer("✅ Full report displayed.")
 
+async def _get_open_pending_meal_payment(db: Database, user_id: int):
+    """Return latest PENDING meal_payment for an active/open meal order (or None)."""
+    return await db.fetchrow(
+        """
+        SELECT mp.id, mp.order_id
+        FROM meal_payments mp
+        JOIN meal_orders mo ON mo.id = mp.order_id
+        WHERE mp.user_id = $1
+          AND mp.status = 'PENDING'
+          AND mo.state IN ('CHECKOUT_READY', 'AWAITING_PAYMENT')
+          AND mp.updated_at >= NOW() - INTERVAL '72 hours'
+        ORDER BY mp.updated_at DESC, mp.id DESC
+        LIMIT 1
+        """,
+        user_id,
+    )
+
+
+async def _resolve_meal_plan_context(db: Database, user_id: int) -> dict:
+    """Resolve the user's live Meal Plan lifecycle state, intake ID, and pending payment ID."""
+    ctx = {
+        "state": "NEW",
+        "intake_id": None,
+        "pending_payment_id": None,
+    }
+    delivered = await db.fetchval(
+        """
+        SELECT 1
+        FROM meal_plan_versions v
+        JOIN meal_orders mo ON mo.id = v.order_id
+        WHERE mo.user_id = $1 AND v.status IN ('APPROVED', 'DELIVERED')
+        LIMIT 1
+        """,
+        user_id,
+    )
+    if delivered:
+        ctx["state"] = "DELIVERED"
+        return ctx
+
+    active_order = await db.fetchrow(
+        """
+        SELECT o.id, o.intake_id, o.state AS order_state, mp.id AS payment_id, mp.status AS pay_status
+        FROM meal_orders o
+        LEFT JOIN meal_payments mp ON mp.order_id = o.id
+        WHERE o.user_id = $1 AND o.state NOT IN ('EXPIRED', 'CANCELLED')
+        ORDER BY o.id DESC, mp.id DESC
+        LIMIT 1
+        """,
+        user_id,
+    )
+    if active_order:
+        ctx["intake_id"] = active_order.get("intake_id")
+        ost = str(active_order.get("order_state") or "")
+        pst = str(active_order.get("pay_status") or "")
+        if pst == "VERIFYING" or ost in {"PAYMENT_REVIEW", "PAID", "GENERATING", "REVIEW_PENDING"}:
+            ctx["state"] = "VERIFYING_OR_GENERATING"
+            return ctx
+        if ost in {"CHECKOUT_READY", "AWAITING_PAYMENT"} and pst == "PENDING" and active_order.get("payment_id"):
+            ctx["state"] = "AWAITING_PAYMENT"
+            ctx["pending_payment_id"] = int(active_order["payment_id"])
+            return ctx
+
+    intake_row = await db.fetchrow(
+        "SELECT id, state FROM meal_intakes WHERE user_id = $1 ORDER BY updated_at DESC, id DESC LIMIT 1",
+        user_id,
+    )
+    if intake_row:
+        ctx["intake_id"] = int(intake_row["id"])
+        st = str(intake_row["state"] or "")
+        if st == "HEALTH_REVIEW_REQUIRED":
+            ctx["state"] = "REVIEW_PENDING"
+        elif st == "HEALTH_DECLINED":
+            ctx["state"] = "DECLINED"
+        elif st in ("PROFILE_READY", "CHECKOUT_READY"):
+            ctx["state"] = "READY_TO_PAY"
+        elif st in ("INTAKE_IN_PROGRESS", "COUNTRY_REQUIRED"):
+            ctx["state"] = "IN_PROGRESS"
+
+    return ctx
+
+
 @router.message(F.chat.type == "private", F.photo)
 async def handle_unprompted_photo(message: types.Message, state: FSMContext, bot: Bot, db: Database):
     """
     Catches photos sent outside awaiting_proof.
-    If the user is in the state of buying (completed onboarding & unpaid),
-    it is treated as an active payment proof and forwarded to the payment group.
+    1) If the user has an open PENDING Meal Plan payment (e.g. from mp_pick or Mini App checkout),
+       routes the receipt directly into Meal Plan verification.
+    2) Otherwise if the user is in the workout buying state, routes into workout verification.
     """
     user_id = message.from_user.id
+
+    pending_meal = await _get_open_pending_meal_payment(db, user_id)
+    if pending_meal:
+        return await submit_meal_payment_photo(message, state, db, bot, int(pending_meal["id"]))
+
     user = await db.get_user(user_id)
     lang = ((user.get('language') if user else 'AM') or 'AM').upper()
 
@@ -461,105 +556,118 @@ async def handle_unprompted_photo(message: types.Message, state: FSMContext, bot
         )
 
 
+def _meal_plan_keyboard(
+    meal_ctx: dict,
+    bot_username: str,
+) -> types.InlineKeyboardMarkup:
+    """Build clean Meal Plan buttons for any state (1-tap card for finished users, Mini App for unfinished)."""
+    kb = InlineKeyboardBuilder()
+    meal_state = meal_ctx.get("state", "NEW")
+    intake_id = meal_ctx.get("intake_id")
+    pending_payment_id = meal_ctx.get("pending_payment_id")
+    raw_url = frontend_url()
+    m_url = raw_url if frontend_url_is_valid(raw_url) else ""
+
+    if meal_state == "DELIVERED":
+        kb.button(text="📥 የምግብ ፕላኔን ላክልኝ (PDF)", callback_data="meal_plan_deliver_latest")
+        kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
+    elif meal_state == "VERIFYING_OR_GENERATING":
+        kb.button(text="⏳ የምግብ ፕላን ሁኔታዬን እይ", callback_data="meal_plan_status")
+        kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
+    elif meal_state == "AWAITING_PAYMENT" and pending_payment_id:
+        kb.button(text="📸 ደረሰኝ ላክ (Send Receipt)", callback_data=f"mealpay_open:{pending_payment_id}")
+        if intake_id:
+            kb.button(text="🥗 መገለጫዬን / ሌላ እቅድ እይ", callback_data=f"mp_card:{intake_id}")
+        elif m_url:
+            kb.button(text="📱 Mini App ውስጥ ክፈት", web_app=WebAppInfo(url=m_url))
+    elif meal_state == "READY_TO_PAY" and intake_id:
+        kb.button(text="🥗 መገለጫዬን አሳየኝና እቅድ ምረጥ", callback_data=f"mp_card:{intake_id}")
+        if m_url:
+            kb.button(text="📱 Mini App ውስጥ ክፈት", web_app=WebAppInfo(url=m_url))
+        else:
+            kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
+    elif meal_state == "REVIEW_PENDING":
+        kb.button(text="⏳ የጤና ግምገማ ሁኔታዬን እይ", callback_data="meal_plan_status")
+        kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
+    elif meal_state == "DECLINED":
+        kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
+    elif meal_state == "IN_PROGRESS":
+        if m_url:
+            kb.button(text="🥗 የምግብ ፕላን ግምገማህን/ሽን ቀጥል", web_app=WebAppInfo(url=m_url))
+        else:
+            kb.button(text="🥗 የምግብ ፕላን ግምገማህን/ሽን ቀጥል", url=f"https://t.me/{bot_username}?start=meal_plan")
+        kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
+    else:
+        if m_url:
+            kb.button(text="🥗 የምግብ ፕላን ግምገማ ጀምር", web_app=WebAppInfo(url=m_url))
+        else:
+            kb.button(text="🥗 የምግብ ፕላን ግምገማ ጀምር", url=f"https://t.me/{bot_username}?start=meal_plan")
+        kb.button(text="💬 ስለ ምግብ ፕላኑ ጠይቅ", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
+
+    kb.adjust(1)
+    return kb.as_markup()
+
+
 def build_contextual_query_keyboard(
     query: str,
     user: dict | None,
     has_active_plan: bool,
     product_id: int,
     price: float,
-    bot_username: str
+    bot_username: str,
+    meal_ctx: dict | None = None,
 ) -> types.InlineKeyboardMarkup | None:
     """
     Builds smart, context-aware inline action buttons based on user query intent.
-    Eliminates repetitive generic buttons and attaches only relevant actions.
+    Strictly separates Custom Meal Plan routing from the 1,299 Br gym workout flow.
     """
     kb = InlineKeyboardBuilder()
     q = (query or "").lower()
 
-    # 1. Unregistered / Incomplete Onboarding
+    # 1. Explicit Meal Plan inquiries ALWAYS route to the separate Meal Plan flow
+    #    (even for paid workout buyers, budget/discount askers, or brand-new users)
+    if is_meal_plan_intent(query):
+        return _meal_plan_keyboard(meal_ctx or {"state": "NEW"}, bot_username)
+
+    # 2. Home-only workout questions (cannot use gym program at home) -> offer Meal Plan pivot
+    if is_home_workout_intent(query) and not has_active_plan:
+        return _meal_plan_keyboard(meal_ctx or {"state": "NEW"}, bot_username)
+
+    # 3. Already Paid / Payment Verification / Video or Plan Unlock Issue
+    if is_paid_issue_intent(query):
+        kb.button(text="💬 የክፍያ ድጋፍ አግኝ (Support)", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
+        kb.button(text="📦 እቅዴን ክፈት (Check Plan)", callback_data="view_current_plan")
+        kb.adjust(1)
+        return kb.as_markup()
+
+    # 4. Unregistered / Incomplete Workout Onboarding
     if not user or not user.get("onboarding_completed"):
         kb.button(text="🚀 የ2-ደቂቃ ምዘናውን ጀምር", url=f"https://t.me/{bot_username}?start=assess")
         kb.adjust(1)
         return kb.as_markup()
 
-    # 2. Active Paid Members: strictly no checkout button
+    # 5. Active Paid Workout Members (non-meal-plan queries): strictly no workout checkout button
     if has_active_plan:
         kb.button(text="📦 የእኔን እቅድ ተመልከት", callback_data="view_current_plan")
         kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
         kb.adjust(1)
         return kb.as_markup()
 
-    # 3. Already Paid / Payment Verification / Video or Plan Unlock Issue
-    paid_already_keywords = [
-        "kefye", "kefyalehu", "kefiyalehu", "kefelk", "kfya", "kifya", "deresegn", "deresen", 
-        "altekeftem", "alkefetem", "aykefetim", "video", "videi",
-        "ከፍያለሁ", "ከፈልኩ", "ክፍያ ከፍዬ", "ደረሰኝ", "አልተከፈተም", "አልከፈተም", "ቪዲዮ", "አይከፈትም", "አልከፈተልኝም", "እቅዴ አልተከፈተም",
-        "paid", "payed", "already paid", "i paid", "i have paid", "receipt", "proof", "screenshot", 
-        "transfer", "transferred", "not opening", "ain't opening", "opneing", "video not opening", 
-        "can't open", "cannot open", "video issue", "unlock plan", "haven't received"
-    ]
-    if any(k in q for k in paid_already_keywords):
-        kb.button(text="💬 የክፍያ ድጋፍ አግኝ (Support)", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
-        kb.button(text="📦 እቅዴን ክፈት (Check Plan)", callback_data="view_current_plan")
-        kb.adjust(1)
-        return kb.as_markup()
-
-    # 4. Meal Plan specific inquiry routing (5-State Engine)
-    meal_plan_keywords = [
-        "meal plan", "mealplan", "diet plan", "የምግብ ፕላን", "የምግብ እቅድ", "የምግብ ብቻ", 
-        "የአንድ ወር የምግብ", "የአመጋገብ ፕላን", "የአመጋገብ እቅድ", "one month meal plan", "nutrition plan"
-    ]
-    if any(k in q for k in meal_plan_keywords):
-        # Determine meal plan state from DB lookup
-        meal_state = user.get("_meal_state", "NEW") if user else "NEW"
-        m_url = user.get("_mini_app_url", "") if user else ""
-
-        if meal_state == "DELIVERED":
-            kb.button(text="📥 የምግብ ፕላኔን እይ (PDF)", callback_data="view_current_plan")
-            kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
-        elif meal_state == "READY_TO_PAY":
-            kb.button(text="💳 የምግብ ፕላኔን ምረጥና ክፈት", callback_data="meal_plan_precheckout")
-            kb.button(text="💬 የክፍያ ድጋፍ አግኝ", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
-        elif meal_state == "REVIEW_PENDING":
-            kb.button(text="⏳ የግምገማ ሁኔታዬን እይ", callback_data="meal_plan_status")
-            kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
-        elif meal_state == "IN_PROGRESS" and m_url:
-            kb.button(text="🥗 የምግብ ፕላን ግምገማህን ቀጥል", web_app=WebAppInfo(url=m_url))
-            kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
-        elif m_url:
-            kb.button(text="🥗 የምግብ ፕላን ግምገማ ጀምር", web_app=WebAppInfo(url=m_url))
-            kb.button(text="💬 ስለ ምግብ ፕላኑ ጠይቅ", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
-        else:
-            kb.button(text="🥗 የምግብ ፕላን ምዘና ጀምር", url=f"https://t.me/{bot_username}?start=meal_plan")
-            kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
-        kb.adjust(1)
-        return kb.as_markup()
-
-    # 5. Financial Hardship Objection (600 Br Downsell)
-    hardship_keywords = [
-        "ገንዘብ የለኝም", "ብር የለኝም", "አቅም የለኝም", "አልቻልኩም", "አልችልም", "ገንዘብ አጠረኝ", "ውድ ነው", "ተወደደ", "ተማሪ ነኝ",
-        "ቀንስልኝ", "ቅናሽ", "ቅናሽ የለም", "በነጻ", "በነፃ", "ክፍያ የለኝም", "ክፊያ የለይም", "ብርየለኝም", "ደሃ ነኝ", "ድሀ ነኝ",
-        "no money", "broke", "cant afford", "cannot afford", "too expensive", "student", "discount", "free program", "make it free"
-    ]
-    if any(k in q for k in hardship_keywords):
+    # 6. Financial Hardship Objection (600 Br Workout Downsell)
+    if is_hardship_intent(query):
         kb.button(text="🔥 ልዩ የ 600 ብር እድል ጀምር (600 ብር)", callback_data=f"pay_{product_id}")
         kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
         kb.adjust(1)
         return kb.as_markup()
 
-    # 6. Payment / Banking / Transfer / Account Inquiries
-    payment_keywords = [
-        "ስንቄ", "ባንክ", "ቴሌብር", "አካውንት", "ቁጥር", "የት ልክፈል", "የት ልላክ", "አከፋፈል", "ስንት ላስገባ", 
-        "ላክልኝ", "ቁጥርህን", "ቁጥርሽን", "ቁጥር ስጠኝ", "መላኪያ", "የባንክ ቁጥር", "ሂሳብ ቁጥር",
-        "telebirr", "cbe", "boa", "ebirr", "e-birr", "bank", "account", "how to pay", "send number", "account number", "where to pay"
-    ]
-    if any(k in q for k in payment_keywords):
+    # 7. Payment / Banking / Transfer / Account Inquiries
+    if is_payment_details_intent(query):
         kb.button(text=f"💳 ክፍያ ጀምር ({int(price)} ብር)", callback_data=f"pay_{product_id}")
         kb.button(text="💬 የክፍያ ደረሰኝ ላክ / ድጋፍ አግኝ", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
         kb.adjust(1)
         return kb.as_markup()
 
-    # 7. Direct Human Contact / Support Request
+    # 8. Direct Human Contact / Support Request
     contact_keywords = ["ስልክ", "ማናገር", "ደውል", "ደውሉልኝ", "ኮል", "ሰው ማናገር", "አድራሻ", "call", "support", "phone"]
     if any(k in q for k in contact_keywords):
         kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
@@ -567,28 +675,27 @@ def build_contextual_query_keyboard(
         kb.adjust(1)
         return kb.as_markup()
 
-    # 8. Settings / Profile Change Intent
+    # 9. Settings / Profile Change Intent
     settings_keywords = ["ስህተት", "መቀየር", "ልቀይር", "መገለጫ", "ማስተካከያ", "ተሳስቻለሁ", "አስተካክል", "change", "profile", "settings"]
     if any(k in q for k in settings_keywords):
         kb.button(text="⚙️ መገለጫዬን አስተካክል", callback_data="open_settings")
         kb.adjust(1)
         return kb.as_markup()
 
-    # 9. Fitness Advice & Problem Inquiries
+    # 10. Gym Fitness Advice & Default Fallback
     fitness_keywords = [
-        "ሂፕ ዲፕ", "ቦርጭ", "ክብደት", "ጡንቻ", "ዳሌ", "ቅጥነት", "ውፍረት", "ስብ", 
-        "ምግብ", "ፆም", "ፕሮቲን", "ውጤት", "ሳምንት", "ጂም", "ቤት", "ልምምድ", 
+        "ሂፕ ዲፕ", "ቦርጭ", "ክብደት", "ጡንቻ", "ዳሌ", "ቅጥነት", "ውፍረት", "ስብ",
+        "ምግብ", "ፆም", "ፕሮቲን", "ውጤት", "ሳምንት", "ጂም", "ልምምድ",
         "ምከር", "አማክረኝ", "ምን ላድርግ", "ምን ባደርግ", "ሆድ", "ወገብ",
         "hip dip", "hip dips", "belly", "belly fat", "fat loss", "fatloss", "weight", "weight loss",
-        "muscle", "gain weight", "skinny", "workout", "exercise", "diet", "tsom", "fasting", "protein"
+        "muscle", "gain weight", "skinny", "workout", "exercise", "diet", "tsom", "fasting", "protein",
     ]
     if any(k in q for k in fitness_keywords):
-        kb.button(text=f"🔥 የ8-ሳምንት እቅዴን ጀምር ({int(price)} ብር)", callback_data=f"pay_{product_id}")
+        kb.button(text=f"🔥 የ8-ሳምንት ጂም እቅዴን ጀምር ({int(price)} ብር)", callback_data=f"pay_{product_id}")
         kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
         kb.adjust(1)
         return kb.as_markup()
 
-    # Default fallback: provide direct checkout + support
     kb.button(text=f"💳 ክፍያ ጀምር ({int(price)} ብር)", callback_data=f"pay_{product_id}")
     kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
     kb.adjust(1)
@@ -603,13 +710,21 @@ def build_contextual_query_keyboard(
     ~Command("reset"),
     F.text
 )
-async def handle_user_query_message(message: types.Message, bot: Bot, db: Database):
+async def handle_user_query_message(message: types.Message, state: FSMContext, bot: Bot, db: Database):
     """
     Ultra-localized Coach Hilawe AI response for all unhandled client text.
-    Provides instant answers in clean Fidel Amharic, dynamic sales button,
+    Routes bank confirmation SMS for pending Meal Plan payments cleanly,
+    separates Meal Plan & Home-Workout flows from the 1,299 Br gym flow,
     and forwards executive summary to Founder ID (1131741322).
     """
     user_id = message.from_user.id
+
+    # 0. Intercept pasted bank confirmation SMS when user has an open PENDING Meal Plan payment
+    if looks_like_bank_sms(message.text or ""):
+        pending_meal = await _get_open_pending_meal_payment(db, user_id)
+        if pending_meal:
+            return await submit_meal_payment_sms(message, state, db, bot, int(pending_meal["id"]))
+
     user_row = await db.get_user(user_id)
     user = dict(user_row) if user_row else None
     text_lower = (message.text or "").lower().strip()
@@ -644,18 +759,27 @@ async def handle_user_query_message(message: types.Message, bot: Bot, db: Databa
     has_active_plan = bool(active_payment)
     active_product = dict(active_payment) if active_payment else None
 
-    # 4. Resolve checkout details (product ID and dynamic price)
+    # 4. Resolve workout checkout details (product ID and dynamic price)
     product_id = resolve_user_product_id(user)
     price = resolve_user_price(user)
 
-    # 5. Check Hardship / Budget Objection (600 Br Downsell)
-    hardship_keywords = [
-        "ገንዘብ የለኝም", "ብር የለኝም", "አቅም የለኝም", "አልቻልኩም", "አልችልም", "ገንዘብ አጠረኝ", "ውድ ነው", "ተወደደ", "ተማሪ ነኝ",
-        "ቀንስልኝ", "ቅናሽ", "ቅናሽ የለም", "በነጻ", "በነፃ", "ክፍያ የለኝም", "ክፊያ የለይም", "ብርየለኝም", "ደሃ ነኝ", "ድሀ ነኝ",
-        "no money", "broke", "cant afford", "cannot afford", "too expensive", "student", "discount", "free program", "make it free"
-    ]
+    # 5. Detect Meal Plan & Home-Workout intents FIRST (so hardship/discount never hijacks them)
+    is_meal_plan_query = is_meal_plan_intent(message.text or "")
+    is_home_query = (not is_meal_plan_query) and is_home_workout_intent(message.text or "")
+
+    meal_ctx = {"state": "NEW", "intake_id": None, "pending_payment_id": None}
+    if is_meal_plan_query or (is_home_query and not has_active_plan):
+        meal_ctx = await _resolve_meal_plan_context(db, user_id)
+    meal_state = meal_ctx["state"]
+
+    # 6. Check Hardship / Budget Objection (600 Br Workout Downsell — NEVER trigger on Meal Plan or Home queries)
     is_hardship = False
-    if not has_active_plan and any(k in text_lower for k in hardship_keywords):
+    if (
+        not has_active_plan
+        and not is_meal_plan_query
+        and not is_home_query
+        and is_hardship_intent(message.text or "")
+    ):
         is_hardship = True
         price = 600.0
         await db.execute("""
@@ -666,34 +790,12 @@ async def handle_user_query_message(message: types.Message, bot: Bot, db: Databa
         if user:
             user["deal_price"] = 600.0
 
-    # 6. Check Meal Plan Inquiry and resolve user's Meal Plan DB state
-    meal_plan_keywords = [
-        "meal plan", "mealplan", "diet plan", "የምግብ ፕላን", "የምግብ እቅድ", "የምግብ ብቻ", 
-        "የአንድ ወር የምግብ", "የአመጋገብ ፕላን", "የአመጋገብ እቅድ", "one month meal plan", "nutrition plan"
-    ]
-    is_meal_plan_query = any(k in text_lower for k in meal_plan_keywords)
-    meal_state = "NEW"
-    if is_meal_plan_query:
-        intake_row = await db.fetchrow("SELECT state FROM meal_intakes WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 1", user_id)
-        has_delivered_meal_plan = await db.fetchval("SELECT 1 FROM meal_plan_versions WHERE order_id IN (SELECT id FROM meal_orders WHERE user_id = $1) LIMIT 1", user_id)
-        if has_delivered_meal_plan:
-            meal_state = "DELIVERED"
-        elif intake_row:
-            st = intake_row["state"]
-            if st == "HEALTH_REVIEW_REQUIRED":
-                meal_state = "REVIEW_PENDING"
-            elif st in ("PROFILE_READY", "CHECKOUT_READY"):
-                meal_state = "READY_TO_PAY"
-            elif st in ("INTAKE_IN_PROGRESS", "COUNTRY_REQUIRED"):
-                meal_state = "IN_PROGRESS"
-
-    # 7. Check Payment Details Request Intent
-    payment_info_keywords = [
-        "ስንቄ", "ባንክ", "ቴሌብር", "አካውንት", "ቁጥር", "የት ልክፈል", "የት ልላክ", "አከፋፈል", "ስንት ላስገባ", 
-        "ላክልኝ", "ቁጥርህን", "ቁጥርሽን", "ቁጥር ስጠኝ", "መላኪያ", "የባንክ ቁጥር", "ሂሳብ ቁጥር",
-        "telebirr", "cbe", "boa", "ebirr", "e-birr", "bank", "account", "how to pay", "send number", "account number", "where to pay"
-    ]
-    is_payment_info = (not has_active_plan) and any(k in text_lower for k in payment_info_keywords)
+    # 7. Check Payment Details Request Intent (workout banking — Meal Plan uses mp_card / mp_pick)
+    is_payment_info = (
+        (not has_active_plan)
+        and (not is_meal_plan_query)
+        and is_payment_details_intent(message.text or "")
+    )
 
     # 8. Generate Coach Hilawe reply via AI service
     ai_reply = await generate_coach_reply(
@@ -704,18 +806,17 @@ async def handle_user_query_message(message: types.Message, bot: Bot, db: Databa
         active_product=active_product,
         is_hardship_discount=is_hardship,
         is_payment_details_request=is_payment_info,
-        is_meal_plan_request=is_meal_plan_query
+        is_meal_plan_request=is_meal_plan_query,
+        is_home_workout_request=is_home_query,
+        meal_state=meal_state,
     )
 
-    # 9. Build context-aware dynamic action buttons
-    bot_user = await bot.get_me()
-    bot_username = bot_user.username or "CoachHilaweBot"
-    
-    # Resolve valid Mini App URL
-    m_url = frontend_url() if frontend_url_is_valid(frontend_url()) else "https://digital-revenue-hilawe-mini-app.vercel.app"
-    if user:
-        user["_meal_state"] = meal_state
-        user["_mini_app_url"] = m_url
+    # 9. Build context-aware dynamic action buttons (cache bot username to avoid repeated API calls)
+    bot_username = getattr(bot, "_cached_username", None)
+    if not bot_username:
+        bot_user = await bot.get_me()
+        bot_username = bot_user.username or "CoachHilaweBot"
+        setattr(bot, "_cached_username", bot_username)
 
     reply_markup = build_contextual_query_keyboard(
         query=message.text,
@@ -723,7 +824,8 @@ async def handle_user_query_message(message: types.Message, bot: Bot, db: Databa
         has_active_plan=has_active_plan,
         product_id=product_id,
         price=price,
-        bot_username=bot_username
+        bot_username=bot_username,
+        meal_ctx=meal_ctx,
     )
 
     # 10. Send reply to user
@@ -733,13 +835,25 @@ async def handle_user_query_message(message: types.Message, bot: Bot, db: Databa
         await message.answer(ai_reply, reply_markup=reply_markup, parse_mode=None)
 
     # 11. Forward summary card strictly to Founder ID (1131741322)
-    user_status = (
-        "✅ Paid Member" if has_active_plan else
-        "🔥 600 Br Hardship Lead" if is_hardship else
-        "🥗 Meal Plan Prospect" if is_meal_plan_query else
-        "🔥 Hot Unpaid Lead" if (user and user.get("onboarding_completed")) else
-        "🆕 New Prospect"
-    )
+    if is_meal_plan_query:
+        user_status = f"🥗 Meal Plan ({meal_state})"
+        price_display = "Meal Plan Flow"
+    elif is_home_query and not has_active_plan:
+        user_status = f"🏠 Home-Workout Lead -> Meal Plan ({meal_state})"
+        price_display = "Gym-Only Honest Pivot"
+    elif is_hardship:
+        user_status = "🔥 600 Br Hardship Lead"
+        price_display = f"{int(price)} ETB"
+    elif has_active_plan:
+        user_status = "✅ Paid Member"
+        price_display = "Active Paid"
+    elif user and user.get("onboarding_completed"):
+        user_status = "🔥 Hot Unpaid Lead"
+        price_display = f"{int(price)} ETB"
+    else:
+        user_status = "🆕 New Prospect"
+        price_display = f"{int(price)} ETB"
+
     user_goal = user.get("goal", "Not Specified") if user else "Not Specified"
 
     founder_card = (
@@ -747,7 +861,7 @@ async def handle_user_query_message(message: types.Message, bot: Bot, db: Databa
         f"━━━━━━━━━━━━━━━━━━\n"
         f"👤 <b>User:</b> {html.escape(message.from_user.full_name)} (<code>{user_id}</code>)\n"
         f"🔗 <b>Username:</b> @{message.from_user.username or 'No Username'}\n"
-        f"📊 <b>Status:</b> {user_status} | 💰 <b>Price:</b> {int(price)} ETB\n"
+        f"📊 <b>Status:</b> {user_status} | 💰 <b>Flow:</b> {price_display}\n"
         f"🎯 <b>Goal:</b> {html.escape(str(user_goal))}\n\n"
         f"❓ <b>ጥያቄ (Query):</b>\n<i>\"{html.escape(message.text)}\"</i>\n\n"
         f"🤖 <b>የኮች ምላሽ (Coach Reply):</b>\n<i>\"{html.escape(ai_reply)}\"</i>"

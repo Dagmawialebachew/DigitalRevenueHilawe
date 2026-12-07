@@ -12,7 +12,8 @@ import html
 import io
 import logging
 import re
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from typing import Any
 
 from aiogram import Bot, F, Router, types
 from aiogram.fsm.context import FSMContext
@@ -116,6 +117,23 @@ def extract_sms_payment_data(sms_text: str) -> dict[str, Any]:
         "amount_fallback": amount_fallback,
         "raw_text": raw,
     }
+
+
+def looks_like_bank_sms(text: str) -> bool:
+    """Return True when pasted text looks like a bank/Telebirr transfer confirmation SMS."""
+    raw = (text or "").strip()
+    if len(raw) < 15:
+        return False
+    local = extract_sms_payment_data(raw)
+    if local.get("ref"):
+        return True
+    low = raw.lower()
+    confirm_cues = (
+        "transferred", "credited", "debited", "successful", "transaction", "completed",
+        "reference", "ref", "receipt", "etb", "birr", "ብር", "ተልኳል", "ገቢ", "ተፈጽሟል",
+    )
+    has_cue = sum(1 for c in confirm_cues if c in low) >= 2
+    return bool(local.get("provider") != "Unknown" and local.get("amount_fallback") and has_cue)
 
 
 async def is_duplicate_payment_reference(repo, reference: str, current_payment_id: int) -> bool:
@@ -282,14 +300,13 @@ async def retry_payment(callback: types.CallbackQuery, state: FSMContext, db: Da
     )
 
 
-@router.message(MealPaymentState.awaiting_proof, F.photo)
-async def receive_meal_payment_proof(message: types.Message, state: FSMContext, db: Database, bot: Bot):
-    data = await state.get_data()
-    payment_id = int(data.get("meal_payment_id") or 0)
-    if not payment_id:
-        await state.clear()
-        return await message.answer("Please reopen your Meal Plan payment and try again.")
-
+async def submit_meal_payment_photo(
+    message: types.Message,
+    state: FSMContext,
+    db: Database,
+    bot: Bot,
+    payment_id: int,
+) -> None:
     repo = get_meal_plan_repository(db)
     proof_file_id = message.photo[-1].file_id
 
@@ -304,13 +321,15 @@ async def receive_meal_payment_proof(message: types.Message, state: FSMContext, 
             if lang == "EN"
             else "⚠️ <b>ይህ ደረሰኝ ከዚህ ቀደም ተመዝግቧል!</b>\n\nይህ የክፍያ ማረጋገጫ ፎቶ ቀደም ሲል ጥቅም ላይ ውሏል፤ ደግመው መጠቀም አይችሉም። እባክዎ አዲስ እና ትክክለኛ ደረሰኝ ይጠቀሙ።"
         )
-        return await message.answer(dup_msg, parse_mode="HTML")
+        await message.answer(dup_msg, parse_mode="HTML")
+        return
 
     try:
         payment, order = await repo.submit_payment_proof(payment_id, message.from_user.id, proof_file_id)
     except (PermissionError, RecordNotFound, ConcurrentUpdate) as exc:
         await state.clear()
-        return await message.answer(html.escape(str(exc)))
+        await message.answer(html.escape(str(exc)))
+        return
 
     await state.clear()
     user = await db.get_user(message.from_user.id)
@@ -318,10 +337,71 @@ async def receive_meal_payment_proof(message: types.Message, state: FSMContext, 
     await message.answer(
         "✅ <b>Receipt received.</b> We are checking the transaction details now. You can close this chat; we will notify you when the payment is confirmed."
         if lang == "EN"
-        else "✅ <b>ደረሰኙ ደርሶናል።</b> አሁን የክፍያውን ዝርዝር በመፈተሽ ላይ ነን። ክፍያው ሲረጋገጥ Telegram ላይ እናሳውቅዎታለን።",
+        else "✅ <b>የምግብ ፕላን ደረሰኙ ደርሶናል።</b> አሁን የክፍያውን ዝርዝር በመፈተሽ ላይ ነን። ክፍያው ሲረጋገጥ እዚህ Telegram ላይ እናሳውቅዎታለን።",
         parse_mode="HTML",
     )
     asyncio.create_task(_verify_and_handoff(bot, db, payment, order, proof_file_id))
+
+
+async def submit_meal_payment_sms(
+    message: types.Message,
+    state: FSMContext,
+    db: Database,
+    bot: Bot,
+    payment_id: int,
+) -> None:
+    user = await db.get_user(message.from_user.id)
+    lang = (user.get("language") if user else None) or "AM"
+
+    sms_text = (message.text or "").strip()
+    if len(sms_text) < 8:
+        await message.answer(
+            "⚠️ Please send a valid payment receipt screenshot or the full confirmation SMS text from your bank."
+            if lang == "EN" else
+            "⚠️ እባክዎ ትክክለኛ የደረሰኝ screenshot ወይም ሙሉ የባንክ SMS ማረጋገጫ መልዕክት ይላኩ።"
+        )
+        return
+
+    local = extract_sms_payment_data(sms_text)
+    ref = local.get("ref")
+    repo = get_meal_plan_repository(db)
+
+    # Duplicate Transaction Reference Shield
+    if ref and await is_duplicate_payment_reference(repo, ref, payment_id):
+        await message.answer(
+            f"⚠️ <b>Duplicate payment detected.</b> The transaction reference <code>{html.escape(ref)}</code> has already been submitted for another order. Please check your transaction details."
+            if lang == "EN" else
+            f"⚠️ <b>ይህ የክፍያ ማረጋገጫ ከዚህ ቀደም ጥቅም ላይ ውሏል!</b> የግብይት መለያ ቁጥር <code>{html.escape(ref)}</code> አስቀድሞ ተመዝግቧል። እባክዎ ትክክለኛውን ደረሰኝ ይላኩ።",
+            parse_mode="HTML",
+        )
+        return
+
+    proof_file_id = f"SMS:{ref or 'TEXT'}"
+    try:
+        payment, order = await repo.submit_payment_proof(payment_id, message.from_user.id, proof_file_id)
+    except (PermissionError, RecordNotFound, ConcurrentUpdate) as exc:
+        await state.clear()
+        await message.answer(html.escape(str(exc)))
+        return
+
+    await state.clear()
+    await message.answer(
+        "✅ <b>SMS proof received.</b> We are checking the bank confirmation details now. You can close this chat; we will notify you when confirmed."
+        if lang == "EN"
+        else "✅ <b>የምግብ ፕላን SMS ማረጋገጫው ደርሶናል።</b> አሁን የክፍያውን ዝርዝር በማረጋገጥ ላይ ነን። ክፍያው ሲጸድቅ እዚህ እናሳውቅዎታለን።",
+        parse_mode="HTML",
+    )
+    asyncio.create_task(_verify_and_handoff(bot, db, payment, order, proof_file_id, sms_text=sms_text))
+
+
+@router.message(MealPaymentState.awaiting_proof, F.photo)
+async def receive_meal_payment_proof(message: types.Message, state: FSMContext, db: Database, bot: Bot):
+    data = await state.get_data()
+    payment_id = int(data.get("meal_payment_id") or 0)
+    if not payment_id:
+        await state.clear()
+        return await message.answer("Please reopen your Meal Plan payment and try again.")
+    await submit_meal_payment_photo(message, state, db, bot, payment_id)
 
 
 @router.message(MealPaymentState.awaiting_proof, F.text)
@@ -331,46 +411,7 @@ async def receive_meal_payment_sms_text(message: types.Message, state: FSMContex
     if not payment_id:
         await state.clear()
         return await message.answer("Please reopen your Meal Plan payment and try again.")
-
-    user = await db.get_user(message.from_user.id)
-    lang = (user.get("language") if user else None) or "AM"
-
-    sms_text = (message.text or "").strip()
-    if len(sms_text) < 8:
-        return await message.answer(
-            "⚠️ Please send a valid payment receipt screenshot or the full confirmation SMS text from your bank."
-            if lang == "EN" else
-            "⚠️ እባክዎ ትክክለኛ የደረሰኝ screenshot ወይም ሙሉ የባንክ SMS ማረጋገጫ መልዕክት ይላኩ።"
-        )
-
-    local = extract_sms_payment_data(sms_text)
-    ref = local.get("ref")
-    repo = get_meal_plan_repository(db)
-
-    # Duplicate Transaction Reference Shield
-    if ref and await is_duplicate_payment_reference(repo, ref, payment_id):
-        return await message.answer(
-            f"⚠️ <b>Duplicate payment detected.</b> The transaction reference <code>{html.escape(ref)}</code> has already been submitted for another order. Please check your transaction details."
-            if lang == "EN" else
-            f"⚠️ <b>ይህ የክፍያ ማረጋገጫ ከዚህ ቀደም ጥቅም ላይ ውሏል!</b> የግብይት መለያ ቁጥር <code>{html.escape(ref)}</code> አስቀድሞ ተመዝግቧል። እባክዎ ትክክለኛውን ደረሰኝ ይላኩ።",
-            parse_mode="HTML",
-        )
-
-    proof_file_id = f"SMS:{ref or 'TEXT'}"
-    try:
-        payment, order = await repo.submit_payment_proof(payment_id, message.from_user.id, proof_file_id)
-    except (PermissionError, RecordNotFound, ConcurrentUpdate) as exc:
-        await state.clear()
-        return await message.answer(html.escape(str(exc)))
-
-    await state.clear()
-    await message.answer(
-        "✅ <b>SMS proof received.</b> We are checking the bank confirmation details now. You can close this chat; we will notify you when confirmed."
-        if lang == "EN"
-        else "✅ <b>የSMS ማረጋገጫው ደርሶናል።</b> አሁን የክፍያውን ዝርዝር በማረጋገጥ ላይ ነን። ክፍያው ሲጸድቅ እዚህ እናሳውቅዎታለን።",
-        parse_mode="HTML",
-    )
-    asyncio.create_task(_verify_and_handoff(bot, db, payment, order, proof_file_id, sms_text=sms_text))
+    await submit_meal_payment_sms(message, state, db, bot, payment_id)
 
 
 async def _verify_and_handoff(bot: Bot, db: Database, payment, order, proof_file_id: str, *, sms_text: str | None = None) -> None:

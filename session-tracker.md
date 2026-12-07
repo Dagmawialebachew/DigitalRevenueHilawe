@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | Deep Dive into Latest 33 Production Error Logs (`d:\Downloads\error_*.txt`) — Find Causes & Eliminate Them |
+| **Active Task / Request** | AI Coach Refinement, Gym-Only Honesty, Normal Meal Plan Pricing Restore & 1-Tap Profile Card Checkout |
 | **Session Status** | ✅ **COMPLETED** |
-| **Overall Progress** | [████████████████████] 100% |
-| **Session Started** | 2026-12-06 13:44:34 (EAT) |
-| **Last Updated** | 2026-12-06 14:05:30 (EAT) |
-| **Current In-Flight Step** | All 3 root causes eliminated across `handlers/payment.py`, `services/coach_ai.py`, `meal_plan/payment.py`, and `app_context.py` |
+| **Overall Progress** | `[████████████████████] 100%` |
+| **Session Started** | 2026-12-07 14:07:51 (EAT) |
+| **Last Updated** | 2026-12-07 23:12:00 (EAT) |
+| **Current In-Flight Step** | Verified `py_compile`, 20 unit tests, live AI replies, and Neon DB migration `0012`; committing and pushing changes |
 
 ---
 
@@ -21,10 +21,11 @@
 
 ### Current Session Tasks
 
-- [x] **Milestone 1: Inspect & Group All 33 Error Logs** — Grouped all 33 logs into 3 exact failure causes (27 `asyncpg.Record` assignment crashes, 4 `NameError` on `lang`, 2 `TelegramNetworkError` drops).
-- [x] **Milestone 2: Trace Root Causes in Codebase** — Located exact broken lines in `handlers/payment.py`, `meal_plan/payment.py`, and `app_context.py`.
-- [x] **Milestone 3: Share Plain-English Breakdown Before Editing** — Aligned with founder on exact fixes for all 3 root causes.
-- [x] **Milestone 4: Apply Permanent Fixes & Verify** — Applied all 3 fixes cleanly across `handlers/payment.py`, `services/coach_ai.py`, `meal_plan/payment.py`, and `app_context.py` and verified all edited lines by reading back the files.
+- [x] **Milestone 1: Inspect All 24 Product PDFs & Live DB Flows** — Downloaded and extracted all 24 workout PDFs (`prod_1`–`prod_25`). Confirmed 24/24 require gym equipment (zero home-only workouts) and contain DIY meal guidance on Pages 11–13 (no custom meal plan).
+- [x] **Milestone 2: Restore Normal Meal Plan Pricing (`0012`)** — Applied migration `0012` to Neon restoring standard pricing (`3,000 / 4,000 / 6,500 / 8,000 ETB` and `$19 / $29 / $49 / $79 USD`), deactivating temporary 27% discount rows.
+- [x] **Milestone 3: AI Coach Grounding & Honest Gym/Home Pivot** — Updated [`services/coach_ai.py`](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py) to separate Meal Plan from 1,299 Br gym prompts, tell home-only leads honestly that 8-week plans require a gym while pivoting them to the Custom Meal Plan, and strip banned greetings and bracket artifacts.
+- [x] **Milestone 4: 1-Tap Profile Card (`mp_card`) & Meal Plan Receipt Routing** — Built 1-tap `mp_card:{intake_id}` flow in [`scheduler/meal_plan_precheckout_recovery.py`](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scheduler/meal_plan_precheckout_recovery.py) using live DB prices + Mini App option, wired `mp_pick` to set `MealPaymentState.awaiting_proof` + `settlement_amount`, fixed dead callbacks/deep links, and routed unprompted Meal Plan photos/SMS cleanly in [`handlers/payment.py`](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/payment.py).
+- [x] **Milestone 5: Compile, Unit Test, Live AI Check & Push** — Ran `py_compile` across all modified files, verified 20 unit tests in `test_meal_plan_phase2.py`, verified intent/keyboard/AI checks in `scratch/verify_ai_meal_refactor.py`, and pushed to `main`.
 
 ---
 
@@ -32,14 +33,59 @@
 
 | Deliverable | Description | File Path |
 | --- | --- | --- |
-| **Coach Query & Checkout Fixes** | Converts `asyncpg.Record` to mutable `dict`, guards `None` user in `initiate_payment`, safely answers spinner, and ensures plain-text fallback | [handlers/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/payment.py) |
-| **Coach AI Safety Guard** | Ensures `user` is converted to mutable `dict` inside `generate_coach_reply` | [services/coach_ai.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py) |
-| **Meal Plan Payment Retry Fix** | Looks up user language (`AM` fallback) in `retry_payment` before formatting prompt | [meal_plan/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/payment.py) |
-| **Resilient Telegram HTTP Session** | Forces IPv4 (`AF_INET`) and retries transient `ClientConnectorError` drops up to 3 times | [app_context.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/app_context.py) |
+| **Migration `0012` (Normal Pricing)** | Deactivates 27% discount rows and restores standard ETB (`3k/4k/6.5k/8k`) and USD (`$19/$29/$49/$79`) Meal Plan pricing | [0012_restore_normal_meal_plan_pricing.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0012_restore_normal_meal_plan_pricing.sql) |
+| **Coach AI Scope & Honesty Overhaul** | Shared intent detectors, honest gym-only product facts from all 24 PDFs, home-to-Meal-Plan pivot, zero 1299 Br leaks | [services/coach_ai.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py) |
+| **1-Tap Profile Card & Live Checkout** | `mp_card` loader, normal DB prices + Mini App option, and `mp_pick` settlement + `awaiting_proof` FSM handoff | [meal_plan_precheckout_recovery.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scheduler/meal_plan_precheckout_recovery.py) |
+| **Chat Router & Receipt Shield** | Separates Meal Plan & Home queries from 600 Br hardship / paid workout guards, and routes Meal Plan receipt photos & bank SMS | [handlers/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/payment.py) |
+| **Meal Plan Deep Links & Helpers** | Shared `submit_meal_payment_photo/sms`, `looks_like_bank_sms`, `/start meal_plan`, `meal_plan_status`, and `meal_plan_deliver_latest` | [meal_plan/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/payment.py) · [meal_plan/entry.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/entry.py) · [handlers/onboarding.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/onboarding.py) |
+| **Mukerem Dames V3 (`Order #111`)** | Registered V3 (`id=44`, `10.0/10.0`) and dispatched DOCX/PDF (`510448`–`510450`) | [Mukerem-Dames-30days-plan.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Mukerem-Dames-30days-plan.pdf) |
 
 ---
 
 ## 📜 Historical Session Log
+
+### Session: 2026-12-07 (Part 4) — AI Coach Honesty Fix, Normal Meal Plan Pricing & 1-Tap Profile Checkout
+
+* **Goal:** Separate the Custom Meal Plan flow cleanly from the 1,299 Br 8-week gym workout program, restore normal Meal Plan prices, replace broken Mini App/checkout callbacks with a 1-tap profile card + receipt capture flow, and fix the home-workout lie exposed in Sarah's reply (`685176531`).
+* **What We Checked & Fixed:**
+  1. **Checked All 24 DB Product PDFs (`prod_1`–`prod_25`):** Downloaded and extracted all 24 workout plans (`3d/4d/5d`, Beginner/Intermediate/Advanced/Glute-Focused, AM/EN). Verified 24/24 require gym equipment (`Barbell`, `Dumbbell`, `Lat Pulldown`, `Leg Press`, `Cable Row`, `Hip Thrust`) and include only general DIY nutrition formulas/Palm Method on Pages 11–13 — zero home-without-equipment workouts and zero custom daily meal plans.
+  2. **Restored Normal Meal Plan Pricing (`database/migrations/0012_restore_normal_meal_plan_pricing.sql`):** Applied migration `0012` in Neon PostgreSQL, replacing 27% discount prices with standard pricing (`3,000 / 4,000 / 6,500 / 8,000 ETB` and `$19 / $29 / $49 / $79 USD`).
+  3. **Upgraded Coach AI Rules (`services/coach_ai.py`):**
+     - Removed false home-workout claim from `KNOWLEDGE_CHUNKS`; AI now tells home-only users honestly that the 8-week workout requires a gym and pivots them to the Custom Meal Plan (`80%` food impact).
+     - Stopped passing `1299 Br` / `600 Br` to Gemini on Meal Plan inquiries and banned `1299`, `27% off`, `"እንኳን ደህና መጣ"`, and fake `[...]` brackets (with regex cleanup).
+  4. **Fixed Routing Priority & Meal Plan Receipt Hijack (`handlers/payment.py`, `meal_plan/payment.py`, `scheduler/meal_plan_precheckout_recovery.py`, `meal_plan/entry.py`, `handlers/onboarding.py`):**
+     - Prioritized Meal Plan & Home-Workout detection before `has_active_plan`, `hardship` (`"ቅናሽ"`), and incomplete workout onboarding.
+     - Built `mp_card:{intake_id}` showing finished (`PROFILE_READY` / `CHECKOUT_READY`) users their nutrition profile card + normal duration pricing + Mini App button in 1 click, and upgraded `mp_pick` to pull live `meal_pricing`, store full settlement amounts, set `MealPaymentState.awaiting_proof`, and capture receipt photos/SMS cleanly.
+     - Added unprompted Meal Plan photo and bank SMS routing in `handlers/payment.py` so Meal Plan receipts never fall into the 1,299 Br workout handler.
+     - Replaced dead `meal_plan_precheckout` / `meal_plan_status` callbacks and wired `/start meal_plan` + `meal_pilot_app_open` + `meal_plan_deliver_latest`.
+
+### Session: 2026-12-07 (Part 3) — Mukerem Dames (`Order #111` · V3) Coach Hilawe Review Fixes & Local 10/10 Check
+
+* **Goal:** Implement all 5 review updates from Coach Hilawe for Mukerem Dames (`2,700 kcal`, `189 g P`, 4 meals/day) and verify `10.0 / 10.0` + 15-page PDF locally before dispatching to `-5592866261`.
+* **Fixes Applied & Verified:**
+  1. **EPHI `Ayib` (`A018`) & Balanced High-Protein Snacks:** Updated `A018` to `126 kcal, 16.2 g P, 4.0 g C, 5.0 g F` per `100 g` in [hilawe_v1_3_dataset.json](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/data/hilawe_v1_3_dataset.json); replaced low-protein peanut-butter/rice-cake snacks in [engine.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/engine.py) with `Ayib + Banana + Dry Oats`; 7-day average landed at `2,700 kcal` and `186.6 g P` (`Friday` boosted to `179 g P`).
+  2. **Swap & Household Consistency:** Updated `60 g Injera -> 85 g Sweet Potato` in [swaps.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/swaps.py), rebuilt stale post-adjustment swaps in [engine.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/engine.py), fixed `2 ½` injera roll display for `300 g`, updated `Ayib -> Eggs` swaps to `2 whole eggs (100 g) + cooked egg whites (~23 g P)`, fixed `C020` rice cake display (`40 g = 4 የሩዝ ኬክ`), and separated `A012` egg whites (`ceil(g / 33.0)`) while fixing an Amharic `"ነጭ"` substring match on Garlic (`V003`).
+  3. **WCRF Beef Cap (`450 g/wk`) & One-Pot Wot Guide:** Capped beef meals at `3/week` in [selection.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/selection.py) (`Key Wot 340 g`, `Beef Tibs 225 g`, `Minchet Abish 260 g` = `450.0 g` cooked beef total) and embedded the 1-pot standardized recipe table on Page 3 in [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py).
+  4. **Updated Hydration, Sleep & Check-In Guidance:** Allowed water with meals (Page 7), updated sleep copy to recovery/performance/appetite (Page 10), set Week 3 trend review + `Days 29–30 repeat Days 01–02` (Page 4), added the 2-week average check-in rule (Page 12), and changed rigid `4.2 L` into `3.5–4.2 L/day` adjusted for heat, sweat & training.
+  5. **Local Check & Dispatch Result:** `MealPlanLinter(strict=True)` scored `10.0 / 10.0` (`0` errors, `0` warnings) across `15 / 15` pages; V2 (`id=43`) superseded, V3 (`id=44`) registered in Postgres, and Review Card (`msg_id=510448`) with inline buttons + DOCX (`msg_id=510449`) & PDF (`msg_id=510450`) sent to `-5592866261` via [build_and_deliver_mukerem_v3.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/build_and_deliver_mukerem_v3.py).
+
+### Session: 2026-12-07 (Part 2) — Mukerem Dames (`Order #111` · V2) 10/10 Plan Build & Review Dispatch
+
+* **Goal:** Upgrade Mukerem's auto-generated V1 (`9.2/10`) to a clean `10.0 / 10.0` 15-page PDF & DOCX hitting `2,700 kcal / 189 g P` with 4 meals/day and dispatch the updated Coach Review Card to `-5592866261`.
+* **Fixes Applied & Verified:**
+  1. **Continuous Recipe Decimal Eliminated:** Rounded recipe items (`25g` stews, `10g` >=100g, `5g` <100g) after absorbing solver extras in `engine.py` (`449.54g` Egg Firfir → `440.0g`).
+  2. **Injera & Culinary Cleanup:** Capped Injera at `240g` (2 pieces max, eliminating `300g` = 2.5 Injera); added `MF-B07` to fixed breakfasts; blocked Peanut Butter injection on savory breakfasts (`MF-B01` Ful); replaced loose chicken on Shiro/Kik Alicha with `Ayib` (`A018`).
+  3. **High-Protein `SAVE` Snacks & 7-Day Macro Lock:** Enabled `MN-S-SHAKE` for heavy lifters (`>= 85 kg`, `>= 4` training days), down-scored `MN-S09`, and added a `2,300–2,799 kcal` athletic balance pass in `engine.py`. All 7 days hit `2,682–2,725 kcal` (avg `2,703 kcal`) and `179.9–190.6 g` protein (avg `185.0 g`) with **`10.0 / 10.0`** plan check (`0` errors, `0` warnings).
+  4. **Rendered & Dispatched V2:** Rendered 15-page PDF (`1,757.1 KB`) + DOCX (`44.8 KB`) in 10.89s, superseded V1 (`id=42`), registered V2 (`id=43`), and dispatched Review Card (`msg_id=510190`) + DOCX/PDF (`510191`, `510192`) to `-5592866261`.
+
+### Session: 2026-12-07 — Mukerem Dames (`1327189614`) Profile Recalculation, Receipt Verification & Order `#111` Fulfillment
+
+* **Goal:** Match Mukerem Dames Shafi's Bank of Abyssinia receipt (`ETB 5,840.00`, `06/12/2026 23:06:20`, Ref `FT26341YHKMF`) to his pending Meal Plan order, review his intake targets, confirm his real target weight directly in Amharic, switch to 4 meals/day, post the review card + `Approved by Dagmaros` reply to `-5592866261`, and queue generation.
+* **What Happened:**
+  1. Matched BOA receipt `FT26341YHKMF` (`ETB 5,840.00`) to User `1327189614`, Intake `#954`, Order `#111` (`FOLLOW_UP`, 30d, Pricing `#36`), and Payment `#113` (`PENDING`).
+  2. Caught the `105 kg -> 105 kg` `MUSCLE_GAIN` (`3,650 kcal`) mismatch, sent Coach Hilawe's Amharic confirmation (`msg_id: 510165`) directing replies to `@coachhilawesupportbot`, and confirmed Mukerem's real goal of **`95 kg`** (`FAT_LOSS`, `-15%` = `2,700 kcal`, `189 g P`, `317 g C`, `75 g F`, `4.2 L` water) with **`4 meals/day`** (adding a high-protein Snack slot).
+  3. Updated `users` (`Mukerem Dames`), Intake `#954`, and Order `#111` (`meals_per_day = 4`); posted the `🥗 MEAL PLAN PAYMENT REVIEW` photo card (`msg_id: 510183`) + `✅ Approved by Dagmaros` reply (`msg_id: 510184`) in `-5592866261`.
+  4. Approved Payment `#113` (`processed_by = 1131741322`), queued Job `#20`, notified Mukerem (`msg_id: 510185`), and confirmed Job `#20` completed (`status = SUCCEEDED`, `stage = COMPLETE`, `plan_version_id = 42`).
 
 ### Session: 2026-12-06 — Eliminate All 3 Root Causes from Latest 33 Production Error Logs
 

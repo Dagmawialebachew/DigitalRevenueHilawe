@@ -55,6 +55,8 @@ def frontend_url_is_valid(url: str | None = None) -> bool:
     if not candidate:
         return False
     parsed = urlparse(candidate)
+    if "<" in parsed.netloc or ">" in parsed.netloc or "demo_frontend" in parsed.netloc.lower():
+        return False
     # Telegram Mini Apps require HTTPS outside Telegram's dedicated test environment.
     return parsed.scheme == "https" and bool(parsed.netloc)
 

@@ -37,6 +37,18 @@ class OnboardingStepping(StatesGroup):
 @router.message(CommandStart())
 async def cmd_start(message: types.Message, state: FSMContext, bot: Bot, db: Database):
     await state.clear()
+    start_parts = (message.text or "").strip().split(maxsplit=1)
+    start_payload = start_parts[1].strip().lower() if len(start_parts) > 1 else ""
+    if start_payload == "meal_plan":
+        from meal_plan.entry import trigger_meal_plan_entry
+        return await trigger_meal_plan_entry(
+            message,
+            state,
+            db,
+            user_id=message.from_user.id,
+            full_name=message.from_user.full_name,
+            username=message.from_user.username,
+        )
     user_id = message.from_user.id
     user_data = await db.get_user(user_id)
     if user_data and user_data.get("onboarding_completed"):    # --- EXISTING USER FLOW ---
