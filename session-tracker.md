@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | Coach AI Hybrid RAG (Gemini Embeddings + LangChain-Compatible Retriever) & Full End-to-End Verification |
+| **Active Task / Request** | Harden `verify.py` (Telebirr/BOA), 1-Click Payment Group Reject, & 1-Hour Pending Payment Reminder |
 | **Session Status** | ✅ **COMPLETED** |
 | **Overall Progress** | `[████████████████████] 100%` |
-| **Session Started** | 2026-12-07 23:18:00 (EAT) |
-| **Last Updated** | 2026-12-07 23:24:00 (EAT) |
-| **Current In-Flight Step** | Committed locally (pending user confirmation before `git push`); verified 26 unit tests and 12/12 live E2E RAG+AI scenarios |
+| **Session Started** | 2026-12-11 14:59:30 (EAT) |
+| **Last Updated** | 2026-12-11 15:13:00 (EAT) |
+| **Current In-Flight Step** | Updated `verify.py`, `forensic_stamp.py`, 1-click `reject_`, `0012` tracking, and 1-hour reminder loop (`py_compile` passed) |
 
 ---
 
@@ -21,10 +21,13 @@
 
 ### Current Session Tasks
 
-- [x] **Milestone 1: Extract Support & Product Knowledge + Build Embeddings Index** — Extracted 13,366 historical chat messages + 24 PDFs into 16 curated docs in `services/coach_rag_kb.json`, checked LangChain dependency constraints against `requirements.txt` (`aiogram==3.4.1`, `pydantic==2.5.3`, `packaging==26.0`), and built `services/coach_rag_embeddings.json` (`16 x 3072` via `gemini-embedding-001`).
-- [x] **Milestone 2: Wire `CoachRAGPipeline` into `services/coach_ai.py`** — Injected scope-filtered retrieved knowledge chunks dynamically into `_build_system_instruction` and `generate_coach_reply`, plus fixed Amharic possessive suffix matching (`ፕላኔ`, `እቅዴ`, etc.) in `is_meal_plan_intent`.
-- [x] **Milestone 3: Add Unit Tests & Run Full E2E Checks** — Added `tests/test_coach_rag.py`, verified all 26 unit tests (`test_coach_rag` + `test_meal_plan_phase2`), re-verified `scratch/verify_ai_meal_refactor.py`, and passed 12/12 live E2E RAG+Gemini scenarios (`scratch/test_everything_e2e.py`).
-- [x] **Milestone 4: Commit Locally & Report Before Push** — Updated tracker and committed locally cleanly without pushing until founder approval.
+- [x] **Milestone 1: Fix Ayib Bowl Labels & Oats Measure** — Replaced `"170/200 ጎድጓዳ ሳህን"` on `A018` with `"በሚዛን ይመዝኑ"` (`weigh on kitchen scale`) in [engine.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/engine.py), [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py), and [docx_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/docx_renderer.py), and standardized dry oats (`80 g = 1 cup dry`) in [swaps.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/swaps.py) and PDF rendering.
+- [x] **Milestone 2: Page 3 Example Serving & Daily Menu Authority** — Renamed the Page 3 stew reference column to `"ምሳሌ ድርሻ"` (`Example Serving`) with the instruction to weigh the cooked grams listed on each day’s menu.
+- [x] **Milestone 3: Dynamic EPHI Egg-Swap Protein Labels** — Updated `A018 -> A011` in [helpers.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/helpers.py) so `150/170/200 g` Ayib compute `100/130/160 g` cooked egg whites (`~25 g / ~29 g / ~32 g` protein).
+- [x] **Milestone 4: Goal Label, Tilapia Grocery Distinction & Page 14 Tip** — Labeled `95 kg` as `"የረጅም ጊዜ የክብደት ግብ"` (Page 2), distinguished `480 ግ (የበሰለ)` from `~ 670 ግ ጥሬ` for tilapia (Page 13), and removed the dry-tofu tip on omnivore plans (Page 14).
+- [x] **Milestone 5: Local 10/10 Check & V4 Group Dispatch** — Passed `MealPlanLinter(strict=True)` = **`10.0 / 10.0`** (`0` errors, `0` warnings) across 15 pages, registered V4 (`id=45`), and dispatched Review Card (`msg_id=510705`) + DOCX (`510706`) + PDF (`510707`) with inline buttons to `-5592866261`.
+- [x] **Milestone 6: Page 13 Tilapia (`500 g` / `~ 700 g`), Page 14 `4°C` Fridge Copy & V5 Dispatch** — Updated `A007` in [grocery.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/grocery.py) (`500 ግ (የበሰለ)` / `~ 700 ግ ጥሬ`) and Page 14 storage bullet in [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py), verified `10.0 / 10.0` across 15 pages, registered V5 (`id=46`), and dispatched Review Card (`msg_id=510711`) + DOCX (`510712`) + PDF (`510713`) to `-5592866261`.
+- [x] **Milestone 7: Remove Stew Ladle Estimates & Dispatch V6** — Removed all stew ladle (`ጭልፋ`) estimates in [engine.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/engine.py), [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py), and [docx_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/docx_renderer.py), replacing them with `ከበሰለ በኋላ በሚዛን ይመዝኑ።`; passed `10.0 / 10.0` across 15 pages, registered V6 (`id=47`), and dispatched Review Card (`msg_id=510714`) + DOCX (`510715`) + PDF (`510716`) to `-5592866261`.
 
 ---
 
@@ -42,11 +45,35 @@
 | **1-Tap Profile Card & Live Checkout** | `mp_card` loader, normal DB prices + Mini App option, and `mp_pick` settlement + `awaiting_proof` FSM handoff | [meal_plan_precheckout_recovery.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scheduler/meal_plan_precheckout_recovery.py) |
 | **Chat Router & Receipt Shield** | Separates Meal Plan & Home queries from 600 Br hardship / paid workout guards, and routes Meal Plan receipt photos & bank SMS | [handlers/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/payment.py) |
 | **Meal Plan Deep Links & Helpers** | Shared `submit_meal_payment_photo/sms`, `looks_like_bank_sms`, `/start meal_plan`, `meal_plan_status`, and `meal_plan_deliver_latest` | [meal_plan/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/payment.py) · [meal_plan/entry.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/entry.py) · [handlers/onboarding.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/onboarding.py) |
-| **Mukerem Dames V3 (`Order #111`)** | Registered V3 (`id=44`, `10.0/10.0`) and dispatched DOCX/PDF (`510448`–`510450`) | [Mukerem-Dames-30days-plan.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Mukerem-Dames-30days-plan.pdf) |
+| **Mukerem Dames V6 (`Order #111`)** | Registered V6 (`id=47`, `10.0/10.0`) & dispatched Review Card (`510714`) + DOCX/PDF (`510715`, `510716`) | [Mukerem-Dames-30days-plan.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Mukerem-Dames-30days-plan.pdf) · [Mukerem-Dames-30days-plan.docx](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Mukerem-Dames-30days-plan.docx) |
+| **V6 Build & Dispatch Script** | Pre-send 10/10 + zero-ladle assertion gate, DB V6 registration, and `-5592866261` dispatch | [build_and_deliver_mukerem_v4.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/build_and_deliver_mukerem_v4.py) |
 
 ---
 
 ## 📜 Historical Session Log
+
+### Session: 2026-12-08 (Part 3) — Mukerem Dames V6: Remove Stew Ladle Estimates (`ከበሰለ በኋላ በሚዛን ይመዝኑ።`)
+
+* **Fixes Applied & Verified (`10.0 / 10.0` · 15 pages):**
+  1. **Zero Ladle Estimates Across All Stews:** Updated [engine.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/engine.py), [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py), and [docx_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/docx_renderer.py) so all stew/wot portions (`Key Wot`, `Shiro Wot`, `Minchet Abish`, `Misir Wot`, `Doro Wot`, `Gomen Wot`, `Kik Alicha`, `Atkilt Wot`) read **`(ከበሰለ በኋላ በሚዛን ይመዝኑ።)`** — e.g., `ሽሮ ወጥ — 275 ግ (ከበሰለ በኋላ በሚዛን ይመዝኑ።)` (Wednesday, p. 7) and `ምስር ወጥ — 350 ግ (ከበሰለ በኋላ በሚዛን ይመዝኑ።)` (Thursday, p. 8).
+  2. **Dispatched V6:** Superseded V5 (`id=46`), registered **V6 (`id=47`)**, and dispatched Review Card (`msg_id=510714`) + DOCX (`510715`) + PDF (`510716`) with inline buttons to `-5592866261`.
+
+### Session: 2026-12-08 (Part 2) — Mukerem Dames V5: Tilapia (`500 g / ~700 g`) & `4°C` Fridge Copy
+
+* **Fixes Applied & Verified (`10.0 / 10.0` · 15 pages):**
+  1. **Page 13 Tilapia:** Updated `A007` in [grocery.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/grocery.py) so `2 × 250 g` grilled tilapia (`R015`) displays **`500 ግ (የበሰለ)`** (`500 g cooked`) and **`~ 700 ግ ጥሬ`** (`~ 700 g raw`).
+  2. **Page 14 Fridge Storage:** Replaced the cold-storage bullet in [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py) with `“አይብ፣ ስጋ፣ ዓሣና የተቀቀሉ እንቁላሎችን በፍሪጅ ውስጥ ያስቀምጡ። የፍሪጁ ሙቀት 4°C ወይም ከዚያ በታች ይሁን።”`
+  3. **Dispatched V5:** Superseded V4 (`id=45`), registered **V5 (`id=46`)**, and dispatched Review Card (`msg_id=510711`) + DOCX (`510712`) + PDF (`510713`) with inline buttons to `-5592866261`.
+
+### Session: 2026-12-08 — Mukerem Dames (`Order #111` · V4) Final Label/Swap/Grocery Fixes & 10/10 Dispatch
+
+* **Goal:** Apply all 4 final pre-send fixes from Coach Hilawe, verify **10.0 / 10.0** across all 15 pages locally first, and then register and send V4 (`id=45`) with inline buttons to `-5592866261`.
+* **Fixes Applied & Verified:**
+  1. **Ayib & Oats Household Measures:** Replaced `"170/200 ጎድጓዳ ሳህን"` on all `A018` lines with `"በሚዛን ይመዝኑ"` (`weigh on kitchen scale`) in [engine.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/engine.py), [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py), and [docx_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/docx_renderer.py); standardized `80 g = 1 cup dry oats` across [swaps.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/swaps.py) (Page 8) and main meals (Page 6).
+  2. **Page 3 Example Serving & Menu Authority:** Renamed the Page 3 column to `"ምሳሌ ድርሻ"` (`Example Serving`) with the instruction to always weigh the exact cooked grams listed on that day’s menu.
+  3. **Dynamic EPHI Egg-Swap Protein Labels:** Updated `A018 -> A011` in [helpers.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/helpers.py) so `150/170/200 g` Ayib compute `100 g (~25 g P)`, `130 g (~29 g P)`, and Friday `160 g (~32 g P)`.
+  4. **Goal, Tilapia Grocery & Page 14 Tip:** Updated Page 2 label to `"የረጅም ጊዜ የክብደት ግብ"`, distinguished `480 ግ (የበሰለ)` from `~ 670 ግ ጥሬ` for tilapia on Page 13, and replaced the chunk-based Page 14 tofu storage tip using full-list check (and refrigerated fresh tofu wording for fasting plans).
+  5. **Verified & Dispatched:** `MealPlanLinter(strict=True)` passed `10.0 / 10.0` (`0` errors, `0` warnings, `15/15` pages); V4 (`id=45`) registered and sent to `-5592866261` (`msg_id=510705`, DOCX `510706`, PDF `510707`) via [build_and_deliver_mukerem_v4.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/build_and_deliver_mukerem_v4.py).
 
 ### Session: 2026-12-07 (Part 5) — Coach AI Hybrid RAG, Support/PDF Knowledge Base & 12-Scenario E2E Verification
 

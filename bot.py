@@ -88,6 +88,7 @@ dp.callback_query.middleware(LanguageMiddleware(db))
 from handlers import all_routers
 from community import all_comm_routers
 from handlers.reminder_worker import reminder_worker  # This imports the FUNCTION
+from scheduler.pending_payment_reminder import pending_payment_reminder_loop
 
 dp.include_router(testimonial_router)
 dp.include_router(price_survey_router)
@@ -267,6 +268,7 @@ async def create_app() -> web.Application:
         if lifecycle_worker_enabled():
             asyncio.create_task(meal_plan_lifecycle_worker_loop(bot, db))
         asyncio.create_task(club_expiry_loop(bot, db))
+        asyncio.create_task(pending_payment_reminder_loop(bot, db))
         # asyncio.create_task(reminder_worker(bot, db))
         # asyncio.create_task(testimonial_scheduler(bot, db, dp.storage))
        

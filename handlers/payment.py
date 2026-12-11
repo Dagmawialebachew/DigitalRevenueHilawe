@@ -270,13 +270,22 @@ async def notify_admin_payment(bot: Bot, message: types.Message, data: dict, pay
         )
 
         # 2. Forward Stamped Image with Executive Caption & Action Buttons to Admin Channel
-        await bot.send_photo(
+        sent_msg = await bot.send_photo(
             chat_id=settings.ADMIN_PAYMENT_LOG_ID,
             photo=photo_payload,
             caption=caption,
             reply_markup=keyboard,
             parse_mode="HTML"
         )
+        try:
+            await db._pool.execute(
+                "UPDATE payments SET group_chat_id = $1, group_msg_id = $2 WHERE id = $3",
+                sent_msg.chat.id,
+                sent_msg.message_id,
+                payment_id,
+            )
+        except Exception as track_err:
+            logger.debug("Could not save group_msg_id for payment #%s: %s", payment_id, track_err)
     except Exception as e:
         logger.error("Error in notify_admin_payment for PID #%s: %s", payment_id, e, exc_info=True)
         # Resilient fallback: ensure admin always receives notification
@@ -285,13 +294,22 @@ async def notify_admin_payment(bot: Bot, message: types.Message, data: dict, pay
             kb.button(text="✅ APPROVE & SEND PDF", callback_data=f"approve_{payment_id}")
             kb.button(text="❌ REJECT / FAKE", callback_data=f"reject_{payment_id}")
             kb.adjust(1)
-            await bot.send_photo(
+            sent_msg = await bot.send_photo(
                 chat_id=settings.ADMIN_PAYMENT_LOG_ID,
                 photo=proof_id,
                 caption=f"💸 <b>NEW PAYMENT #{payment_id}</b> (Fallback mode)\nUser: {html.escape(message.from_user.full_name)}\nAmount: <code>{data.get('amount')} ETB</code>",
                 reply_markup=kb.as_markup(),
                 parse_mode="HTML"
             )
+            try:
+                await db._pool.execute(
+                    "UPDATE payments SET group_chat_id = $1, group_msg_id = $2 WHERE id = $3",
+                    sent_msg.chat.id,
+                    sent_msg.message_id,
+                    payment_id,
+                )
+            except Exception:
+                pass
         except Exception as inner_e:
             logger.error("Critical delivery failure in notify_admin_payment fallback: %s", inner_e)
 

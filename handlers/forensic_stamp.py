@@ -398,8 +398,8 @@ def _build_executive_caption(
         )
     else:
         header = (
-            f"🟡 <b>AI AUDIT: MANUAL STATEMENT REVIEW REQUIRED</b>\n"
-            f"ℹ️ <i>Visual receipt scanned; gateway lag or custom bank.</i>\n"
+            f"🟡 <b>MANUAL REVIEW REQUIRED</b>\n"
+            f"⚠️ <i>Needs attention — The AI couldn't verify this receipt.</i>\n"
         )
 
     # User & Handle

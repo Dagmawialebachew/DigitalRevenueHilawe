@@ -735,19 +735,76 @@ async def callback_admin_home(callback: types.CallbackQuery, state: FSMContext, 
     await admin_dashboard(callback.message, db, state)
 
 
-# 2. Add the Reject Trigger
+# 2. Instant 1-Click Reject from Product Payment Group
 @router.callback_query(F.data.startswith("reject_"), F.from_user.id.in_(settings.ADMIN_IDS))
-async def start_rejection(callback: types.CallbackQuery, state: FSMContext):
+async def start_rejection(callback: types.CallbackQuery, db: Database, bot: Bot, state: FSMContext):
+    await state.clear()
     payment_id = int(callback.data.split("_")[1])
-    await state.update_data(reject_pay_id=payment_id)
-    await state.set_state(AdminStates.awaiting_rejection_reason)
-    
-    await callback.message.answer(
-        "🚫 *REJECTION Product*\n"
-        "Please enter the reason for rejection (this will be sent to the user):",
-        reply_markup=akb.cancel_admin()
-    )
-    await callback.answer()
+    admin_name = html.escape(callback.from_user.full_name)
+
+    async with db._pool.acquire() as conn:
+        async with conn.transaction():
+            info = await conn.fetchrow("""
+                SELECT p.id, p.user_id, p.amount, p.status, u.language, u.full_name
+                FROM payments p
+                JOIN users u ON p.user_id = u.telegram_id
+                WHERE p.id = $1
+                FOR UPDATE
+            """, payment_id)
+
+            if not info:
+                return await callback.answer("❌ Payment not found.", show_alert=True)
+
+            if info["status"] != "pending":
+                return await callback.answer(f"Already {info['status']}.", show_alert=True)
+
+            await conn.execute("UPDATE payments SET status = 'rejected' WHERE id = $1", payment_id)
+            other_approved = await conn.fetchval(
+                "SELECT COUNT(*) FROM payments WHERE user_id = $1 AND status = 'approved'",
+                info["user_id"],
+            )
+            if other_approved == 0:
+                await conn.execute("UPDATE users SET has_paid = FALSE WHERE telegram_id = $1", info["user_id"])
+
+    lang = (info["language"] or "AM").upper()
+    amt_str = f"{float(info['amount'] or 0):,.0f}"
+    if lang == "EN":
+        deny_msg = (
+            "❌ <b>PAYMENT NOT APPROVED</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            f"We could not verify your transfer of <code>{amt_str} ETB</code>.\n\n"
+            "Please double-check your receipt and upload a clear, valid bank or Telebirr screenshot."
+        )
+    else:
+        deny_msg = (
+            "❌ <b>ክፍያው አልጸደቀም</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            f"የላኩትን የ<code>{amt_str} ብር</code> ክፍያ ማረጋገጥ አልቻልንም።\n\n"
+            "እባክዎ ትክክለኛውን የባንክ ወይም የቴሌብር ደረሰኝ በግልጽ በፎቶ ይላኩ።"
+        )
+
+    user_notified = True
+    try:
+        await bot.send_message(chat_id=info["user_id"], text=deny_msg, parse_mode="HTML")
+    except Exception:
+        user_notified = False
+
+    try:
+        old_caption = callback.message.caption or callback.message.text or ""
+        new_caption = (
+            f"{old_caption}\n\n"
+            f"❌ <b>REJECTED</b>\n"
+            f"👤 <b>By Admin:</b> {admin_name}"
+        )
+        if callback.message.caption is not None:
+            await callback.message.edit_caption(caption=new_caption, reply_markup=None, parse_mode="HTML")
+        else:
+            await callback.message.edit_text(text=new_caption, reply_markup=None, parse_mode="HTML")
+    except Exception as e:
+        logging.warning("Admin reject UI update error for #%s: %s", payment_id, e)
+
+    note = "❌ Rejected & user notified." if user_notified else "❌ Rejected (user blocked bot)."
+    await callback.answer(note)
 
 # 3. Process the Rejection Reason
 # 3. Process the Rejection Reason

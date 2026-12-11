@@ -311,6 +311,18 @@ def _detect_provider(up: str) -> str:
     ):
         return "Abyssinia"
 
+    # Telebirr must be checked before CBE because Telebirr-to-Bank transfers
+    # print "Commercial Bank of Ethiopia" in the recipient Bank Name row.
+    if any(
+        key in up
+        for key in (
+            "TELEBIRR",
+            "ETHIO TELECOM",
+            "TELE BIRR",
+        )
+    ):
+        return "Telebirr"
+
     if any(
         key in up
         for key in (
@@ -336,16 +348,6 @@ def _detect_provider(up: str) -> str:
         )
     ):
         return "Dashen"
-
-    if any(
-        key in up
-        for key in (
-            "TELEBIRR",
-            "ETHIO TELECOM",
-            "TELE BIRR",
-        )
-    ):
-        return "Telebirr"
 
     if any(
         key in up
@@ -400,8 +402,9 @@ def _extract_cbe(up: str) -> str | None:
 
 def _extract_abyssinia(up: str) -> str | None:
     patterns = (
-        r"(?:TRANSACTION\s*NUMBER|TRANSACTION\s*NO|TRANSACTION\s*ID)"
+        r"(?:TRANSACTION\s*(?:NUMBER|NO|ID|REFERENCE)|REFERENCE\s*(?:NUMBER|NO|ID))"
         r"[:\s#-]+([A-Z0-9]{8,18})",
+        r"\b(FT[A-Z0-9]{8,14})\b",
         r"\b(DH[A-Z0-9]{8,16})\b",
     )
 
@@ -457,8 +460,8 @@ def _extract_telebirr(up: str, raw: str) -> str | None:
     if match:
         return match.group(1).strip().upper()
 
-    # Telebirr D-prefix fallback.
-    match = re.search(r"\b(D[A-Z0-9]{9})\b", up)
+    # Telebirr C/D-prefix fallback (Telebirr-to-Telebirr starts with D..., Transfer-to-Bank starts with C...).
+    match = re.search(r"\b([CD][A-Z0-9]{9})\b", up)
     if match:
         return match.group(1).strip().upper()
 
