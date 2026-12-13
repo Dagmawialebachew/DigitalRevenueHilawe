@@ -285,7 +285,7 @@ async def notify_admin_payment(bot: Bot, message: types.Message, data: dict, pay
                 payment_id,
             )
         except Exception as track_err:
-            logger.debug("Could not save group_msg_id for payment #%s: %s", payment_id, track_err)
+            logger.error("Could not save group_msg_id for payment #%s: %s", payment_id, track_err)
     except Exception as e:
         logger.error("Error in notify_admin_payment for PID #%s: %s", payment_id, e, exc_info=True)
         # Resilient fallback: ensure admin always receives notification

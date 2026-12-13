@@ -214,6 +214,11 @@ ADD COLUMN IF NOT EXISTS dagmawi_tax_share NUMERIC(12, 2) DEFAULT 0;
 
 
 -- Table 1: Detailed ledger of club-specific billing transactions
+ALTER TABLE payments
+ADD COLUMN IF NOT EXISTS group_chat_id BIGINT,
+ADD COLUMN IF NOT EXISTS group_msg_id BIGINT,
+ADD COLUMN IF NOT EXISTS reminded_2h_at TIMESTAMPTZ;
+
 CREATE TABLE IF NOT EXISTS club_payments (
     id SERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL,

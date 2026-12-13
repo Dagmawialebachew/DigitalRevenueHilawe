@@ -1,4 +1,5 @@
--- Migration 0012: Track Payment Group message IDs for 2-hour pending reminders
+-- Migration 0013: Track Payment Group message IDs for 2-hour pending reminders
+-- (Uses 0013 because 0012 was previously used in Neon DB by restore_normal_meal_plan_pricing.)
 
 ALTER TABLE payments
     ADD COLUMN IF NOT EXISTS group_chat_id BIGINT,
