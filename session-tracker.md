@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | Harden `verify.py` (Telebirr/BOA), 1-Click Payment Group Reject, & 1-Hour Pending Payment Reminder |
+| **Active Task / Request** | Fix `club_checkins_user_id_fkey` Crash & Add 4-Week Auto-Rotating Daily Missions |
 | **Session Status** | ✅ **COMPLETED** |
 | **Overall Progress** | `[████████████████████] 100%` |
-| **Session Started** | 2026-12-11 14:59:30 (EAT) |
-| **Last Updated** | 2026-12-11 15:13:00 (EAT) |
-| **Current In-Flight Step** | Updated `verify.py`, `forensic_stamp.py`, 1-click `reject_`, `0012` tracking, and 1-hour reminder loop (`py_compile` passed) |
+| **Session Started** | 2026-12-14 11:25:44 (EAT) |
+| **Last Updated** | 2026-12-14 11:30:00 (EAT) |
+| **Current In-Flight Step** | Added 28-day 4-week Amharic mission rotation + `club_checkins` FK fix, verified, and pushing to `main` |
 
 ---
 
