@@ -245,6 +245,30 @@ async def process_and_stamp_incoming_proof(
                     stream, payment_id, ref_id, dup_txn["stream"], dup_txn["id"]
                 )
 
+        # 3b. Check if this same user_id previously submitted any receipt in this stream
+        try:
+            tbl = "club_payments" if stream == "club" else "payments"
+            prev_stats = await db._pool.fetchrow(f"""
+                SELECT COUNT(*) AS cnt, MAX(id) AS last_id
+                FROM {tbl}
+                WHERE user_id = $1 AND id <> $2
+            """, user_id, payment_id)
+            if prev_stats and prev_stats["cnt"] > 0:
+                last_row = await db._pool.fetchrow(
+                    f"SELECT id, amount, status, created_at FROM {tbl} WHERE id = $1",
+                    prev_stats["last_id"],
+                )
+                if last_row:
+                    verdict["prev_submissions"] = {
+                        "count": int(prev_stats["cnt"]),
+                        "last_id": last_row["id"],
+                        "last_amount": float(last_row["amount"] or 0),
+                        "last_status": str(last_row["status"] or "unknown").upper(),
+                        "last_date": last_row["created_at"].strftime("%b %d") if last_row["created_at"] else "",
+                    }
+        except Exception as prev_err:
+            logger.warning("Could not check prior submissions for user %s: %s", user_id, prev_err)
+
         # 4. Save detected Txn ID to the payment record
         if ref_id:
             await db.update_payment_txn_id(payment_id, ref_id, stream=stream)
@@ -418,6 +442,17 @@ def _build_executive_caption(
     # Ref representation (tap to copy)
     ref_display = f"<code>{html.escape(ref_id)}</code>" if ref_id != "Not Detected" else "<i>Unreadable Slip</i>"
 
+    # Repeat-submitter notice (shown ONLY if this user_id submitted before)
+    prev = verdict.get("prev_submissions")
+    if prev:
+        prev_line = (
+            f"🔁 <b>Repeat User:</b> Sent <code>{prev['count']}</code> before "
+            f"(last: <code>#{prev['last_id']}</code> · {html.escape(prev['last_status'])} · "
+            f"{prev['last_amount']:,.0f} ETB · {prev['last_date']})\n"
+        )
+    else:
+        prev_line = ""
+
     # Stream-specific lines
     if stream == "club":
         payment_type = extra.get("payment_type", "new").upper()
@@ -437,6 +472,7 @@ def _build_executive_caption(
         f"{stream_extra}"
         f"{amt_line}\n"
         f"🎫 <b>Payment ID:</b> <code>#{payment_id}</code>\n"
+        f"{prev_line}"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🏦 <b>Bank:</b> <b>{provider}</b>\n"
         f"🔖 <b>Txn Reference:</b> {ref_display}\n"
