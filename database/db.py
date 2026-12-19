@@ -497,10 +497,10 @@ class Database:
                 (SELECT COALESCE(sum(COALESCE(settlement_amount, expected_amount)), 0) FROM meal_payments WHERE status = 'APPROVED') as meal_revenue,
                 (SELECT count(*) FROM payments WHERE status = 'pending') as products_pending,
                 (SELECT count(*) FROM club_payments WHERE status = 'pending') as club_pending,
-                (SELECT count(*) FROM meal_payments WHERE status IN ('PENDING', 'VERIFYING')) as meal_pending,
+                (SELECT count(*) FROM meal_payments WHERE status IN ('PENDING', 'VERIFYING') AND proof_file_id IS NOT NULL AND TRIM(proof_file_id) <> '') as meal_pending,
                 ((SELECT count(*) FROM payments WHERE status = 'pending') + 
                  (SELECT count(*) FROM club_payments WHERE status = 'pending') +
-                 (SELECT count(*) FROM meal_payments WHERE status IN ('PENDING', 'VERIFYING'))) as pending_count
+                 (SELECT count(*) FROM meal_payments WHERE status IN ('PENDING', 'VERIFYING') AND proof_file_id IS NOT NULL AND TRIM(proof_file_id) <> '')) as pending_count
         """
         return await self._pool.fetchrow(query)
     
@@ -795,7 +795,7 @@ class Database:
             SELECT 
                 ((SELECT COUNT(*) FROM payments WHERE status = 'pending') +
                  (SELECT COUNT(*) FROM club_payments WHERE status = 'pending') +
-                 (SELECT COUNT(*) FROM meal_payments WHERE status IN ('PENDING', 'VERIFYING'))) as pending,
+                 (SELECT COUNT(*) FROM meal_payments WHERE status IN ('PENDING', 'VERIFYING') AND proof_file_id IS NOT NULL AND TRIM(proof_file_id) <> '')) as pending,
                 ((SELECT COUNT(*) FROM payments WHERE status = 'approved') +
                  (SELECT COUNT(*) FROM club_payments WHERE status = 'approved') +
                  (SELECT COUNT(*) FROM meal_payments WHERE status = 'APPROVED')) as approved,
@@ -816,7 +816,7 @@ class Database:
                 -- PENDING SYNC (Combined standard guides + club claims + meal plan claims)
                 ((SELECT count(*) FROM payments WHERE status = 'pending') + 
                  (SELECT count(*) FROM club_payments WHERE status = 'pending') +
-                 (SELECT count(*) FROM meal_payments WHERE status IN ('PENDING', 'VERIFYING'))) as pending_payments,
+                 (SELECT count(*) FROM meal_payments WHERE status IN ('PENDING', 'VERIFYING') AND proof_file_id IS NOT NULL AND TRIM(proof_file_id) <> '')) as pending_payments,
                 
                 -- PRODUCT REVENUE
                 (SELECT COALESCE(sum(amount), 0) FROM payments WHERE status = 'approved') as total_revenue,
@@ -953,7 +953,7 @@ class Database:
                  (SELECT COALESCE(SUM(COALESCE(settlement_amount, expected_amount)), 0) FROM meal_payments WHERE status = 'APPROVED')) as total_revenue,
                 ((SELECT count(*) FROM payments WHERE status = 'pending') + 
                  (SELECT count(*) FROM club_payments WHERE status = 'pending') +
-                 (SELECT count(*) FROM meal_payments WHERE status IN ('PENDING', 'VERIFYING'))) as pending_count,
+                 (SELECT count(*) FROM meal_payments WHERE status IN ('PENDING', 'VERIFYING') AND proof_file_id IS NOT NULL AND TRIM(proof_file_id) <> '')) as pending_count,
                 COALESCE((SELECT AVG(EXTRACT(EPOCH FROM (approved_at - created_at)) / 60) FROM payments WHERE approved_at IS NOT NULL), 0) as avg_approval_time_minutes,
                 CASE 
                     WHEN (SELECT count(*) FROM payments) = 0 THEN 0
