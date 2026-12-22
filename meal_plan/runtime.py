@@ -38,8 +38,11 @@ def pilot_cap() -> int:
 
 
 def pilot_cap_enabled() -> bool:
-    """Whether the pilot cap is strictly enforced. Default is True."""
-    return env_bool("MEAL_PLAN_PILOT_CAP_ENABLED", True)
+    """Marketing '5 spots only' message must NOT lock out real paying clients.
+
+    Default is False so checkout, intake, and payment approvals never block after 5 buyers.
+    """
+    return env_bool("MEAL_PLAN_PILOT_CAP_ENABLED", False)
 
 
 def frontend_url() -> str:
