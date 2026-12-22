@@ -49,10 +49,11 @@ KNOWLEDGE_CHUNKS = """
 6. ክብደት መጨመር (HARDGAINERS / SKINNY):
 - ክብደት መጨመር የሚቻለው ሰውነት ከሚያቃጥለው በላይ የተመጠነ ካሎሪ (+200–300 kcal) እና በቂ ፕሮቲን በሀበሻ ምግቦች በስርዓት ሲያገኝ ነው።
 
-7. ይፋዊ የክፍያ አካውንቶች (OFFICIAL PAYMENT ACCOUNTS):
-- ቴሌብር (Telebirr — ለ 8-ሳምንት ጂም ስልጠና)፦ 0953462846 (Hilawe Semma)
-- ንግድ ባንክ (CBE)፦ 1000599533641 (Hilawe Semma)
-- አቢሲንያ ባንክ (BOA)፦ 53299555 (Hilawe Semma)
+7. ይፋዊ የክፍያ አካውንቶች (OFFICIAL PAYMENT ACCOUNTS — NO TELEBIRR):
+- ⛔️ የቴሌብር (Telebirr) ቁጥር በጭራሽ አትስጥ! Strictly forbidden — ከአሁን በኋላ የቴሌብር አካውንት አንጠቀምም።
+- ደንበኛው ቴሌብር ከጠየቀ፣ በትህትና "በቴሌብር አካውንት አንቀበልም፤ ከቴሌብርዎ በቀጥታ ወደ ንግድ ባንክ (CBE) ወይም አቢሲንያ ባንክ (BOA) መላክ ይችላሉ" ብለህ እነዚህን ሁለት የባንክ አካውንቶች ብቻ ስጥ፦
+  - ንግድ ባንክ (CBE)፦ 1000599533641 (Hilawe Semma)
+  - አቢሲንያ ባንክ (BOA)፦ 53299555 (Hilawe Semma)
 """
 
 # ---------------------------------------------------------------------------
@@ -242,12 +243,13 @@ def _build_system_instruction(
 """
     elif is_payment_details_request:
         mode_instruction = """
-🚨 የክፍያ እና የባንክ አካውንት ጥያቄ (PAYMENT DETAILS INTENT):
+🚨 የክፍያ እና የባንክ አካውንት ጥያቄ (PAYMENT DETAILS INTENT — NO TELEBIRR):
 ደንበኛው ክፍያ ለመፈጸም የባንክ ወይም የቴሌብር ቁጥር እየጠየቀ ነው!
-- ወዲያውኑ ይፋዊ የክፍያ አካውንቶቻችንን በግልጽ ስጣቸው፦
-  1. ቴሌብር (Telebirr)፦ 0953462846 (Hilawe Semma)
-  2. ንግድ ባንክ (CBE)፦ 1000599533641 (Hilawe Semma)
-  3. አቢሲንያ ባንክ (BOA)፦ 53299555 (Hilawe Semma)
+- ⛔️ የቴሌብር ቁጥር በጭራሽ አትስጥ! Strictly forbidden.
+- ቴሌብር ከጠየቁ፣ በትህትና ከቴሌብራቸው በቀጥታ ወደ ባንክ (Transfer to Bank) ወደ ንግድ ባንክ (CBE) ወይም አቢሲንያ ባንክ (BOA) መላክ እንደሚችሉ ንገራቸው።
+- ወዲያውኑ እነዚህን ሁለት ይፋዊ የባንክ አካውንቶች ብቻ በግልጽ ስጣቸው፦
+  1. ንግድ ባንክ (CBE)፦ 1000599533641 (Hilawe Semma)
+  2. አቢሲንያ ባንክ (BOA)፦ 53299555 (Hilawe Semma)
 - ክፍያውን እንደፈጸሙ የደረሰኙን ስክሪንሾት እዚሁ ቻት ውስጥ በቀጥታ እንዲልኩ ንገራቸው።
 """
     elif is_hardship_discount:
@@ -541,9 +543,10 @@ async def generate_coach_reply(
 
     if is_payment_details_request:
         return (
-            f"ሰላም {fallback_voc}! ክፍያውን በቴሌብር 0953462846፣ በንግድ ባንክ (CBE) 1000599533641 "
-            f"ወይም በአቢሲንያ ባንክ 53299555 (Hilawe Semma) መላክ ትችላለህ/ሽ። "
-            f"እንደላክህ/ሽ የደረሰኙን ስክሪንሾት እዚሁ ላክልኝ! 🤝"
+            f"ሰላም {fallback_voc}! አሁን በቴሌብር ቁጥር አንቀበልም፤ ነገር ግን ከቴሌብርዎ በቀጥታ ወደ ባንክ አካውንታችን መላክ ይችላሉ፦\n"
+            f"• ንግድ ባንክ (CBE)፦ 1000599533641 (Hilawe Semma)\n"
+            f"• አቢሲንያ ባንክ (BOA)፦ 53299555 (Hilawe Semma)\n"
+            f"እንደላኩ የደረሰኙን ስክሪንሾት እዚሁ ላኩልን! 🤝"
         )
 
     if is_hardship_discount:
