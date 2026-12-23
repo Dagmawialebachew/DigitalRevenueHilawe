@@ -213,6 +213,7 @@ _PROFILE_LABELS_AM = {
     "strength_training": "የጥንካሬ ልምምድ",
     "cardio": "ካርዲዮ (ሩጫ/ዋና)",
     "running": "ሩጫ / ካርዲዮ",
+    "running_cardio": "ሩጫ / ካርዲዮ",
     "aerobic": "ካርዲዮ",
     "bodyweight": "የሰውነት ክብደት ልምምድ (ካሊስቴኒክስ)",
     "calisthenics": "የሰውነት ክብደት ልምምድ",

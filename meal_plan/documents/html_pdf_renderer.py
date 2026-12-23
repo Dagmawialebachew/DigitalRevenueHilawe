@@ -167,8 +167,8 @@ _DAILY_COACH_TIPS_AM = [
         "text": "የልምምድ ሰዓትዎ ከመድረሱ 1-2 ሰዓት በፊት ቀለል ያለ ካርቦሃይድሬት ይውሰዱ። ከልምምድ በኋላ ደግሞ በፕላኑ ላይ የተመደበውን ፕሮቲን መመገብ የጡንቻ ጥገናን እና ማገገምን ያፋጥናል።",
     },
     {
-        "title": "የቀኑ የህላዌ ወርቃማ ምክር · የውሃ አወሳሰድ ስልት",
-        "text": "ውሃ ከምግብ ጋር አብሮ ከመጠጣት ይልቅ ከምግብ 30 ደቂቃ በፊት ወይም ከምግብ 45 ደቂቃ በኋላ መጠጣት የምግብ መፈጨት ጭማቂዎች እንዳይቀጥኑ በማድረግ የሆድ መነፋትን ይከላከላል።",
+        "title": "የቀኑ የህላዌ ወርቃማ ምክር · የውሃ አወሳሰድ",
+        "text": "ከምግብ ጋር ውሃ መጠጣት ምንም ችግር የለውም — የምግብ መፈጨትን አያዳክምም። በምግብ ሰዓትም ሆነ በምግቦች መካከል በሚስማማዎት መጠን ውሃ ይጠጡ፤ ለሆድዎ ምቾት ቀስ ብለው ይጠጡ።",
     },
     {
         "title": "የቀኑ የህላዌ ወርቃማ ምክር · የረሃብ ስሜት መቆጣጠሪያ ዘዴዎች",
@@ -179,8 +179,8 @@ _DAILY_COACH_TIPS_AM = [
         "text": "በምሳ እና በእራትዎ ላይ የተካተቱት ጎመን፣ ፎሶሊያና ሰላጣዎች ሆድ እንዳይደነድን እና የምግብ ስርዓትዎ ሚዛናዊ እንዲሆን ከፍተኛ አስተዋጽኦ ያደርጋሉ። በቂ ፋይበር የሙሉነት ስሜትን ያረዝማል።",
     },
     {
-        "title": "የቀኑ የህላዌ ወርቃማ ምክር · እንቅልፍ እና የሰውነት ቅርጽ",
-        "text": "የምግብ ፕላንዎ ውጤታማ የሚሆነው በቀን ከ7-8 ሰዓት ጥራት ያለው እንቅልፍ ሲያገኙ ነው። በእንቅልፍ ወቅት ነው ሰውነታችን ስብ የሚያቃጥለው እና ጡንቻዎችን የሚያድሰው።",
+        "title": "የቀኑ የህላዌ ወርቃማ ምክር · እንቅልፍ እና የሰውነት ማገገም",
+        "text": "በቀን ከ7-8 ሰዓት ጥራት ያለው እንቅልፍ ማግኘት የጡንቻ ማገገምን፣ የጂም አፈጻጸምን እና የረሃብ ሆርሞኖችን ሚዛን ይደግፋል — ይህም ፕላንዎን በቋሚነት ለመከተል ቀላል ያደርገዋል።",
     },
     {
         "title": "የቀኑ የህላዌ ወርቃማ ምክር · ሳምንታዊ ወጥነት እና ግስጋሴ",
@@ -198,8 +198,8 @@ _DAILY_COACH_TIPS_EN = [
         "text": "Consume complex carbs 1-2 hours prior to training for sustained glycogen. Consuming your designated protein source within 90 minutes post-workout maximizes muscle protein synthesis.",
     },
     {
-        "title": "Daily Coach Hilawe Insight · Strategic Hydration",
-        "text": "Drink water between meals rather than during them. Hydrating 30 minutes before or 45 minutes after eating keeps digestive enzymes at peak efficiency and eliminates bloating.",
+        "title": "Daily Coach Hilawe Insight · Flexible Hydration",
+        "text": "Drinking water with meals is completely fine and does not hinder digestion. Sip fluids comfortably both with and between meals according to thirst.",
     },
     {
         "title": "Daily Coach Hilawe Insight · Mastering Cravings",
@@ -211,7 +211,7 @@ _DAILY_COACH_TIPS_EN = [
     },
     {
         "title": "Daily Coach Hilawe Insight · Sleep & Recovery",
-        "text": "Fat oxidation and muscular adaptation occur predominantly during deep sleep. Prioritize 7-8 hours of uninterrupted rest to solidify your dietary results.",
+        "text": "Prioritize 7–8 hours of quality sleep to support training recovery, gym performance, and appetite regulation—making consistent adherence much easier.",
     },
     {
         "title": "Daily Coach Hilawe Insight · Consistency Over Perfection",
@@ -237,7 +237,7 @@ def _build_css() -> str:
 }}
 
 body {{
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'Noto Sans Ethiopic', 'Nyala', sans-serif;
+  font-family: 'NotoSansCustom', 'Noto Sans Ethiopic', 'Nyala', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   color: #0F172A;
   background: #FFFFFF;
   font-size: 13.5px;
@@ -344,7 +344,7 @@ body {{
 
 /* Typography */
 h1.page-title, h1, h2, h3, h4 {{
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'Noto Sans Ethiopic', 'Nyala', serif;
+  font-family: 'NotoSansCustom', 'Noto Sans Ethiopic', 'Nyala', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, serif;
   font-size: 24px;
   font-weight: 700;
   color: #0F172A;
@@ -552,7 +552,7 @@ h1.page-title, h1, h2, h3, h4 {{
 
 /* Tables */
 table, th, td, .modern-table, .modern-table th, .modern-table td {{
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'Noto Sans Ethiopic', 'Nyala', sans-serif;
+  font-family: 'NotoSansCustom', 'Noto Sans Ethiopic', 'Nyala', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }}
 
 .modern-table {{
@@ -792,10 +792,11 @@ table, th, td, .modern-table, .modern-table th, .modern-table td {{
 }}
 
 .worksheet-card-title {{
-  font-family: 'NotoSerifCustom', serif;
-  font-size: 12.5px;
+  font-family: 'NotoSansCustom', 'NotoSerifCustom', serif;
+  font-size: 11px;
   font-weight: 700;
   color: #0F172A;
+  white-space: nowrap;
 }}
 
 .worksheet-card-badge {{
@@ -843,8 +844,8 @@ table, th, td, .modern-table, .modern-table th, .modern-table td {{
 
 def _render_running_header(context: DocumentContext, c: dict[str, str], is_client: bool) -> str:
     brand = "አሰልጣኝ ህላዌ ሰማ · ይፋዊ የግል የአመጋገብ ፕላን" if context.normalized_language == "AM" else "Coach Hilawe Semma · Official Nutrition Plan"
-    if is_client:
-        badge = "የጸደቀ ይፋዊ ፕላን" if context.normalized_language == "AM" else "APPROVED CLIENT PLAN"
+    if is_client or context.client_name:
+        badge = f"{context.client_name}"
     else:
         badge = f"{context.plan_public_id} · V{context.version_number}"
     return f"""
@@ -891,8 +892,10 @@ def build_cover_html(plan: dict[str, Any], context: DocumentContext, c: dict[str
     cuisine_lbl = profile_label(raw_cuisine, context.normalized_language)
     if not cuisine_lbl or cuisine_lbl == "-":
         cuisine_lbl = "የሀበሻ ምግቦች" if is_am else "Habesha / Traditional"
-    target_kcal = f"{rounded(targets.get('target_kcal'))} {c.get('macro_kcal', 'ካሎሪ' if is_am else 'kcal')}"
-    protein_g = f"{rounded(targets.get('protein_g'))} {c.get('g_unit', 'ግ' if is_am else 'g')}"
+    cal_val = targets.get("target_kcal") or targets.get("daily_calories") or targets.get("calories") or (plan.get("nutrition_profile") or {}).get("daily_calories") or (plan.get("nutrition_profile") or {}).get("target_kcal") or 1750
+    target_kcal = f"{rounded(cal_val)} {c.get('macro_kcal', 'ካሎሪ' if is_am else 'kcal')}"
+    prot_val = targets.get("protein_g") or targets.get("protein") or (plan.get("nutrition_profile") or {}).get("protein_g") or 139
+    protein_g = f"{rounded(prot_val)} {c.get('g_unit', 'ግ' if is_am else 'g')}"
 
     brand_title = "አሰልጣኝ ህላዌ ሰማ" if is_am else "Coach Hilawe Semma"
     brand_sub = "የአካል ብቃት እና የአመጋገብ ስርዓት" if is_am else "Fitness & Nutrition System"
@@ -903,7 +906,12 @@ def build_cover_html(plan: dict[str, Any], context: DocumentContext, c: dict[str
     else:
         seal_avatar_html = '<div class="brand-monogram">ህ</div>'
 
-    footer_meta = f"ስሪት {context.version_number}" if is_client and is_am else f"Version {context.version_number}" if is_client else f"{context.plan_public_id} · V{context.version_number}"
+    if context.client_name:
+        footer_meta = f"{context.client_name} · የአመጋገብ ፕላን" if is_am else f"{context.client_name} · Meal Plan"
+    elif is_client:
+        footer_meta = f"ስሪት {context.version_number}" if is_am else f"Version {context.version_number}"
+    else:
+        footer_meta = f"{context.plan_public_id} · V{context.version_number}"
 
     return f"""
     <div class="page cover-page">
@@ -996,15 +1004,23 @@ def build_glance_html(plan: dict[str, Any], context: DocumentContext, c: dict[st
     meso_w_val = float(client.get("mesocycle_target_weight") or profile.get("mesocycle_target_weight") or round(cur_w_val + 3.5, 1))
 
     if tgt_w_val > cur_w_val:
+        target_lbl = c.get("target_weight", "የታለመ ክብደት")
         target_display = f"{tgt_w_val:.1f} {kg_lbl} (Phase 1: {meso_w_val:.1f} {kg_lbl})" if not is_am else f"{tgt_w_val:.1f} {kg_lbl} (ምዕራፍ 1: {meso_w_val:.1f} {kg_lbl})"
-    else:
+    elif tgt_w_val < cur_w_val:
+        target_lbl = "የረጅም ጊዜ የክብደት ግብ" if is_am else "Long-Term Weight Goal"
         target_display = f"{tgt_w_val:.1f} {kg_lbl}"
+    else:
+        target_lbl = c.get("target_weight", "የታለመ ክብደት")
+        target_display = f"{tgt_w_val:.1f} {kg_lbl}"
+
+    cal_val = targets.get("target_kcal") or targets.get("daily_calories") or targets.get("calories") or (plan.get("nutrition_profile") or {}).get("daily_calories") or (plan.get("nutrition_profile") or {}).get("target_kcal") or 1750
+    prot_val = targets.get("protein_g") or targets.get("protein") or (plan.get("nutrition_profile") or {}).get("protein_g") or 139
 
     metrics = [
         (c.get("current_weight", "የአሁኑ ክብደት"), f"{cur_w_val:.1f} {kg_lbl}" if client.get("current_weight_kg") else c.get("not_provided", "አልተጠቀሰም")),
-        (c.get("target_weight", "የታለመ ክብደት"), target_display if client.get("target_weight_kg") else c.get("not_provided", "አልተጠቀሰም")),
-        (c.get("daily_energy", "የቀን ካሎሪ"), f"{rounded(targets.get('target_kcal'))} {kcal_lbl}"),
-        (c.get("protein", "ፕሮቲን"), f"{rounded(targets.get('protein_g'))} {g_lbl}"),
+        (target_lbl, target_display if client.get("target_weight_kg") else c.get("not_provided", "አልተጠቀሰም")),
+        (c.get("daily_energy", "የቀን ካሎሪ"), f"{rounded(cal_val)} {kcal_lbl}"),
+        (c.get("protein", "ፕሮቲን"), f"{rounded(prot_val)} {g_lbl}"),
         (c.get("meals_day", "ምግብ / ቀን"), f"{product.get('meals_per_day', 4)} {'ምግቦች' if is_am else 'meals'}"),
         (c.get("food_style", "የምግብ ምርጫ"), profile_label(profile.get("cuisine_style"), context.normalized_language)),
     ]
@@ -1087,7 +1103,7 @@ def build_glance_html(plan: dict[str, Any], context: DocumentContext, c: dict[st
     """
 
 
-def build_how_to_use_html(context: DocumentContext, c: dict[str, str], is_client: bool, page_num: int, total_pages: int) -> str:
+def build_how_to_use_html(plan: dict[str, Any], context: DocumentContext, c: dict[str, str], is_client: bool, page_num: int, total_pages: int) -> str:
     is_am = context.normalized_language == "AM"
     steps = [
         ("01", c.get("how_1_title", "የቀኑን መዋቅር ይከተሉ"), c.get("how_1", "በየቀኑ የተጻፉትን ምግቦች እና መጠኖች እንደ ዋና መመሪያዎ ይጠቀሙ።")),
@@ -1123,19 +1139,104 @@ def build_how_to_use_html(context: DocumentContext, c: dict[str, str], is_client
 
         {steps_html}
 
-        <div class="card-subtle" style="margin-top: 5mm; border-left: 3.5px solid #16A34A;">
-          <div style="font-weight: 700; color: #166534; font-size: 13px; margin-bottom: 1.5mm;">
+        <div class="card-subtle" style="margin-top: 3.5mm; border-left: 3.5px solid #16A34A; padding: 3mm 4mm;">
+          <div style="font-weight: 700; color: #166534; font-size: 12.5px; margin-bottom: 1mm;">
             {"ሳምንታዊ የቅድመ-ዝግጅት ምክሮች" if is_am else "Weekly Preparation Checklist"}
           </div>
-          <div style="font-size: 12px; color: #334155; line-height: 1.45;">
-            {"1. እንደ ሽሮ፣ ምስር እና ዶሮ ያሉ ምግቦችን ለ2-3 ቀናት አስቀድመው በማብሰል በማቀዝቀዣ ያስቀምጡ።<br>2. እንቁላል አስቀድመው ቀቅለው በማስቀመጥ የቁርስ ሰዓትዎን ያሳጥሩ።<br>3. አትክልቶችን አስቀድመው አጥበውና ከታትፈው በማዘጋጀት በቀላሉ ለመጠቀም ዝግጁ ያድርጉ።" if is_am else "1. Batch-cook staple meals (Chicken, rice, pasta, lentils) in advance for 2–3 days.<br>2. Boil eggs in advance for zero-friction morning prep.<br>3. Wash and portion fresh vegetables and complex carbs to prevent daily cooking friction."}
+          <div style="font-size: 11.5px; color: #334155; line-height: 1.4;">
+            {"1. እንደ ሽሮ፣ ፉል እና አትክልት ያሉ ምግቦችን ለ2-3 ቀናት አስቀድመው በማብሰል በማቀዝቀዣ ያስቀምጡ።<br>2. ጥራጥሬዎችን እና የሶያ ስጋን አስቀድመው ዘፍቅው በማስቀመጥ የዝግጅት ሰዓትዎን ያሳጥሩ።<br>3. አትክልቶችን አስቀድመው አጥበውና ከታትፈው በማዘጋጀት በቀላሉ ለመጠቀም ዝግጁ ያድርጉ።" if is_am else "1. Batch-cook staple meals (Shiro, beans, veggies) in advance for 2–3 days.<br>2. Prep and soak soy chunks / legumes in advance for fast morning prep.<br>3. Wash and portion fresh vegetables and complex carbs ahead of busy workdays."}
           </div>
+        </div>
+
+        <div class="card" style="margin-top: 3mm; padding: 2.8mm 3.5mm;">
+          <div style="font-family: 'NotoSerifCustom', serif; font-size: 12px; font-weight: 700; color: #0F172A; margin-bottom: 1mm;">
+            {"በዚህ ፕላን ውስጥ የተካተቱ መደበኛ አዘገጃጀቶች (ለ1 ድስት / ባች)" if is_am else "Standardized Recipes Used in This Plan (1 Batch)"}
+          </div>
+          <div style="font-size: 9.8px; color: #475569; margin-bottom: 1.4mm;">
+            {"ማሳሰቢያ፦ ከዚህ በታች ያሉት በዚህ ሳምንት ፕላን ውስጥ ብቻ የተጠቀሱ ምግቦች ናቸው — ሁልጊዜ በየቀኑ የተጻፈውን የበሰለ ግራም በሚዛን ይመዝኑ።" if is_am else "Note: Only recipes actually used in this plan are listed below—always weigh the exact cooked grams listed on each day’s menu."}
+          </div>
+          {_build_dynamic_recipes_table_html(plan, is_am, c)}
         </div>
       </div>
 
       {_render_running_footer(context, page_num, total_pages, is_client)}
     </div>
     """
+
+
+def _build_dynamic_recipes_table_html(plan: dict[str, Any], is_am: bool, c: dict[str, str]) -> str:
+    """Render standardized recipes ONLY for recipe_ids actually used in core_week."""
+    g_u = c.get("g_unit", "ግ" if is_am else "g")
+    # Standardized recipe catalog (ingredients, oil, yield, serving, short method)
+    RECIPES: dict[str, tuple[str, str, str, str, str, str]] = {
+        "R001": ("ሽሮ ወጥ", "Shiro Wot", "200 ግ ሽሮ ዱቄት + 300 ግ ሽንኩርት + 200 ግ ቲማቲም + 50 ግ ፔስት + 30 ግ ዘይት + 10 ግ በርበሬ", "200g shiro flour + 300g onion + 200g tomato + 50g paste + 30g oil + 10g berbere", f"900 {g_u}", f"225 {g_u}"),
+        "R002": ("ምስር ወጥ", "Misir Wot", "800 ግ የበሰለ ምስር + 250 ግ ሽንኩርት + 180 ግ ቲማቲም + 10 ግ ነጭ ሽንኩርት + 25 ግ ዘይት + 12 ግ በርበሬ", "800g cooked lentils + 250g onion + 180g tomato + 10g garlic + 25g oil + 12g berbere", f"1,200 {g_u}", f"300 {g_u}"),
+        "R009": ("የጾም ፉል", "Fasting Ful Bowl", "800 ግ የበሰለ ባቄላ + 150 ግ ቲማቲም + 100 ግ ሽንኩርት + 40 ግ ቃሪያ + 15 ግ ዘይት + 25 ግ ሎሚ", "800g cooked fava beans + 150g tomato + 100g onion + 40g pepper + 15g oil + 25g lemon", f"1,100 {g_u}", f"275 {g_u}"),
+        "R015": ("የተጠበሰ የቲላፒያ ዓሣ", "Grilled Tilapia Fillet", "800 ግ የበሰለ ቲላፒያ + 10 ግ የወይራ ዘይት + 30 ግ ሎሚ", "800g cooked tilapia + 10g olive oil + 30g lemon juice", f"840 {g_u}", f"210 {g_u}"),
+        "R017": ("የበሬ ስጋ ወጥ", "Siga Wot", "800 ግ የበሰለ ቀይ ስጋ + 550 ግ ሽንኩርት + 180 ግ ቲማቲም + 30 ግ ዘይት + 20 ግ በርበሬ + 10 ግ ነጭ ሽንኩርት", "800g cooked lean beef + 550g onion + 180g tomato + 30g oil + 20g berbere + 10g garlic", f"1,700 {g_u}", f"300 {g_u}"),
+        "R018": ("የበሬ ስጋ ጥብስ", "Beef Tibs", "800 ግ የበሰለ ቀይ ስጋ + 160 ግ ሽንኩርት + 140 ግ ቃሪያ + 80 ግ ቲማቲም + 30 ግ ዘይት + 8 ግ ነጭ ሽንኩርት", "800g cooked lean beef + 160g onion + 140g pepper + 80g tomato + 30g oil + 8g garlic", f"1,200 {g_u}", f"250 {g_u}"),
+        "R020": ("ምንቸት አብሽ", "Minchet Abish", "800 ግ የተፈጨ ቀይ ስጋ + 350 ግ ሽንኩርት + 160 ግ ቲማቲም + 30 ግ ዘይት + 15 ግ በርበሬ + 10 ግ ነጭ ሽንኩርት", "800g lean ground beef + 350g onion + 160g tomato + 30g oil + 15g berbere + 10g garlic", f"1,400 {g_u}", f"280 {g_u}"),
+        "R021": ("የእንቁላል ፍርፍር", "Egg Firfir", "400 ግ የተቀቀለ እንቁላል + 400 ግ እንጀራ + 150 ግ ሽንኩርት + 180 ግ ቲማቲም + 20 ግ ዘይት + 10 ግ በርበሬ", "400g boiled eggs + 400g injera + 150g onion + 180g tomato + 20g oil + 10g berbere", f"1,200 {g_u}", f"300 {g_u}"),
+        "R023": ("ቀይ ወጥ", "Beef Key Wot", "700 ግ የበሰለ ቀይ ስጋ + 400 ግ ድንች + 250 ግ ሽንኩርት + 150 ግ ካሮት + 20 ግ ዘይት + 8 ግ ነጭ ሽንኩርት", "700g cooked lean beef + 400g potato + 250g onion + 150g carrot + 20g oil + 8g garlic", f"1,600 {g_u}", f"320 {g_u}"),
+        "R027": ("የቱና ፓስታ", "Tuna Pasta", "600 ግ የታሸገ ቱና (በውሃ) + 800 ግ የሙሉ ስንዴ ፓስታ (የበሰለ) + 100 ግ ቲማቲም + 80 ግ ኪያር + 20 ግ የወይራ ዘይት", "600g canned tuna (in water) + 800g cooked whole-wheat pasta + 100g tomato + 80g cucumber + 20g olive oil", f"1,600 {g_u}", f"400 {g_u}"),
+    }
+    METHODS_AM = {
+        "R001": "ሽንኩርትና ቲማቲም በዘይት ጠብሰው፣ ዱቄቱን በውሃ እያበጠሩ 15 ደቂቃ ያብስሉ።",
+        "R002": "ሽንኩርት፣ በርበሬና ቲማቲም ጠብሰው ምስሩን ጨምረው 20 ደቂቃ ያንተከትኩ።",
+        "R009": "ባቄላውን አፍልተው፣ ቲማቲም፣ ሽንኩርት፣ ቃሪያ፣ ዘይትና ሎሚ ቀላቅለው ያቅርቡ።",
+        "R015": "ዓሣውን በሎሚና ትንሽ ዘይት ቀብተው በምጣድ ወይም መጋገሪያ 6–8 ደቂቃ ይጥበሱ።",
+        "R017": "ሽንኩርቱንና በርበሬውን አብስለው ስጋውን ጨምረው በዝቅተኛ እሳት ያብስሉ።",
+        "R018": "ስጋውን በመጠነኛ ዘይትና ሽንኩርት በከፍተኛ እሳት 8–10 ደቂቃ ይጥበሱ።",
+        "R020": "ሽንኩርት፣ በርበሬና የተፈጨ ስጋ አብስለው እስኪበስል በዝቅተኛ እሳት ያንተከትኩ።",
+        "R021": "ሽንኩርትና ቲማቲም በዘይት ጠብሰው፣ የተቀቀለ እንቁላልና እንጀራ ጨምረው ያቀላቅሉ።",
+        "R023": "ስጋውን ከሽንኩርትና ዘይት ጋር አብስለው፣ ድንችና ካሮት ጨምረው ያብስሉ።",
+        "R027": "የበሰለ ፓስታ፣ ቱና (ውሃው የተጣራ)፣ ቲማቲም፣ ኪያርና የወይራ ዘይት ይቀላቅሉ።",
+    }
+    METHODS_EN = {
+        "R001": "Sauté onion & tomato in oil, whisk in shiro flour with water, simmer 15 min.",
+        "R002": "Cook onion, berbere & tomato, add lentils, simmer 20 min.",
+        "R009": "Warm fava beans, mash lightly, top with diced tomato, onion, pepper, oil & lemon.",
+        "R015": "Brush fillet with lemon & oil, grill or pan-sear 6–8 min until flaky.",
+        "R017": "Simmer onion & berbere in oil, add lean beef, cook until tender.",
+        "R018": "Sear lean beef with onion, pepper & oil over medium-high heat 8–10 min.",
+        "R020": "Brown minced lean beef with onion, berbere, garlic & tomato; simmer until done.",
+        "R021": "Sauté onion & tomato in oil, fold in boiled eggs & torn injera, warm through.",
+        "R023": "Cook beef with onion, garlic & oil; add potato & carrot until tender.",
+        "R027": "Toss cooked pasta with drained tuna, tomato, cucumber & olive oil.",
+    }
+    used_rids: list[str] = []
+    for d in plan.get("core_week") or []:
+        for m in d.get("meals") or []:
+            for it in m.get("items") or []:
+                rid = str(it.get("recipe_id") or "")
+                if rid in RECIPES and rid not in used_rids:
+                    used_rids.append(rid)
+    if not used_rids:
+        used_rids = ["R001", "R002", "R023"]
+    rows = []
+    for rid in used_rids:
+        name_am, name_en, ing_am, ing_en, yld, srv = RECIPES[rid]
+        nm = name_am if is_am else name_en
+        ing = ing_am if is_am else ing_en
+        meth = (METHODS_AM if is_am else METHODS_EN).get(rid, "")
+        rows.append(
+            f'<tr>'
+            f'<td style="padding: 1.0mm 1.5mm; font-weight: 700; white-space: nowrap;">{nm}</td>'
+            f'<td style="padding: 1.0mm 1.5mm; line-height: 1.25;">{ing}<br><span style="color:#64748B;">{meth}</span></td>'
+            f'<td style="padding: 1.0mm 1.5mm; font-weight: 700; white-space: nowrap;">{yld}</td>'
+            f'<td style="padding: 1.0mm 1.5mm; font-weight: 700; color: #0369A1; white-space: nowrap;">{srv}</td>'
+            f'</tr>'
+        )
+    return (
+        '<table class="modern-table" style="margin-top: 0; font-size: 8.4px;">'
+        '<thead><tr>'
+        f'<th style="padding: 1.1mm 1.5mm;">{"ምግብ" if is_am else "Dish"}</th>'
+        f'<th style="padding: 1.1mm 1.5mm;">{"ግብዓቶች፣ ዘይት እና አሰራር (ለ1 ድስት)" if is_am else "Ingredients, Oil & Prep (1 Batch)"}</th>'
+        f'<th style="padding: 1.1mm 1.5mm;">{"ምርት" if is_am else "Yield"}</th>'
+        f'<th style="padding: 1.1mm 1.5mm;">{"መደበኛ ድርሻ" if is_am else "Std. Serving"}</th>'
+        '</tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table>'
+    )
 
 
 def build_rotation_html(plan: dict[str, Any], context: DocumentContext, c: dict[str, str], is_client: bool, page_num: int, total_pages: int) -> str:
@@ -1186,7 +1287,7 @@ def build_rotation_html(plan: dict[str, Any], context: DocumentContext, c: dict[
             "sub": "መሰረታዊ ግንባታ" if is_am else "Foundation",
             "bullets": [
                 "ወጥ የሆነ የምግብ ሰዓትና የውሃ አወሳሰድ ልማድ መመስረት።" if is_am else "Establish meal timing consistency and hydration baseline.",
-                "የምግብ መጠኖችን በመዳፍ እና ሲኒ መለካት መልመድ።" if is_am else "Calibrate precise portioning using familiar household measures.",
+                "የምግብ መጠኖችን በመዳፍ እና ሲኒ መለካት መልመድ።" if is_am else "Measure consistent portions using familiar household utensils.",
             ],
         },
         {
@@ -1203,10 +1304,10 @@ def build_rotation_html(plan: dict[str, Any], context: DocumentContext, c: dict[
             "week_title": "ሳምንት 03" if is_am else "Week 03",
             "badge_title": "ምዕራፍ 3" if is_am else "Phase 3",
             "badge_style": "background: #DCFCE7; color: #15803D;",
-            "sub": "ሜታቦሊክ ማስተካከያ" if is_am else "Re-calibration",
+            "sub": "የ3ኛ ሳምንት ግምገማ" if is_am else "Week 3 Trend Review",
             "bullets": [
-                "የክብደት መቀዛቀዝን (Plateau) መከላከል እና ማፋጠን።" if is_am else "Prevent metabolic plateau and maintain steady progress.",
-                "የጥጋብ እና የረሃብ ምልክቶችን መቆጣጠር።" if is_am else "Refine intuitive satiety and effortless adherence.",
+                "የ2–3 ሳምንታት የጠዋት ክብደትና የወገብ አማካይ ለውጥን መገምገም።" if is_am else "Review 2–3 week averages of morning weight, waist, steps, and energy.",
+                "ውጤት እየቀጠለ ከሆነ ካሎሪውን ማስቀጠል፤ ከቆመ ብቻ 100–150 ኪ.ካሎሪ መቀነስ።" if is_am else "Keep current calories if trending down; trim 100–150 kcal only if flat.",
             ],
         },
         {
@@ -1279,7 +1380,7 @@ def build_rotation_html(plan: dict[str, Any], context: DocumentContext, c: dict[
             {"የምግብ ዑደት ስትራቴጂ" if is_am else "Rotation Strategy"}
           </div>
           <div style="font-size: 11px; color: #475569; line-height: 1.4;">
-            {"የምግብ ዑደቱ ዋና ዓላማ ሰውነት በአንድ አይነት ምግብ እንዳይሰለችና የተለያዩ ንጥረ ነገሮችን እንዲያገኝ ማድረግ ነው። በዋናው ሳምንት የተዘረዘሩትን ምግቦች ከለመዱ በኋላ በልውውጥ ሳምንት አማራጭ ምግቦችን በቀላሉ መተካት ይችላሉ።" if is_am else "The purpose of structured rotation is dietary variety without macro variance. Once the primary week is mastered, swap rotations provide flavor diversity while keeping metabolic targets identical."}
+            {("የምግብ ዑደቱ ዋና ዓላማ ሰውነት በአንድ አይነት ምግብ እንዳይሰለችና የተለያዩ ንጥረ ነገሮችን እንዲያገኝ ማድረግ ነው። በዋናው ሳምንት የተዘረዘሩትን ምግቦች ከለመዱ በኋላ በልውውጥ ሳምንት አማራጭ ምግቦችን በቀላሉ መተካት ይችላሉ።" + (" <strong>በ30-ቀን ፕላን ላይ ቀናት 29–30 የቀን 01 እና የቀን 02 ድግግሞሽ ናቸው።</strong>" if duration_days >= 29 else "")) if is_am else ("The purpose of structured rotation is dietary variety without macro drift. Once the primary week is familiar, swap rotations provide flavor diversity while keeping targets steady." + (" <strong>Days 29–30 repeat Days 01 and 02.</strong>" if duration_days >= 29 else ""))}
           </div>
         </div>
       </div>
@@ -1316,21 +1417,27 @@ def build_day_html(
 
     day_name = day_label(raw_day_name or "Monday", context.normalized_language)
     prefix = (c.get("day_prefix") or ("ቀን" if is_am else "DAY")).strip()
-    title_text = f"{prefix} {day_num:02d} · {day_name}"
-    if date_str:
-        title_text += f" ({date_str})"
+    if is_fasting_core:
+        title_text = f"የገና ጾም ተዘዋዋሪ ፕላን · {prefix} {day_num:02d} · {day_name}" if is_am else f"Gena Fasting Plan · Day {day_num:02d} · {day_name}"
+    else:
+        title_text = f"{prefix} {day_num:02d} · {day_name}"
+        if date_str:
+            title_text += f" ({date_str})"
 
     fasting_chip = ""
     if day.get("fasting") or is_fasting_core:
         fasting_chip = f'<span style="background: #FEF3C7; color: #B45309; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; margin-left: 2mm;">{escape(c.get("fasting_day", "የጾም ቀን"))}</span>'
 
-    # Macro pills
-    p_num = totals.get('protein') if totals.get('protein') is not None else totals.get('protein_g')
-    if p_num is None or p_num == 0 or rounded(p_num) == "-":
-        p_num = sum(float((m.get('totals') or {}).get('protein') or (m.get('totals') or {}).get('protein_g') or 0) for m in meals)
-    k_num = totals.get('kcal') or sum(float((m.get('totals') or {}).get('kcal') or 0) for m in meals)
-    c_num = totals.get('carbs') or totals.get('carbs_g') or sum(float((m.get('totals') or {}).get('carbs') or (m.get('totals') or {}).get('carbs_g') or 0) for m in meals)
-    f_num = totals.get('fat') or totals.get('fat_g') or sum(float((m.get('totals') or {}).get('fat') or (m.get('totals') or {}).get('fat_g') or 0) for m in meals)
+    # Macro pills - exactly sum visible meal card integers so headers match cards perfectly
+    m_kcals = [int(round(float((m.get('macros') or m.get('totals') or {}).get('kcal') or 0))) for m in meals]
+    m_prots = [int(round(float((m.get('macros') or m.get('totals') or {}).get('protein') or 0))) for m in meals]
+    m_carbs = [int(round(float((m.get('macros') or m.get('totals') or {}).get('carbs') or 0))) for m in meals]
+    m_fats = [int(round(float((m.get('macros') or m.get('totals') or {}).get('fat') or 0))) for m in meals]
+
+    k_num = sum(m_kcals) if m_kcals else (totals.get('kcal') or 0)
+    p_num = sum(m_prots) if m_prots else (totals.get('protein') or 0)
+    c_num = sum(m_carbs) if m_carbs else (totals.get('carbs') or 0)
+    f_num = sum(m_fats) if m_fats else (totals.get('fat') or 0)
 
     kcal_val = f"{rounded(k_num)} {c.get('macro_kcal', 'ካሎሪ' if is_am else 'kcal')}"
     prot_val = f"{rounded(p_num)} {c.get('g_unit', 'ግ' if is_am else 'g')}"
@@ -1419,26 +1526,31 @@ def build_day_html(
                 grams_clean = egg_cnt * 50
                 grams = f"{grams_clean} {g_lbl}"
                 familiar_str = f"{egg_cnt} ፍሬ" if is_am else f"{egg_cnt} whole eggs"
-            elif fid == "A015":
+            elif fid in ("A015", "P014"):
                 grams = f"{rounded(raw_grams)} {g_lbl}"
                 if round(raw_grams) == 200:
                     familiar_str = "በግምት ሶስት አራተኛ ትልቅ ብርጭቆ" if is_am else "about ¾ large glass"
-                elif round(raw_grams) == 250:
-                    familiar_str = "1 ትልቅ ብርጭቆ" if is_am else "1 large glass"
+                elif 240 <= round(raw_grams) <= 260:
+                    familiar_str = "በግምት 1 ትልቅ ብርጭቆ" if is_am else "about 1 large glass"
                 else:
                     familiar_str = familiar_portion(raw_grams / 250.0, "1 large glass", language="AM" if is_am else "EN")
             else:
                 grams = f"{rounded(raw_grams)} {g_lbl}"
                 if fid == "C001":
                     inj_g = round(raw_grams)
-                    if inj_g >= 210:
+                    if inj_g >= 200:
                         familiar_str = "2 መካከለኛ የተጠቀለለ እንጀራ" if is_am else "2 medium rolled pieces"
                     elif inj_g >= 150:
                         familiar_str = "1 ከግማሽ መካከለኛ የተጠቀለለ እንጀራ" if is_am else "1 ½ medium rolled pieces"
-                    elif inj_g >= 90:
+                    elif inj_g >= 100:
                         familiar_str = "1 መካከለኛ የተጠቀለለ እንጀራ" if is_am else "1 medium rolled piece"
                     else:
                         familiar_str = "ግማሽ መካከለኛ የተጠቀለለ እንጀራ" if is_am else "½ medium rolled piece"
+                elif fid == "C020":
+                    cakes = max(1, int(round(raw_grams / 10.0)))
+                    familiar_str = f"{cakes} የሩዝ ኬክ" if is_am else (f"{cakes} rice cake" if cakes == 1 else f"{cakes} rice cakes")
+                elif fid == "A018":
+                    familiar_str = "በሚዛን ይመዝኑ" if is_am else "weigh on kitchen scale"
                 elif fid in ("T001", "T002"):
                     if raw_grams <= 6.0:
                         familiar_str = "about 1 teaspoon" if not is_am else "1 የሻይ ማንኪያ"
@@ -1446,8 +1558,17 @@ def build_day_html(
                         tbsp = max(0.25, round((raw_grams / 14.0) * 4) / 4)
                         u = "level tablespoon" if tbsp <= 1.0 else "level tablespoons"
                         familiar_str = f"about {tbsp:g} {u}" if not is_am else f"{tbsp:g} የተስተካከለ የሾርባ ማንኪያ"
-                elif fid == "C007" and 70.0 <= raw_grams <= 100.0:
-                    familiar_str = "about 1 cup dry" if not is_am else "1 ሲኒ ጥሬ"
+                elif fid == "C007":
+                    if raw_grams >= 90.0:
+                        familiar_str = "በግምት 1 ከሩብ ሲኒ ጥሬ" if is_am else "about 1 ¼ cups dry"
+                    elif raw_grams >= 72.0:
+                        familiar_str = "1 ሲኒ ጥሬ" if is_am else "1 cup dry"
+                    elif raw_grams >= 52.0:
+                        familiar_str = "ሶስት አራተኛ ሲኒ ጥሬ" if is_am else "¾ cup dry"
+                    elif raw_grams >= 35.0:
+                        familiar_str = "ግማሽ ሲኒ ጥሬ" if is_am else "½ cup dry"
+                    else:
+                        familiar_str = "ሩብ ሲኒ ጥሬ" if is_am else "¼ cup dry"
                 elif fid == "T003" and 35.0 <= raw_grams <= 45.0:
                     familiar_str = "about 1.5 small handfuls" if not is_am else "1 ከግማሽ አነስተኛ ጭብጥ"
                 elif fid == "F012" and 60.0 <= raw_grams <= 85.0:
@@ -1475,8 +1596,17 @@ def build_day_html(
                 familiar_str = "2 whole eggs + 2 slices bread + 0.5 avocado" if not is_am else "2 እንቁላል + 2 ስላይስ ዳቦ + ግማሽ አቮካዶ"
             elif "chicken rice bowl" in name.lower() or item.get("recipe_id") == "R026":
                 familiar_str = "150g cooked chicken breast + 300g cooked rice" if not is_am else "150ግ የበሰለ የዶሮ ስጋ + 300ግ የበሰለ ሩዝ"
-            elif "lentil rice bowl" in name.lower() or item.get("recipe_id") == "R025":
+            elif "lentil rice bowl" in name.lower() or item.get("recipe_id") == "R011":
                 familiar_str = "250g cooked lentils + 350g cooked brown rice" if not is_am else "250ግ የበሰለ ምስር + 350ግ የበሰለ ቡናማ ሩዝ"
+            elif "yogurt oat bowl" in name.lower() or item.get("recipe_id") == "R025":
+                familiar_str = "1 large bowl yogurt with oats & fruit" if not is_am else "1 ትልቅ ሰሃን እርጎ በአጃና ፍራፍሬ"
+            elif (
+                item.get("recipe_id") in ("R001", "R002", "R003", "R004", "R005", "R006", "R007", "R008", "R014", "R016", "R017", "R020", "R023")
+                or "ladle" in familiar_str.lower()
+                or "ጭልፋ" in familiar_str
+                or "weigh after cooking" in familiar_str.lower()
+            ):
+                familiar_str = "ከበሰለ በኋላ በሚዛን ይመዝኑ።" if is_am else "weigh cooked portion on kitchen scale"
             elif familiar_str:
                 m_srv = re.search(r"about\s+([\d.]+)\s+standard\s+serving", familiar_str, flags=re.I)
                 if m_srv:
@@ -1509,7 +1639,7 @@ def build_day_html(
 
         # Swap option
         swap_html = ""
-        exchanges = meal.get("exchange_options") or []
+        exchanges = meal.get("exchange_options") or meal.get("exchanges") or []
         meal_fids = {str(it.get("food_id") or "") for it in (meal.get("items") or [])}
 
         chosen_ex = None
@@ -1585,20 +1715,24 @@ def build_day_html(
     tips_pool = _DAILY_COACH_TIPS_AM if is_am else _DAILY_COACH_TIPS_EN
     tip = tips_pool[day_idx % len(tips_pool)]
 
-    # Dynamic hydration tracker
+    # Dynamic hydration range (baseline adjusted for heat, sweat, and training load)
     water_target_l = float(getattr(context, "hydration_target_l", None) or 2.5)
+    water_low_l = max(2.2, round(water_target_l - 0.7, 1))
     glasses_count = int(round(water_target_l / 0.25))
     droplet_svg = '<svg style="vertical-align: -2px; margin-right: 5px; display: inline-block;" width="14" height="14" viewBox="0 0 24 24" fill="#0284C7"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>'
-    h_cups = "".join('<span class="cup-circle"></span>' for _ in range(glasses_count))
-    htitle = f"{droplet_svg} {water_target_l} ሊትር / ቀን ({glasses_count} መካከለኛ ብርጭቆዎች — እያንዳንዳቸው 250 ሚ.ሊ.)" if is_am else f"{droplet_svg} {water_target_l} L / day ({glasses_count} medium glasses — 250 ml each)"
+    h_cups = "".join('<span class="cup-circle"></span>' for _ in range(min(glasses_count, 16)))
+    htitle = f"{droplet_svg} {water_low_l:.1f}–{water_target_l:.1f} ሊትር / ቀን (በሙቀት፣ ላብ እና ልምምድ ይለያያል · በምግብ ጊዜም ይቻላል)" if is_am else f"{droplet_svg} {water_low_l:.1f}–{water_target_l:.1f} L / day (adjust for heat, sweat & training · water with meals is fine)"
 
     return f"""
     <div class="page">
       <div>
         {_render_running_header(context, c, is_client)}
         <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2mm;">
-          <h1 class="page-title" style="margin-bottom: 0;">{escape(title_text)}{fasting_chip}</h1>
-          <span style="font-size: 11px; color: #64748B; font-weight: 700;">{"የተመጣጠነ ምግብ" if is_am else "BALANCED"}</span>
+          <h1 class="page-title" style="margin-bottom: 0;">{escape(title_text)}</h1>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            {fasting_chip}
+            <span style="font-size: 11px; color: #64748B; font-weight: 700;">{"የተመጣጠነ ምግብ" if is_am else "BALANCED"}</span>
+          </div>
         </div>
 
         {macro_banner_html}
@@ -1640,37 +1774,41 @@ def build_checkin_worksheet_html(
     milestones_data = [
         {
             "color": "#0284C7",
-            "title": "ሳምንት 01 · ቀን 07 Check-In" if is_am else "Week 01 · Day 07 Check-In",
+            "title": "ሳምንት 01 · ቀን 07 ሳምንታዊ ግምገማ" if is_am else "Week 01 · Day 07 Check-In",
             "badge": "ምዕራፍ 1" if is_am else "Phase 1",
             "badge_bg": "#E0F2FE", "badge_fg": "#0369A1",
         },
         {
             "color": "#D97706",
-            "title": "ሳምንት 02 · ቀን 14 Check-In" if is_am else "Week 02 · Day 14 Check-In",
+            "title": "ሳምንት 02 · ቀን 14 ሳምንታዊ ግምገማ" if is_am else "Week 02 · Day 14 Check-In",
             "badge": "ምዕራፍ 2" if is_am else "Phase 2",
             "badge_bg": "#FEF3C7", "badge_fg": "#B45309",
         },
         {
             "color": "#16A34A",
-            "title": "ሳምንት 03 · ቀን 21 Check-In" if is_am else "Week 03 · Day 21 Check-In",
+            "title": "ሳምንት 03 · ቀን 21 ሳምንታዊ ግምገማ" if is_am else "Week 03 · Day 21 Check-In",
             "badge": "ምዕራፍ 3" if is_am else "Phase 3",
             "badge_bg": "#DCFCE7", "badge_fg": "#15803D",
         },
         {
             "color": "#7E22CE",
-            "title": "ሳምንት 04 · ቀን 30 Final Check-In" if is_am else "Week 04 · Day 30 Final Check-In",
+            "title": "ሳምንት 04 · ቀን 30 የመጨረሻ ግምገማ" if is_am else "Week 04 · Day 30 Final Check-In",
             "badge": "ምዕራፍ 4" if is_am else "Phase 4",
             "badge_bg": "#F3E8FF", "badge_fg": "#7E22CE",
         },
     ]
 
-    w_lbl = "ክብደት፦" if is_am else "Weight:"
+    w_lbl = "የ7-ቀን አማካይ ክብደት፦" if is_am else "7-Day Avg. Weight:"
     kg_lbl = "ኪ.ግ" if is_am else "kg"
     waist_lbl = "የወገብ ስፋት፦" if is_am else "Waist:"
     cm_lbl = "ሳ.ሜ" if is_am else "cm"
-    energy_lbl = "የሃይል መጠን (1-10)፦" if is_am else "Energy Level (1-10):"
-    hyd_lbl = "የውሃ አወሳሰድ (1-10)፦" if is_am else "Hydration (1-10):"
-    notes_lbl = "የሳምንቱ ማስታወሻ፦" if is_am else "Weekly Notes:"
+    steps_lbl = "አማካይ የዕለት እርምጃ፦" if is_am else "Avg. Daily Steps:"
+    train_lbl = "የልምምድ መጠናቀቅ፦" if is_am else "Training Completed:"
+    adh_lbl = "የፕላኑ ተገዢነት፦" if is_am else "Plan Adherence:"
+    sleep_lbl = "እንቅልፍ (ሰዓት / ጥራት 1-10)፦" if is_am else "Sleep (hrs / quality 1-10):"
+    hunger_lbl = "ረሃብ / አምሮት (1-10)፦" if is_am else "Hunger / Cravings (1-10):"
+    dig_lbl = "መፈጨት / ጭንቀት (1-10)፦" if is_am else "Digestion / Stress (1-10):"
+    notes_lbl = "ማስታወሻ፦" if is_am else "Notes:"
 
     active_milestones = milestones_data[:total_weeks]
     grid_style = "grid-template-columns: 1fr;" if total_weeks == 1 else "grid-template-columns: 1fr 1fr;"
@@ -1682,24 +1820,22 @@ def build_checkin_worksheet_html(
         m_badge_fg = m["badge_fg"]
         m_color = m["color"]
         milestone_cards_html.append(f"""
-          <div class="worksheet-card" style="border-left: 4px solid {m_color};">
-            <div class="worksheet-card-header">
-              <span class="worksheet-card-title">{m_title}</span>
+          <div class="worksheet-card" style="border-left: 4px solid {m_color}; padding: 2.6mm 3mm;">
+            <div class="worksheet-card-header" style="margin-bottom: 1.5mm;">
+              <span class="worksheet-card-title" style="font-size: 10.5px;">{m_title}</span>
               <span class="worksheet-card-badge" style="background: {m_badge_bg}; color: {m_badge_fg};">{m_badge}</span>
             </div>
-            <div class="worksheet-field">⚖️ <strong>{w_lbl}</strong> <span class="worksheet-line"></span> {kg_lbl}</div>
-            <div class="worksheet-field">📏 <strong>{waist_lbl}</strong> <span class="worksheet-line"></span> {cm_lbl}</div>
-            <div class="worksheet-field">
-              ⚡️ <strong>{energy_lbl}</strong>
-              <div class="worksheet-scale">{scale_boxes}</div>
-            </div>
-            <div class="worksheet-field">
-              💧 <strong>{hyd_lbl}</strong>
-              <div class="worksheet-scale">{scale_boxes}</div>
-            </div>
-            <div class="worksheet-field" style="margin-top: 1.5mm;">
+            <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">⚖️ <strong>{w_lbl}</strong> <span class="worksheet-line"></span> {kg_lbl}</div>
+            <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">📏 <strong>{waist_lbl}</strong> <span class="worksheet-line"></span> {cm_lbl}</div>
+            <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">🚶 <strong>{steps_lbl}</strong> <span class="worksheet-line"></span></div>
+            <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">🏋️ <strong>{train_lbl}</strong> <span class="worksheet-line"></span> / 7</div>
+            <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">🎯 <strong>{adh_lbl}</strong> <span class="worksheet-line"></span> %</div>
+            <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">😴 <strong>{sleep_lbl}</strong> <span class="worksheet-line"></span></div>
+            <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">🍽️ <strong>{hunger_lbl}</strong> <span class="worksheet-line"></span> / <span class="worksheet-line"></span></div>
+            <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">🌿 <strong>{dig_lbl}</strong> <span class="worksheet-line"></span> / <span class="worksheet-line"></span></div>
+            <div class="worksheet-field" style="font-size: 9.2px; margin-top: 1.2mm;">
               📝 <strong>{notes_lbl}</strong>
-              <div style="border-bottom: 1.5px dotted #94A3B8; margin-top: 3.5mm;"></div>
+              <div style="border-bottom: 1.5px dotted #94A3B8; margin-top: 3mm;"></div>
             </div>
           </div>
         """)
@@ -1718,10 +1854,10 @@ def build_checkin_worksheet_html(
           {"".join(milestone_cards_html)}
         </div>
 
-        <div class="card" style="background: #FFFBEB; border: 1.5px solid #FCD34D; padding: 3.5mm 5mm; margin-top: 3mm;">
-          <div style="font-size: 11px; color: #92400E; line-height: 1.45;">
-            <strong>{"የአሰልጣኝ ህላዌ ምክር፦" if is_am else "Coach Hilawe Pro Tip:"}</strong>
-            {" «ሰውነትዎ የሚለወጠው በየቀኑ በሚያደርጓቸው ትናንሽ ውሳኔዎች ድምር ውጤት ነው። መለኪያዎን በየሳምንቱ በተመሳሳይ ሰዓት (ጠዋት በባዶ ሆድ) ይመዝግቡ!»" if is_am else " \"Progress is the compounding result of small daily disciplines. Log your metrics at the same time each week, ideally first thing in the morning before breakfast.\""}
+        <div class="card" style="background: #FFFBEB; border: 1.5px solid #FCD34D; padding: 3mm 4.5mm; margin-top: 2.5mm;">
+          <div style="font-size: 10.5px; color: #92400E; line-height: 1.4;">
+            <strong>{"የአሰልጣኝ ህላዌ የመጀመሪያ ግምገማ መመሪያ፦" if is_am else "Coach Hilawe Check-In Decision Rule:"}</strong>
+            {" ሁለት የ7-ቀን አማካዮችን ያወዳድሩ፦ የጠዋት ክብደት፣ የእምብርት ትይዩ የወገብ ልኬት፣ የዕለት እርምጃ፣ የረሃብ ስሜት እና የጂም ብቃት። ክብደት እየቀነሰና ልምምድ ጥሩ ከሆነ ካሎሪውን በነበረበት ይቀጥሉ። ከተመሳሳይ መጠንና እርምጃ ጋር ክብደትና ወገብ ለ2–3 ሳምንታት ካልተቀየሩ <strong>ከአሰልጣኝዎ ጋር በመመካከር ብቻ</strong> የቀን አማካዩን በ100–150 ኪ.ካሎሪ ይቀንሱ።" if is_am else " Compare two 7-day averages of morning weight, waist at the navel, daily steps, hunger, and gym performance. If weight trends down and training feels good, keep your current calories. If weight and waist stay flat for 2–3 weeks despite consistent portions and steps, review with your coach before reducing daily intake by 100–150 kcal."}
           </div>
         </div>
       </div>
@@ -1789,7 +1925,13 @@ def dedup_grocery_items(grocery_data: list[dict[str, Any]], context: DocumentCon
             merged[key]["_planned_grams"] += float(row.get("planned_grams") or 0.0)
             merged[key]["_buy_weight_g"] += float(row.get("buy_weight_g") or 0.0)
             p_g = merged[key]["_planned_grams"]
-            if str(row.get("food_id") or "") == "A011" or "egg" in str(row.get("buy_item") or "").lower():
+            row_fid = str(row.get("food_id") or "")
+            raw_buy_l = str(row.get("buy_item") or "").lower()
+            if row_fid == "A012" or "egg white" in raw_buy_l or "የእንቁላል ነጭ" in item_name:
+                ew_cnt = max(1, math.ceil(p_g / 33.0))
+                merged[key]["purchase_quantity_am"] = f"~{ew_cnt} ትልቅ የእንቁላል ነጭ ({round(p_g)} ግ)"
+                merged[key]["purchase_quantity_en"] = f"~{ew_cnt} large egg whites ({round(p_g)} g)"
+            elif row_fid == "A011" or ("egg" in raw_buy_l and "white" not in raw_buy_l):
                 egg_cnt = max(1, int(round(p_g / 50.0)))
                 merged[key]["purchase_quantity_am"] = "1 ካርቶን (10–12 ፍሬ)" if egg_cnt <= 12 else f"1–2 ካርቶን ({egg_cnt} ፍሬ)"
                 merged[key]["purchase_quantity_en"] = "1 carton (10–12 eggs)" if egg_cnt <= 12 else f"1–2 cartons ({egg_cnt} eggs)"
@@ -1797,8 +1939,8 @@ def dedup_grocery_items(grocery_data: list[dict[str, Any]], context: DocumentCon
                 buy_g = math.ceil((p_g * 1.38) / 10.0) * 10.0
                 buy_kg = buy_g / 1000.0
                 merged[key]["_buy_weight_g"] = buy_g
-                merged[key]["purchase_quantity_am"] = f"~{buy_kg:.1f} ኪ.ግ ጥሬ" if buy_kg >= 1.0 else f"~{round(buy_g)} ግ ጥሬ"
-                merged[key]["purchase_quantity_en"] = f"~{buy_kg:.1f} kg (raw cut)" if buy_kg >= 1.0 else f"~{round(buy_g)} g (raw cut)"
+                merged[key]["purchase_quantity_am"] = f"~ {buy_kg:.1f} ኪ.ግ ጥሬ" if buy_kg >= 1.0 else f"~ {round(buy_g)} ግ ጥሬ"
+                merged[key]["purchase_quantity_en"] = f"~ {buy_kg:.1f} kg (raw cut)" if buy_kg >= 1.0 else f"~ {round(buy_g)} g (raw cut)"
 
     res = list(merged.values())
     CATEGORY_SORT_ORDER = {
@@ -1875,15 +2017,24 @@ def build_grocery_pages(
             raw_qty = str(row.get("purchase_quantity_am") or row.get("purchase_quantity") or "") if is_am else str(row.get("purchase_quantity_en") or row.get("purchase_quantity") or "")
 
             fid = str(row.get("food_id") or "")
-            if fid == "A011" or "egg" in str(row.get("buy_item") or "").lower():
+            buy_item_l = str(row.get("buy_item") or "").lower()
+            if fid == "A012" or "egg white" in buy_item_l or "የእንቁላል ነጭ" in item_name:
+                ew_cnt = max(1, math.ceil(planned_val / 33.0))
+                planned = f"{ew_cnt} የእንቁላል ነጭ ({round(planned_val)} {g_lbl})" if is_am else f"{ew_cnt} large egg whites ({round(planned_val)} g)"
+                buy_qty = f"~{ew_cnt} ትልቅ እንቁላል (ነጩ ብቻ)" if is_am else f"~{ew_cnt} large eggs (whites used)"
+            elif fid == "A011" or ("egg" in buy_item_l and "white" not in buy_item_l):
                 egg_cnt = max(1, int(round(planned_val / 50.0)))
                 planned = f"{egg_cnt} ፍሬ" if is_am else f"{egg_cnt} eggs"
                 buy_qty = local_purchase_quantity(raw_qty, context.normalized_language) if raw_qty else ("1 ካርቶን (10–12 ፍሬ)" if is_am else "1 carton (10–12 eggs)")
+            elif fid == "A007":
+                planned_rounded = round(planned_val / 10.0) * 10.0
+                planned = f"{planned_rounded:,.0f} {g_lbl} (የበሰለ)" if is_am else f"{planned_rounded:,.0f} g (cooked)"
+                buy_qty = local_purchase_quantity(raw_qty, context.normalized_language)
             elif fid == "V001":
                 planned_rounded = round(planned_val / 10.0) * 10.0
                 planned = f"{planned_rounded:,.0f} {g_lbl}"
                 bags = max(1, math.ceil(planned_rounded / 500.0))
-                buy_qty = f"{bags} መረብ ሽንኩርት (~{bags*0.5:.1f} ኪ.ግ)" if is_am else f"{bags} net bag{'s' if bags > 1 else ''} (~{bags*0.5:.1f} kg)"
+                buy_qty = f"{bags} መረብ ሽንኩርት (~ {bags*0.5:.1f} ኪ.ግ)" if is_am else f"{bags} net bag{'s' if bags > 1 else ''} (~ {bags*0.5:.1f} kg)"
             else:
                 planned_rounded = round(planned_val / 10.0) * 10.0
                 planned = f"{planned_rounded:,.0f} {g_lbl}"
@@ -1898,6 +2049,12 @@ def build_grocery_pages(
               </tr>
             """)
 
+        has_tofu_or_soy = any(str(r.get("food_id") or "") in ("P009", "P010") for r in grocery_data)
+        if not has_tofu_or_soy:
+            tip_pro_text = "• አትክልቶችን በሳምንት ሁለት ጊዜ ትኩስ ሆነው ቢገዙ የተመጣጠነ ንጥረ ነገራቸውን ሳይለቁ ለመጠቀም ይረዳል።<br>• ጥራጥሬዎችን (ሽሮ፣ ቦሎቄ፣ አተር፣ ጓያ) በደረቁ በንጹህ እቃ አስቀምጠው ይጠቀሙ።<br>• አይብ፣ ስጋ፣ ዓሣና የተቀቀሉ እንቁላሎችን በፍሪጅ ውስጥ ያስቀምጡ። የፍሪጁ ሙቀት 4°C ወይም ከዚያ በታች ይሁን።" if is_am else "• Purchase produce twice weekly to retain maximum micronutrient potency.<br>• Store dry legumes in airtight jars away from humidity.<br>• Store ayib, meat, fish, and boiled eggs in the refrigerator at 4°C or below."
+        else:
+            tip_pro_text = "• አትክልቶችን በሳምንት ሁለት ጊዜ ትኩስ ሆነው ቢገዙ የተመጣጠነ ንጥረ ነገራቸውን ሳይለቁ ለመጠቀም ይረዳል።<br>• ጥራጥሬዎችን (ሽሮ፣ ቦሎቄ፣ አተር፣ ጓያ) በደረቁ በንጹህ እቃ አስቀምጠው ይጠቀሙ።<br>• የደረቀ የሶያ ስጋን በደረቅ ስፍራ፣ ትኩስ ቶፉን ግን በፍሪጅ ውስጥ በማስቀመጥ ትኩስነቱን ይጠብቁ።" if is_am else "• Purchase produce twice weekly to retain maximum micronutrient potency.<br>• Store dry legumes in airtight jars away from humidity.<br>• Keep dried soy chunks in cool dry storage and refrigerate fresh tofu."
+
         tips_card = ""
         if chunk_idx == len(chunks) - 1:
             tips_card = f"""
@@ -1906,7 +2063,7 @@ def build_grocery_pages(
                 {"የገበያ እና የምግብ አያያዝ ጠቃሚ ምክሮች" if is_am else "Shopping & Storage Pro Tips"}
               </div>
               <div style="font-size: 11px; color: #334155; line-height: 1.4;">
-                {"• አትክልቶችን በሳምንት ሁለት ጊዜ ትኩስ ሆነው ቢገዙ የተመጣጠነ ንጥረ ነገራቸውን ሳይለቁ ለመጠቀም ይረዳል።<br>• ጥራጥሬዎችን (ምስር፣ ሽሮ፣ ጓያ) በደረቁ በንጹህ እቃ አስቀምጠው እንደ አስፈላጊነቱ ይጠቀሙ።<br>• እንቁላል በቀዝቃዛ ስፍራ ወይም ፍሪጅ ውስጥ በማስቀመጥ ትኩስነቱን ይጠብቁ።" if is_am else "• Purchase produce twice weekly to retain maximum micronutrient potency.<br>• Store dry legumes in airtight glass jars away from humidity.<br>• Keep eggs refrigerated at consistent temperatures for freshness."}
+                {tip_pro_text}
               </div>
             </div>
             """
@@ -1952,8 +2109,9 @@ def build_grocery_pages(
 def build_hydration_html(context: DocumentContext, c: dict[str, str], is_client: bool, page_num: int, total_pages: int) -> str:
     is_am = context.normalized_language == "AM"
     target_l = float(context.hydration_target_l or 2.5)
-    glasses_count = int(round(target_l / 0.25))
+    low_l = max(2.2, round(target_l - 0.7, 1))
     water_val = f"{target_l:.1f}".rstrip('0').rstrip('.')
+    low_val = f"{low_l:.1f}".rstrip('0').rstrip('.')
 
     brand_name = "አሰልጣኝ ህላዌ ሰማ" if is_am else "Coach Hilawe Semma"
 
@@ -1964,19 +2122,19 @@ def build_hydration_html(context: DocumentContext, c: dict[str, str], is_client:
         <div class="kicker">{"ክፍል 06" if is_am else "SECTION 06"}</div>
         <h1 class="page-title">{escape(c.get("portion_hydration", "የውሃ እና የአኗኗር መመሪያ"))}</h1>
         <div class="page-intro">
-          {"ውሃ ለሰውነት ሜታቦሊዝም፣ ለስብ ማቃጠል እና ለሰውነት ጥንካሬ ዋናው መሰረት ነው። ይህ መመሪያ የውሃ አወሳሰድዎን ለማስተካከል ይረዳዎታል።" if is_am else "Hydration is the metabolic cornerstone for lipolysis and muscular energy. Maintain consistent fluid intake across all waking hours."}
+          {"ውሃ ለሰውነት ሜታቦሊዝም፣ ለስብ ማቃጠል እና ለሰውነት ጥንካሬ ዋናው መሰረት ነው። በሙቀት፣ በላብ እና በልምምድ መጠን መሰረት የውሃ አወሳሰድዎን ያስተካክሉ።" if is_am else "Hydration supports energy, recovery, and workout quality. Adjust daily fluid intake flexibly based on heat, sweat rate, and training days."}
         </div>
 
         <div class="card-subtle" style="display: flex; align-items: center; justify-content: space-between; padding: 6mm 8mm; margin-bottom: 5mm; border-left: 5px solid #0284C7;">
           <div>
             <div style="font-size: 12px; color: #0284C7; font-weight: 700; text-transform: uppercase;">
-              {"የቀን የውሃ ኢላማ" if is_am else "TARGET DAILY HYDRATION"}
+              {"የቀን የውሃ መነሻ ክልል (በሙቀት፣ ላብ እና ልምምድ የሚለያይ)" if is_am else "DAILY HYDRATION BASELINE (HEAT, SWEAT & TRAINING ADJUSTED)"}
             </div>
-            <div style="font-size: 32px; font-weight: 700; color: #0F172A; margin: 1mm 0;">
-              {water_val} {c.get('l_day', 'ሊትር / ቀን' if is_am else 'L / day')}
+            <div style="font-size: 30px; font-weight: 700; color: #0F172A; margin: 1mm 0;">
+              {low_val}–{water_val} {c.get('l_day', 'ሊትር / ቀን' if is_am else 'L / day')}
             </div>
-            <div style="font-size: 12px; color: #64748B;">
-              {f"{glasses_count} መካከለኛ ብርጭቆዎች — እያንዳንዳቸው 250 ሚ.ሊ" if is_am else f"{glasses_count} medium glasses — 250 ml each"}
+            <div style="font-size: 11.5px; color: #64748B; line-height: 1.4;">
+              {f"መደበኛ መነሻ ~{low_val} ሊትር፤ በሞቃት ቀናት እና ከባድ ልምምድ እስከ {water_val} ሊትር ያሳድጉ። ከምግብ ጋር ውሃ መጠጣትም ምንም ችግር የለውም።" if is_am else f"Baseline ~{low_val} L daily; increase toward {water_val} L on hot days or heavy training sessions. Drinking water with meals is completely fine."}
             </div>
           </div>
           <div style="font-size: 44px; color: #0284C7;">
@@ -1991,7 +2149,7 @@ def build_hydration_html(context: DocumentContext, c: dict[str, str], is_client:
           <div style="font-size: 12.5px; color: #475569; line-height: 1.5;">
             {escape(c.get("portion_note", "እያንዳንዱ ምግብ ትክክለኛ ግራም እና በኢትዮጵያ የተለመዱ የቤት ውስጥ መለኪያዎችን (የእጅ መዳፍ፣ ሲኒ፣ የተጠቀለለ እንጀራ) አጣምሮ ያሳያል።"))}
             <br><br>
-            {"በሚመገቡበት ወቅት የሚከተሉትን ያስተውሉ፡<br>• <strong>የእጅ መዳፍ (የመዳፍ ስፋት):</strong> ለስጋ እና ለዶሮ ፕሮቲን መለኪያ ይጠቅማል።<br>• <strong>ሲኒ / የሻይ ኩባያ (የሲኒ መጠን):</strong> ለበሰለ ሩዝ፣ ምስር እና አጃ መለኪያ ይጠቅማል።<br>• <strong>የተጠቀለለ እንጀራ:</strong> 1 መካከለኛ ጥቅል እንጀራ በግምት 120 ግራም ነው።" if is_am else "• <strong>Palm:</strong> Standard measure for meat/poultry portioning.<br>• <strong>Cup:</strong> Standard measure for cooked grains and legumes.<br>• <strong>Rolled Injera:</strong> 1 medium rolled piece represents ~120 grams."}
+            {"በሚመገቡበት ወቅት የሚከተሉትን ያስተውሉ፡<br>• <strong>የእጅ መዳፍ (የመዳፍ ስፋት):</strong> ለቶፉ፣ ለሶያ ስጋ ወይም ለፕሮቲን መለኪያ ይጠቅማል።<br>• <strong>ሲኒ / የሻይ ኩባያ (የሲኒ መጠን):</strong> ለበሰለ ሩዝ፣ ጥራጥሬ እና አጃ መለኪያ ይጠቅማል።<br>• <strong>የተጠቀለለ እንጀራ:</strong> 1 መካከለኛ ጥቅል እንጀራ በግምት 120 ግራም ነው።" if is_am else "• <strong>Palm:</strong> Standard measure for tofu / plant protein portioning.<br>• <strong>Cup:</strong> Standard measure for cooked grains and legumes.<br>• <strong>Rolled Injera:</strong> 1 medium rolled piece represents ~120 grams."}
           </div>
         </div>
 
@@ -2130,7 +2288,7 @@ def render_html_document(plan: dict[str, Any], context: DocumentContext, *, is_c
     current_page += 1
 
     # Page 3: How to use
-    pages_html.append(build_how_to_use_html(context, c, is_client_delivery, current_page, total_pages))
+    pages_html.append(build_how_to_use_html(plan, context, c, is_client_delivery, current_page, total_pages))
     current_page += 1
 
     # Page 4: Rotation

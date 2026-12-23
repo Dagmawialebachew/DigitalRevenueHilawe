@@ -22,7 +22,7 @@ FOOD_GLOSSARY: dict[str, tuple[str, str]] = {
     "C008": ("Whole-wheat bread", "የሙሉ ስንዴ ዳቦ"),
     "C009": ("White bread", "ነጭ ዳቦ"),
     "C010": ("Boiled potato", "የተቀቀለ ድንች"),
-    "C011": ("Cooked sweet potato", "ስኳር ድንች"),
+    "C011": ("Boiled white-fleshed sweet potato", "የተቀቀለ ነጭ ስኳር ድንች"),
     "C012": ("Corn (Boiled)", "የተቀቀለ በቆሎ"),
     "C013": ("Cooked barley / Kinche", "ቅንጬ / ገብስ"),
     "C014": ("Bulgur (Cooked)", "ቡልጉር (የበሰለ)"),

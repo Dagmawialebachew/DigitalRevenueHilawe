@@ -104,6 +104,9 @@ class MealPlanLinter:
         rule_scores["RULE_9_GROCERY_PROCUREMENT"] = self._audit_grocery_procurement(core_week, grocery, findings)
         rule_scores["RULE_10_PHYSICAL_PAGE_BUDGET"] = self._audit_physical_page_budget(plan, pdf_path, findings)
 
+        # Additional coach-grade checks (red meat cap, egg-white waste, title-vs-ingredient match)
+        self._audit_coach_quality(core_week, grocery, answers, findings)
+
         errors_count = sum(1 for f in findings if f.severity == LintSeverity.ERROR)
         warnings_count = sum(1 for f in findings if f.severity == LintSeverity.WARNING)
 
@@ -619,6 +622,61 @@ class MealPlanLinter:
             score = max(0.0, score - 0.5)
 
         return max(0.0, round(score, 2))
+
+    # -------------------------------------------------------------------------
+    # COACH QUALITY CHECKS (RED MEAT CAP, EGG-WHITE WASTE, TITLE MATCH)
+    # -------------------------------------------------------------------------
+    def _audit_coach_quality(
+        self,
+        core_week: list[dict[str, Any]],
+        grocery: Any,
+        answers: dict[str, Any],
+        findings: list[LintFinding],
+    ) -> None:
+        # 1. Weekly cooked red meat cap (350-550g recommended for health & SAVE budget)
+        red_meat_g = 0.0
+        for g in (grocery if isinstance(grocery, list) else []):
+            fid = str(g.get("food_id") or "")
+            if fid in ("A003", "A004", "A005", "A006"):
+                red_meat_g += float(g.get("planned_grams") or 0.0)
+        if red_meat_g > 550.0:
+            findings.append(LintFinding(
+                "RULE_RED_MEAT", "Weekly Red Meat Cap", LintSeverity.WARNING,
+                f"Weekly cooked red meat {red_meat_g:.0f}g exceeds recommended 350-550g limit",
+                {"cooked_red_meat_g": round(red_meat_g, 1)},
+            ))
+
+        # 2. Excessive extra egg-white waste cap on SAVE budget
+        budget = str(answers.get("grocery_budget") or "").upper()
+        egg_white_g = 0.0
+        for g in (grocery if isinstance(grocery, list) else []):
+            if str(g.get("food_id") or "") == "A012":
+                egg_white_g += float(g.get("planned_grams") or 0.0)
+        if budget == "SAVE" and egg_white_g > 360.0:
+            findings.append(LintFinding(
+                "RULE_EGG_WASTE", "Egg White Waste Check", LintSeverity.WARNING,
+                f"Extra egg whites {egg_white_g:.0f}g/wk creates high yolk waste on a SAVE budget (max 360g)",
+                {"egg_white_g": round(egg_white_g, 1)},
+            ))
+
+        # 3. Catch classic meal-title vs food-id mismatches
+        mismatch_rules = [
+            ("ብሮኮሊ", "V006", "Title mentions broccoli (ብሮኮሊ) but item is V006 (cabbage) — use V010"),
+            ("ብርቱካን", "F002", "Title mentions orange (ብርቱካን) but item is F002 (apple) — use F003"),
+            ("ፓፓያ", "F004", "Title mentions papaya (ፓፓያ) but item is F004 (mango) — use F005"),
+        ]
+        for day in core_week:
+            dname = day.get("day_name") or ""
+            for meal in day.get("meals") or []:
+                mname = str(meal.get("meal_name") or "")
+                fids = {str(it.get("food_id") or "") for it in meal.get("items") or []}
+                for word, bad_fid, msg in mismatch_rules:
+                    if word in mname and bad_fid in fids:
+                        findings.append(LintFinding(
+                            "RULE_TITLE_MATCH", "Meal Title vs Ingredient", LintSeverity.ERROR,
+                            f"{dname} {meal.get('source_slot')}: {msg}",
+                            {"day": dname, "slot": meal.get("source_slot"), "food_id": bad_fid},
+                        ))
 
     # -------------------------------------------------------------------------
     # SUMMARY MARKDOWN BUILDER
