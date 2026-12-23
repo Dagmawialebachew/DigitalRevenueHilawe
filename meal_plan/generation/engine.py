@@ -188,6 +188,8 @@ def _build_meal(
                     fam_str = "about 2 slices"
                 elif "tofu" in r_name.lower() and rid == "R024":
                     fam_str = "about 1 large bowl"
+                elif rid in ("R001", "R002", "R003", "R004", "R005", "R006", "R007", "R008", "R014", "R016", "R017", "R020", "R023") or any(w in r_name.lower() for w in ("wot", "alicha", "minchet", "shiro", "misir", "dinich")):
+                    fam_str = "weigh after cooking"
                 else:
                     fam_str = familiar_portion(n(component.get("Servings"))*r_frac, _recipe_familiar_measure(rid, r_name))
                 items.append(MealItem(
@@ -237,9 +239,21 @@ def _build_meal(
                     extra_g = float(extra["grams"])
                     if target_rid == "R026":
                         recipe_item.grams = 450.0
+                        recipe_item.macros = recipe_item.macros.plus(extra_macros)
                     else:
-                        recipe_item.grams += extra_g
-                    recipe_item.macros = recipe_item.macros.plus(extra_macros)
+                        new_raw = recipe_item.grams + extra_g
+                        is_stew_rec = any(w in recipe_item.food_name.lower() for w in ("wot", "alicha", "minchet", "shiro", "misir", "stew")) or target_rid in ("R001", "R002", "R003", "R004", "R005", "R006", "R007", "R008", "R014", "R015", "R016", "R017", "R020", "R023")
+                        if is_stew_rec:
+                            recipe_item.grams = max(25.0, float(round(new_raw / 25.0) * 25.0))
+                        elif new_raw >= 100.0:
+                            recipe_item.grams = float(round(new_raw / 10.0) * 10.0)
+                        else:
+                            recipe_item.grams = float(round(new_raw / 5.0) * 5.0)
+                        recipe_item.prepared_grams = recipe_item.grams
+                        if rec:
+                            recipe_item.macros = recipe_macros(rec, recipe_item.grams)
+                        else:
+                            recipe_item.macros = recipe_item.macros.plus(extra_macros)
                     servings = recipe_item.grams / max(1.0, base_serv_g)
                     if "toast" in recipe_item.food_name.lower() or target_rid == "R028":
                         recipe_item.familiar = "about 2 slices"
@@ -251,6 +265,8 @@ def _build_meal(
                         recipe_item.familiar = "250g cooked lentils + 350g cooked brown rice"
                     elif "tuna pasta" in recipe_item.food_name.lower() or target_rid == "R027":
                         recipe_item.familiar = "130g canned tuna + 350g cooked whole-wheat pasta"
+                    elif target_rid in ("R001", "R002", "R003", "R004", "R005", "R006", "R007", "R008", "R014", "R016", "R017", "R020", "R023") or any(w in recipe_item.food_name.lower() for w in ("wot", "alicha", "minchet", "shiro", "misir", "dinich")):
+                        recipe_item.familiar = "weigh after cooking"
                     else:
                         q_serv = max(1.0, round(servings * 4) / 4)
                         recipe_item.familiar = f"about {q_serv:g} standard serving"
@@ -382,8 +398,8 @@ def _build_meal(
             else:
                 fam = familiar_portion(grams/max(1.0,n(food.get("Standard Portion g"))), str(food.get("Familiar Measure") or "standard portion"))
         elif fid == "C001":
-            # Standardize Injera: 1 medium rolled Injera = 120g (strict 60g increments)
-            grams = max(60.0, round(grams / 60.0) * 60.0)
+            # Standardize Injera: 1 medium rolled Injera = 120g (strict 60g increments, max 240g per meal)
+            grams = min(240.0, max(60.0, round(grams / 60.0) * 60.0))
             inj_rolls = grams / 120.0
             if inj_rolls == 1.0: fam = "1 medium rolled piece"
             elif inj_rolls == 1.5: fam = "1 ½ medium rolled piece"
@@ -394,6 +410,11 @@ def _build_meal(
             # Round potato / sweet potato to clean multiples of 50g
             grams = max(100.0, round(grams / 50.0) * 50.0)
             fam = familiar_portion(grams/max(1.0,n(food.get("Standard Portion g"))), str(food.get("Familiar Measure") or "standard portion"))
+        elif fid == "C020":
+            # Rice cakes: 10g per cake, strictly <= 40g, and display exact matching cake count
+            grams = min(40.0, max(10.0, float(round(grams / 10.0) * 10.0)))
+            cakes = max(1, int(round(grams / 10.0)))
+            fam = f"{cakes} rice cake" if cakes == 1 else f"{cakes} rice cakes"
         else:
             # Clean kitchen rounding for all vegetables, meats, legumes, fruits (10g for >=100g, 5g for <100g)
             if grams >= 100.0:
@@ -649,7 +670,10 @@ def _generate_core_week(
                     diff = it.grams - caps[it.food_id]
                     it.grams = caps[it.food_id]
                     weekly_food_grams[it.food_id] = max(0.0, weekly_food_grams.get(it.food_id, 0.0) - diff)
-                if it.food_id in fam_overrides:
+                if it.food_id == "C020":
+                    cakes = max(1, int(round(it.grams / 10.0)))
+                    it.familiar = f"{cakes} rice cake" if cakes == 1 else f"{cakes} rice cakes"
+                elif it.food_id in fam_overrides:
                     it.familiar = fam_overrides[it.food_id]
 
         # Fasting Calibration Pass
@@ -917,41 +941,347 @@ def _generate_core_week(
                                 ex["options"] = options
                         break
 
-        # Omnivore High-Protein Floor Booster (for profiles targeting >= 140g P)
-        if not fasting:
+        # Omnivore High-Protein Floor Booster (for moderate-kcal profiles targeting >= 140g P)
+        target_kcal_val = float(targets.get("target_kcal") or targets.get("kcal") or 0.0)
+        if not fasting and target_kcal_val < 2300.0:
             target_p = float(targets.get("protein") or targets.get("protein_g") or 0.0)
             day_p = sum(m.macros.protein for m in meals)
-            if target_p >= 140.0 and day_p < target_p * 0.85:
-                diff_p = (target_p * 0.88) - day_p
-                needed_chicken_g = float(math.ceil((diff_p / 0.31) / 5.0) * 5.0)
-                chicken_food = dataset.food_by_id.get("A001")
+            if target_p >= 140.0 and day_p < target_p * 0.92:
+                disliked_upper = {str(x).upper().strip() for x in (answers.get("disliked_foods") or [])}
+                allergy_upper = {str(x).upper().strip() for x in (answers.get("food_allergies") or [])}
+                excluded_upper = disliked_upper | allergy_upper
+                booster_candidates = [
+                    ("A001", "Cooked chicken breast", "CHICKEN", 0.31, "Lean animal protein"),
+                    ("A007", "Grilled Tilapia Fillet", "FISH", 0.26, "Lean animal protein"),
+                    ("A003", "Lean beef", "BEEF", 0.27, "Lean animal protein"),
+                    ("A018", "Ayib (Ethiopian cheese)", "DAIRY", 0.16, "Dairy protein"),
+                ]
+                chosen = None
+                for b_id, b_name, b_tag, b_ratio, b_grp in booster_candidates:
+                    if b_tag in excluded_upper or (b_tag == "FISH" and "TILAPIA" in excluded_upper):
+                        continue
+                    b_food = dataset.food_by_id.get(b_id)
+                    if b_food:
+                        chosen = (b_id, b_name, b_food, b_ratio, b_grp)
+                        break
                 savory_m = next((m for m in meals if m.source_slot in ("Lunch", "Dinner")), None)
-                if chicken_food and savory_m:
-                    existing_chick = next((it for it in savory_m.items if it.food_id == "A001"), None)
-                    if existing_chick:
-                        existing_chick.grams += needed_chicken_g
-                        delta_m = food_macros(chicken_food, needed_chicken_g)
-                        existing_chick.macros = existing_chick.macros.plus(delta_m)
+                if chosen and savory_m:
+                    b_id, b_name, b_food, b_ratio, b_grp = chosen
+                    diff_p = (target_p * 0.94) - day_p
+                    needed_g = float(math.ceil((diff_p / b_ratio) / 5.0) * 5.0)
+                    existing_b = next((it for it in savory_m.items if it.food_id == b_id), None)
+                    if existing_b:
+                        existing_b.grams += needed_g
+                        delta_m = food_macros(b_food, needed_g)
+                        existing_b.macros = existing_b.macros.plus(delta_m)
                         savory_m.macros = savory_m.macros.plus(delta_m)
                         totals = totals.plus(delta_m)
-                        weekly_food_grams["A001"] = weekly_food_grams.get("A001", 0.0) + needed_chicken_g
+                        weekly_food_grams[b_id] = weekly_food_grams.get(b_id, 0.0) + needed_g
                     else:
-                        m_chick = food_macros(chicken_food, needed_chicken_g)
+                        m_boost = food_macros(b_food, needed_g)
                         savory_m.items.append(MealItem(
-                            food_id="A001",
-                            food_name="Cooked chicken breast",
-                            grams=needed_chicken_g,
+                            food_id=b_id,
+                            food_name=b_name,
+                            grams=needed_g,
                             source="food",
-                            familiar=f"about {needed_chicken_g:.0f}g portion",
-                            exchange_group="Lean animal protein",
-                            macros=m_chick,
+                            familiar=f"about {needed_g:.0f}g portion",
+                            exchange_group=b_grp,
+                            macros=m_boost,
                         ))
-                        savory_m.macros = savory_m.macros.plus(m_chick)
-                        totals = totals.plus(m_chick)
-                        weekly_food_grams["A001"] = weekly_food_grams.get("A001", 0.0) + needed_chicken_g
+                        savory_m.macros = savory_m.macros.plus(m_boost)
+                        totals = totals.plus(m_boost)
+                        weekly_food_grams[b_id] = weekly_food_grams.get(b_id, 0.0) + needed_g
+
+        # High-Target Calorie & Protein Alignment Pass (2,300–2,799 kcal athletic profiles with >= 165g P)
+        target_p_val = float(targets.get("protein") or targets.get("protein_g") or 0.0)
+        if not fasting and 2300.0 <= target_kcal_val < 2800.0 and target_p_val >= 165.0:
+            # A. Reproducible WCRF ~150g cooked-beef portions for key beef stews/tibs
+            #    Key Wot R023: 340g (~149g beef), Beef Tibs R018: 225g (150g beef), Minchet Abish R020: 260g (~149g beef)
+            wcrf_beef_std = {"R023": 340.0, "R018": 225.0, "R020": 260.0}
+            for m in meals:
+                changed_m = False
+                for it in m.items:
+                    if it.recipe_id in wcrf_beef_std and it.grams != wcrf_beef_std[it.recipe_id]:
+                        rec_obj = dataset.recipe_by_id.get(it.recipe_id)
+                        if rec_obj:
+                            std_g = wcrf_beef_std[it.recipe_id]
+                            # Adjust weekly_food_grams for recipe ingredients
+                            base_serv = max(1.0, n(rec_obj.get("Serving g") or std_g))
+                            delta_ratio = (std_g - it.grams) / base_serv
+                            for ing in dataset.ingredients_by_recipe.get(it.recipe_id, []):
+                                infid = str(ing.get("Food ID") or "")
+                                ing_g = n(ing.get("Weight g")) * (base_serv / max(1.0, n(rec_obj.get("Yield g") or base_serv)))
+                                if infid and ing_g > 0:
+                                    weekly_food_grams[infid] = max(0.0, weekly_food_grams.get(infid, 0.0) + ing_g * delta_ratio)
+                            it.grams = std_g
+                            it.prepared_grams = std_g
+                            it.macros = recipe_macros(rec_obj, std_g)
+                            changed_m = True
+                if changed_m:
+                    m.macros = MacroTotals()
+                    for it in m.items:
+                        if it.macros:
+                            m.macros = m.macros.plus(it.macros)
+            totals = MacroTotals()
+            for m in meals:
+                totals = totals.plus(m.macros)
+
+            # B. Replace low-protein PB/rice-cake snacks (and balance <22g protein snacks)
+            snack_m = next((m for m in meals if m.source_slot == "Snack"), None)
+            if snack_m:
+                has_pb_rc = any(it.food_id in ("T004", "C020") for it in snack_m.items)
+                has_hi_pro = any(it.food_id in ("A018", "A011", "A016", "A002") for it in snack_m.items)
+                if (has_pb_rc and not has_hi_pro) and all(k in dataset.food_by_id for k in ("A018", "F001", "C007")):
+                    for old_it in snack_m.items:
+                        if old_it.food_id:
+                            weekly_food_grams[old_it.food_id] = max(0.0, weekly_food_grams.get(old_it.food_id, 0.0) - old_it.grams)
+                    ayib_g, ban_g, oat_g = 150.0, 110.0, 25.0
+                    snack_m.items = [
+                        MealItem(
+                            food_id="A018",
+                            food_name=str(dataset.food_by_id["A018"].get("Food Name") or "Ayib, fresh cottage cheese"),
+                            grams=ayib_g,
+                            source="food",
+                            familiar="weigh on scale",
+                            exchange_group="Lean animal protein",
+                            macros=food_macros(dataset.food_by_id["A018"], ayib_g),
+                        ),
+                        MealItem(
+                            food_id="F001",
+                            food_name=str(dataset.food_by_id["F001"].get("Food Name") or "Banana"),
+                            grams=ban_g,
+                            source="food",
+                            familiar="1 medium banana",
+                            exchange_group="Fruit",
+                            macros=food_macros(dataset.food_by_id["F001"], ban_g),
+                        ),
+                        MealItem(
+                            food_id="C007",
+                            food_name=str(dataset.food_by_id["C007"].get("Food Name") or "Oats, rolled"),
+                            grams=oat_g,
+                            source="food",
+                            familiar="about ¼ cup dry",
+                            exchange_group="Starch",
+                            macros=food_macros(dataset.food_by_id["C007"], oat_g),
+                        ),
+                    ]
+                    snack_m.exchange_options = []
+                    for new_it in snack_m.items:
+                        weekly_food_grams[new_it.food_id] = weekly_food_grams.get(new_it.food_id, 0.0) + new_it.grams
+                        opts = build_exchange_options(
+                            new_it.food_id, dataset, answers,
+                            fasting=template_fasting_mode,
+                            base_grams=new_it.grams,
+                            meal_food_ids={x.food_id for x in snack_m.items},
+                            source_slot="Snack",
+                        )
+                        if opts:
+                            sw_type = opts[0].get("swap_type") or ("protein" if new_it.food_id == "A018" else "carb")
+                            snack_m.exchange_options.append({"for_food_id": new_it.food_id, "for_food_name": new_it.food_name, "swap_type": sw_type, "options": opts})
+                    snack_m.macros = MacroTotals()
+                    for x in snack_m.items:
+                        snack_m.macros = snack_m.macros.plus(x.macros)
+                    totals = MacroTotals()
+                    for m in meals:
+                        totals = totals.plus(m.macros)
+                elif snack_m.macros.protein < 22.0 and dataset.food_by_id.get("A018"):
+                    # E.g. Milk + Peanuts (15g P) when Lunch/Dinner carry 65g+ P: boost snack to ~26g P with Ayib
+                    add_ayib_sn = 80.0
+                    dm = food_macros(dataset.food_by_id["A018"], add_ayib_sn)
+                    snack_m.items.append(MealItem(
+                        food_id="A018",
+                        food_name=str(dataset.food_by_id["A018"].get("Food Name") or "Ayib, fresh cottage cheese"),
+                        grams=add_ayib_sn,
+                        source="food",
+                        familiar="weigh on scale",
+                        exchange_group="Lean animal protein",
+                        macros=dm,
+                    ))
+                    snack_m.macros = snack_m.macros.plus(dm)
+                    totals = totals.plus(dm)
+                    weekly_food_grams["A018"] = weekly_food_grams.get("A018", 0.0) + add_ayib_sn
+
+            min_p_floor = target_p_val * 0.96
+            if totals.protein < min_p_floor:
+                if snack_m:
+                    ayib_it = next((it for it in snack_m.items if it.food_id == "A018"), None)
+                    egg_it = next((it for it in snack_m.items if it.food_id == "A011"), None)
+                    if ayib_it and ayib_it.grams < 200.0 and dataset.food_by_id.get("A018"):
+                        add_g = min(200.0 - ayib_it.grams, float(math.ceil(((min_p_floor - totals.protein) / 0.162) / 10.0) * 10.0))
+                        if add_g >= 10.0:
+                            ayib_it.grams += add_g
+                            ayib_it.familiar = "weigh on scale"
+                            dm = food_macros(dataset.food_by_id["A018"], add_g)
+                            ayib_it.macros = ayib_it.macros.plus(dm)
+                            snack_m.macros = snack_m.macros.plus(dm)
+                            totals = totals.plus(dm)
+                            weekly_food_grams["A018"] = weekly_food_grams.get("A018", 0.0) + add_g
+                    elif egg_it and egg_it.grams < 150.0 and dataset.food_by_id.get("A011"):
+                        add_g = 50.0
+                        egg_it.grams += add_g
+                        egg_it.familiar = f"{int(egg_it.grams / 50.0)} large eggs"
+                        dm = food_macros(dataset.food_by_id["A011"], add_g)
+                        egg_it.macros = egg_it.macros.plus(dm)
+                        snack_m.macros = snack_m.macros.plus(dm)
+                        totals = totals.plus(dm)
+                        weekly_food_grams["A011"] = weekly_food_grams.get("A011", 0.0) + add_g
+                    elif totals.protein < min_p_floor and dataset.food_by_id.get("A011") and not egg_it:
+                        add_eggs = 100.0 if (min_p_floor - totals.protein) > 10.0 else 50.0
+                        dm = food_macros(dataset.food_by_id["A011"], add_eggs)
+                        snack_m.items.append(MealItem(
+                            food_id="A011",
+                            food_name="Boiled whole egg",
+                            grams=add_eggs,
+                            source="food",
+                            familiar=f"{int(add_eggs / 50.0)} large eggs",
+                            exchange_group="Lean animal protein",
+                            macros=dm,
+                        ))
+                        snack_m.macros = snack_m.macros.plus(dm)
+                        totals = totals.plus(dm)
+                        weekly_food_grams["A011"] = weekly_food_grams.get("A011", 0.0) + add_eggs
+
+                if totals.protein < min_p_floor:
+                    for m in meals:
+                        if totals.protein >= min_p_floor:
+                            break
+                        if m.macros.protein >= 60.0:
+                            continue
+                        for it in m.items:
+                            if it.food_id == "A011" and m.source_slot == "Breakfast" and it.grams < 100.0 and dataset.food_by_id.get("A011"):
+                                add_g = 50.0
+                                it.grams += add_g
+                                it.familiar = f"{int(round(it.grams / 50.0))} large eggs"
+                                dm = food_macros(dataset.food_by_id["A011"], add_g)
+                                it.macros = it.macros.plus(dm)
+                                m.macros = m.macros.plus(dm)
+                                totals = totals.plus(dm)
+                                weekly_food_grams["A011"] = weekly_food_grams.get("A011", 0.0) + add_g
+                                break
+                            elif it.food_id == "A018" and it.grams < 180.0 and dataset.food_by_id.get("A018"):
+                                add_g = min(180.0 - it.grams, float(math.ceil(((min_p_floor - totals.protein) / 0.162) / 10.0) * 10.0))
+                                if add_g >= 10.0:
+                                    it.grams += add_g
+                                    dm = food_macros(dataset.food_by_id["A018"], add_g)
+                                    it.macros = it.macros.plus(dm)
+                                    m.macros = m.macros.plus(dm)
+                                    totals = totals.plus(dm)
+                                    weekly_food_grams["A018"] = weekly_food_grams.get("A018", 0.0) + add_g
+                                    break
+                            elif it.recipe_id in ("R015", "R019", "R024") and it.grams < 380.0:
+                                rec_obj = dataset.recipe_by_id.get(it.recipe_id)
+                                if rec_obj:
+                                    add_g = 50.0
+                                    it.grams += add_g
+                                    it.prepared_grams = it.grams
+                                    dm = recipe_macros(rec_obj, add_g)
+                                    it.macros = it.macros.plus(dm)
+                                    m.macros = m.macros.plus(dm)
+                                    totals = totals.plus(dm)
+                                    break
+
+                if totals.protein < min_p_floor and dataset.food_by_id.get("A018"):
+                    for m in meals:
+                        if totals.protein >= min_p_floor:
+                            break
+                        if m.macros.protein >= 58.0:
+                            continue
+                        if m.source_slot in ("Lunch", "Dinner") and any(it.recipe_id in ("R001", "R002", "R003") for it in m.items):
+                            if not any(it.food_id == "A018" for it in m.items):
+                                add_ayib = min(150.0, max(80.0, float(math.ceil(((min_p_floor - totals.protein) / 0.162) / 10.0) * 10.0)))
+                                dm = food_macros(dataset.food_by_id["A018"], add_ayib)
+                                m.items.append(MealItem(
+                                    food_id="A018",
+                                    food_name="Ayib (Ethiopian cheese)",
+                                    grams=add_ayib,
+                                    source="food",
+                                    familiar="weigh on scale",
+                                    exchange_group="Lean animal protein",
+                                    macros=dm,
+                                ))
+                                m.macros = m.macros.plus(dm)
+                                totals = totals.plus(dm)
+                                weekly_food_grams["A018"] = weekly_food_grams.get("A018", 0.0) + add_ayib
+
+            # 2. Bring calories tightly inside [target_kcal - 45, target_kcal + 45]
+            if totals.kcal < target_kcal_val - 45.0:
+                for m in meals:
+                    if totals.kcal >= target_kcal_val - 20.0:
+                        break
+                    if m.source_slot not in ("Breakfast", "Snack"):
+                        continue
+                    for fid, max_g, step_g in [("C007", 80.0, 10.0), ("F001", 150.0, 30.0), ("A015", 250.0, 50.0), ("C020", 40.0, 10.0), ("T003", 35.0, 5.0)]:
+                        if totals.kcal >= target_kcal_val - 20.0:
+                            break
+                        it = next((x for x in m.items if x.food_id == fid), None)
+                        if it and it.grams < max_g and dataset.food_by_id.get(fid):
+                            add_g = min(max_g - it.grams, step_g * 2)
+                            it.grams += add_g
+                            if fid == "C020":
+                                cakes = max(1, int(round(it.grams / 10.0)))
+                                it.familiar = f"{cakes} rice cake" if cakes == 1 else f"{cakes} rice cakes"
+                            dm = food_macros(dataset.food_by_id[fid], add_g)
+                            it.macros = it.macros.plus(dm)
+                            m.macros = m.macros.plus(dm)
+                            totals = totals.plus(dm)
+                            weekly_food_grams[fid] = weekly_food_grams.get(fid, 0.0) + add_g
+
+            if totals.kcal < target_kcal_val - 45.0:
+                for m in meals:
+                    if totals.kcal >= target_kcal_val - 20.0:
+                        break
+                    inj = next((x for x in m.items if x.food_id == "C001" and x.grams <= 180.0), None)
+                    if inj and dataset.food_by_id.get("C001"):
+                        inj.grams += 60.0
+                        inj.familiar = "2 medium rolled piece" if round(inj.grams) >= 210 else "1 ½ medium rolled piece"
+                        dm = food_macros(dataset.food_by_id["C001"], 60.0)
+                        inj.macros = inj.macros.plus(dm)
+                        m.macros = m.macros.plus(dm)
+                        totals = totals.plus(dm)
+                        weekly_food_grams["C001"] = weekly_food_grams.get("C001", 0.0) + 60.0
+                    elif any(x.food_id in ("C010", "C011") and x.grams < 450.0 for x in m.items):
+                        pot = next(x for x in m.items if x.food_id in ("C010", "C011") and x.grams < 450.0)
+                        add_g = min(450.0 - pot.grams, 100.0)
+                        pot.grams += add_g
+                        dm = food_macros(dataset.food_by_id[pot.food_id], add_g)
+                        pot.macros = pot.macros.plus(dm)
+                        m.macros = m.macros.plus(dm)
+                        totals = totals.plus(dm)
+                        weekly_food_grams[pot.food_id] = weekly_food_grams.get(pot.food_id, 0.0) + add_g
+
+            # 3. Trim if post-protein boost pushed slightly over target + 45 kcal
+            if totals.kcal > target_kcal_val + 45.0:
+                for m in meals:
+                    if totals.kcal <= target_kcal_val + 30.0:
+                        break
+                    pot = next((x for x in m.items if x.food_id in ("C010", "C011") and x.grams >= 200.0), None)
+                    if pot and dataset.food_by_id.get(pot.food_id):
+                        trim_g = 50.0
+                        pot.grams -= trim_g
+                        dm = food_macros(dataset.food_by_id[pot.food_id], -trim_g)
+                        pot.macros = pot.macros.plus(dm)
+                        m.macros = m.macros.plus(dm)
+                        totals = totals.plus(dm)
+                        weekly_food_grams[pot.food_id] = max(0.0, weekly_food_grams.get(pot.food_id, 0.0) - trim_g)
+                    elif totals.kcal > target_kcal_val + 45.0:
+                        inj = next((x for x in m.items if x.food_id == "C001" and x.grams >= 180.0), None)
+                        if inj and dataset.food_by_id.get("C001"):
+                            inj.grams -= 60.0
+                            inj.familiar = "1 ½ medium rolled piece" if round(inj.grams) >= 150 else "1 medium rolled piece"
+                            dm = food_macros(dataset.food_by_id["C001"], -60.0)
+                            inj.macros = inj.macros.plus(dm)
+                            m.macros = m.macros.plus(dm)
+                            totals = totals.plus(dm)
+                            weekly_food_grams["C001"] = max(0.0, weekly_food_grams.get("C001", 0.0) - 60.0)
+
+            # Clear stale pre-post-processing protein/target warnings if final totals hit targets cleanly
+            if totals.protein >= target_p_val * 0.95 and abs(totals.kcal - target_kcal_val) <= target_kcal_val * 0.04:
+                day_warnings = [
+                    w for w in day_warnings
+                    if "fell below 95% floor target" not in w and "Daily targets were not reached within practical portion caps" not in w
+                ]
 
         # Deficit / Fat Loss Caloric Ceiling Trimming Pass
-        target_kcal_val = float(targets.get("target_kcal") or targets.get("kcal") or 0.0)
         primary_goal = str(answers.get("primary_goal") or "").upper()
         is_cut = "LOSS" in primary_goal or "CUT" in primary_goal or target_kcal_val < 2000.0
 
@@ -1037,6 +1367,23 @@ def _generate_core_week(
                                 totals = totals.plus(delta_m)
                                 weekly_food_grams["C001"] = max(0.0, weekly_food_grams.get("C001", 0.0) - trim_g)
                                 break
+
+        # Keep exchange swap portions strictly synced with final adjusted item grams
+        for m in meals:
+            item_by_fid = {it.food_id: it for it in m.items if it.food_id}
+            meal_fids = set(item_by_fid.keys())
+            for ex in m.exchange_options:
+                for_fid = ex.get("for_food_id")
+                if for_fid and for_fid in item_by_fid:
+                    ex["options"] = build_exchange_options(
+                        for_fid,
+                        dataset,
+                        answers,
+                        fasting=template_fasting_mode,
+                        base_grams=item_by_fid[for_fid].grams,
+                        meal_food_ids=meal_fids,
+                        source_slot=m.source_slot,
+                    )
 
         status="READY_FOR_COACH_REVIEW" if not solution.warnings else "PRACTICAL_TUNING_REQUIRED"
         day=GeneratedDay(d,current.strftime("%A"),current,fasting,meals,totals,list(dict.fromkeys(day_warnings)),status)
@@ -1142,7 +1489,22 @@ def generate_plan(
             "current_weight_kg": answers.get("current_weight_kg"),
             "target_weight_kg": answers.get("target_weight_kg"),
             "primary_target_weight": answers.get("target_weight_kg", 83.0),
-            "mesocycle_target_weight": round(float(answers.get("current_weight_kg") or 71.0) + 3.5, 1),
+            "mesocycle_target_weight": (
+                round(
+                    max(
+                        float(answers.get("target_weight_kg") or 0.0),
+                        float(answers.get("current_weight_kg") or 71.0) - 3.5,
+                    ),
+                    1,
+                )
+                if str(answers.get("primary_goal") or "").upper() == "FAT_LOSS"
+                or (
+                    answers.get("target_weight_kg") is not None
+                    and answers.get("current_weight_kg") is not None
+                    and float(answers["target_weight_kg"]) < float(answers["current_weight_kg"])
+                )
+                else round(float(answers.get("current_weight_kg") or 71.0) + 3.5, 1)
+            ),
             "height_cm": answers.get("height_cm"),
             "age": answers.get("age"),
             "goal": answers.get("primary_goal"),
