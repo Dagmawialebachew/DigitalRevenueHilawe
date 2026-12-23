@@ -68,12 +68,18 @@ def build_exchange_options(
                 sg = round((target_carbs_g / c_carbs_per_g) / 10.0) * 10.0
             else:
                 sg = float(cand_obj.get("Standard Portion g") or 100.0)
-            if cand_id in ("C005", "C006"):
+            if cand_id in ("C005", "C006") and food_id == "C010":
+                # Ethiopian FCT calorie match: 100g boiled potato (~78 kcal) -> ~64g cooked pasta (~122 kcal/100g)
+                sg = float(max(30.0, round(base_grams * (64.0 / 100.0))))
+            elif cand_id in ("C005", "C006"):
                 sg = min(250.0, max(30.0, sg))
             elif cand_id in ("C003", "C004"):
                 sg = min(250.0, max(30.0, sg))
             elif cand_id == "C020":
                 sg = min(40.0, max(10.0, sg))
+            elif cand_id == "C007" and food_id == "C008":
+                # Proportional ratio: 80g whole-wheat bread <-> 50g dry oats (40g bread <-> 25g oats)
+                sg = float(max(15.0, round(base_grams * (50.0 / 80.0))))
             elif cand_id == "C007":
                 sg = min(80.0, max(25.0, sg))
             elif cand_id in ("C008", "C009"):
@@ -342,6 +348,10 @@ def build_exchange_options(
                     safe, _ = food_is_safe(cand, answers, fasting=fasting)
                     if safe:
                         sg, fam_am, fam_en = _calc_swap_grams_and_familiar(fallback_fid, cand)
+                        if fallback_fid in ("C005", "C006"):
+                            sg = float(max(30.0, round(base_grams * (64.0 / 100.0))))
+                            cups = round((sg / 140.0) * 4) / 4
+                            fam_am, fam_en = f"~{cups:g} ሲኒ የበሰለ ፓስታ", f"~{cups:g} cup cooked pasta"
                         cand_macros = {
                             "kcal": float(cand.get("kcal / 100 g") or 0) * (sg / 100.0),
                             "protein": float(cand.get("Protein / 100 g") or 0) * (sg / 100.0),
@@ -380,6 +390,10 @@ def build_exchange_options(
                     safe, _ = food_is_safe(cand, answers, fasting=fasting)
                     if safe:
                         sg, fam_am, fam_en = _calc_swap_grams_and_familiar(fallback_fid, cand)
+                        if fallback_fid in ("C005", "C006"):
+                            sg = float(max(30.0, round(base_grams * (64.0 / 100.0))))
+                            cups = round((sg / 140.0) * 4) / 4
+                            fam_am, fam_en = f"~{cups:g} ሲኒ የበሰለ ፓስታ", f"~{cups:g} cup cooked pasta"
                         cand_macros = {
                             "kcal": float(cand.get("kcal / 100 g") or 0) * (sg / 100.0),
                             "protein": float(cand.get("Protein / 100 g") or 0) * (sg / 100.0),
@@ -416,6 +430,10 @@ def build_exchange_options(
                     safe, _ = food_is_safe(cand, answers, fasting=fasting)
                     if safe:
                         sg, fam_am, fam_en = _calc_swap_grams_and_familiar(fallback_fid, cand)
+                        if fallback_fid in ("C005", "C006"):
+                            sg = float(max(30.0, round(base_grams * (64.0 / 100.0))))
+                            cups = round((sg / 140.0) * 4) / 4
+                            fam_am, fam_en = f"~{cups:g} ሲኒ የበሰለ ፓስታ", f"~{cups:g} cup cooked pasta"
                         cand_macros = {
                             "kcal": float(cand.get("kcal / 100 g") or 0) * (sg / 100.0),
                             "protein": float(cand.get("Protein / 100 g") or 0) * (sg / 100.0),
@@ -452,6 +470,10 @@ def build_exchange_options(
                     safe, _ = food_is_safe(cand, answers, fasting=fasting)
                     if safe:
                         sg, fam_am, fam_en = _calc_swap_grams_and_familiar(fallback_fid, cand)
+                        if fallback_fid in ("C005", "C006"):
+                            sg = float(max(30.0, round(base_grams * (64.0 / 100.0))))
+                            cups = round((sg / 140.0) * 4) / 4
+                            fam_am, fam_en = f"~{cups:g} ሲኒ የበሰለ ፓስታ", f"~{cups:g} cup cooked pasta"
                         if fallback_fid == "C011":
                             sg = float(max(50.0, round(base_grams * (100.0 / 110.0))))
                             if sg >= 210.0:
@@ -496,6 +518,10 @@ def build_exchange_options(
                     safe, _ = food_is_safe(cand, answers, fasting=fasting)
                     if safe:
                         sg, fam_am, fam_en = _calc_swap_grams_and_familiar(fallback_fid, cand)
+                        if fallback_fid in ("C005", "C006"):
+                            sg = float(max(30.0, round(base_grams * (64.0 / 100.0))))
+                            cups = round((sg / 140.0) * 4) / 4
+                            fam_am, fam_en = f"~{cups:g} ሲኒ የበሰለ ፓስታ", f"~{cups:g} cup cooked pasta"
                         cand_macros = {
                             "kcal": float(cand.get("kcal / 100 g") or 0) * (sg / 100.0),
                             "protein": float(cand.get("Protein / 100 g") or 0) * (sg / 100.0),
@@ -531,6 +557,10 @@ def build_exchange_options(
                     safe, _ = food_is_safe(cand, answers, fasting=fasting)
                     if safe:
                         sg, fam_am, fam_en = _calc_swap_grams_and_familiar(fallback_fid, cand)
+                        if fallback_fid in ("C005", "C006"):
+                            sg = float(max(30.0, round(base_grams * (64.0 / 100.0))))
+                            cups = round((sg / 140.0) * 4) / 4
+                            fam_am, fam_en = f"~{cups:g} ሲኒ የበሰለ ፓስታ", f"~{cups:g} cup cooked pasta"
                         cand_macros = {
                             "kcal": float(cand.get("kcal / 100 g") or 0) * (sg / 100.0),
                             "protein": float(cand.get("Protein / 100 g") or 0) * (sg / 100.0),

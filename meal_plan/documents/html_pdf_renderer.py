@@ -1139,22 +1139,35 @@ def build_how_to_use_html(plan: dict[str, Any], context: DocumentContext, c: dic
 
         {steps_html}
 
-        <div class="card-subtle" style="margin-top: 3.5mm; border-left: 3.5px solid #16A34A; padding: 3mm 4mm;">
-          <div style="font-weight: 700; color: #166534; font-size: 12.5px; margin-bottom: 1mm;">
+        <div class="card-subtle" style="margin-top: 3.5mm; border-left: 3.5px solid #16A34A; padding: 3.5mm 4.5mm;">
+          <div style="font-weight: 700; color: #166534; font-size: 12.5px; margin-bottom: 1.5mm;">
             {"ሳምንታዊ የቅድመ-ዝግጅት ምክሮች" if is_am else "Weekly Preparation Checklist"}
           </div>
-          <div style="font-size: 11.5px; color: #334155; line-height: 1.4;">
-            {"1. እንደ ሽሮ፣ ፉል እና አትክልት ያሉ ምግቦችን ለ2-3 ቀናት አስቀድመው በማብሰል በማቀዝቀዣ ያስቀምጡ።<br>2. ጥራጥሬዎችን እና የሶያ ስጋን አስቀድመው ዘፍቅው በማስቀመጥ የዝግጅት ሰዓትዎን ያሳጥሩ።<br>3. አትክልቶችን አስቀድመው አጥበውና ከታትፈው በማዘጋጀት በቀላሉ ለመጠቀም ዝግጁ ያድርጉ።" if is_am else "1. Batch-cook staple meals (Shiro, beans, veggies) in advance for 2–3 days.<br>2. Prep and soak soy chunks / legumes in advance for fast morning prep.<br>3. Wash and portion fresh vegetables and complex carbs ahead of busy workdays."}
+          <div style="font-size: 11.5px; color: #334155; line-height: 1.55;">
+            {"1. እንደ ሽሮ፣ ፉል እና አትክልት ያሉ ምግቦችን ለ2-3 ቀናት አስቀድመው በማብሰል በማቀዝቀዣ ያስቀምጡ።<br>2. ጥራጥሬዎችን እና የሶያ ስጋን አስቀድመው ዘፍቀው በማስቀመጥ የዝግጅት ሰዓትዎን ያሳጥሩ።<br>3. አትክልቶችን አስቀድመው አጥበውና ከታትፈው በማዘጋጀት በቀላሉ ለመጠቀም ዝግጁ ያድርጉ።" if is_am else "1. Batch-cook staple meals (Shiro, beans, veggies) in advance for 2–3 days.<br>2. Prep and soak soy chunks / legumes in advance for fast morning prep.<br>3. Wash and portion fresh vegetables and complex carbs ahead of busy workdays."}
           </div>
         </div>
+      </div>
 
-        <div class="card" style="margin-top: 3mm; padding: 2.8mm 3.5mm;">
-          <div style="font-family: 'NotoSerifCustom', serif; font-size: 12px; font-weight: 700; color: #0F172A; margin-bottom: 1mm;">
-            {"በዚህ ፕላን ውስጥ የተካተቱ መደበኛ አዘገጃጀቶች (ለ1 ድስት / ባች)" if is_am else "Standardized Recipes Used in This Plan (1 Batch)"}
-          </div>
-          <div style="font-size: 9.8px; color: #475569; margin-bottom: 1.4mm;">
-            {"ማሳሰቢያ፦ ከዚህ በታች ያሉት በዚህ ሳምንት ፕላን ውስጥ ብቻ የተጠቀሱ ምግቦች ናቸው — ሁልጊዜ በየቀኑ የተጻፈውን የበሰለ ግራም በሚዛን ይመዝኑ።" if is_am else "Note: Only recipes actually used in this plan are listed below—always weigh the exact cooked grams listed on each day’s menu."}
-          </div>
+      {_render_running_footer(context, page_num, total_pages, is_client)}
+    </div>
+    """
+
+
+def build_recipes_page_html(plan: dict[str, Any], context: DocumentContext, c: dict[str, str], is_client: bool, page_num: int, total_pages: int) -> str:
+    """Dedicated spacious page for standardized batch & single-serving recipes actually used in this plan."""
+    is_am = context.normalized_language == "AM"
+    return f"""
+    <div class="page">
+      <div>
+        {_render_running_header(context, c, is_client)}
+        <div class="kicker">{"ክፍል 02 · አዘገጃጀት" if is_am else "SECTION 02 · RECIPES"}</div>
+        <h1 class="page-title">{"መደበኛ የምግብ አዘገጃጀት መመሪያ" if is_am else "Standardized Recipe Reference"}</h1>
+        <div class="page-intro">
+          {"ከዚህ በታች ያሉት በዚህ ሳምንት ፕላን ውስጥ ብቻ የተጠቀሱ ምግቦች ናቸው — የ1 ድስት (ባች) እና የ1 ሰው (ድርሻ) ግብዓቶችን ከአሰራር ጋር ያጠቃልላል። ሁልጊዜ በየቀኑ የተጻፈውን የበሰለ ግራም በሚዛን ይመዝኑ።" if is_am else "Only recipes actually used in this plan appear below, with both batch and single-serving ingredient quantities plus prep instructions. Always weigh the cooked grams listed on each day's menu."}
+        </div>
+
+        <div class="card" style="margin-top: 2.5mm; padding: 3mm 3.5mm;">
           {_build_dynamic_recipes_table_html(plan, is_am, c)}
         </div>
       </div>
@@ -1172,7 +1185,7 @@ def _build_dynamic_recipes_table_html(plan: dict[str, Any], is_am: bool, c: dict
         "R001": ("ሽሮ ወጥ", "Shiro Wot", "1 ድስት (900 ግ)፦ 200 ግ ሽሮ ዱቄት + 300 ግ ሽንኩርት + 200 ግ ቲማቲም + 50 ግ ፔስት + 30 ግ ዘይት + 10 ግ በርበሬ | 1 ድርሻ (225 ግ)፦ 50 ግ ሽሮ + 75 ግ ሽንኩርት + 50 ግ ቲማቲም + 12 ግ ፔስት + 7 ግ ዘይት", "Batch (900g): 200g shiro + 300g onion + 200g tomato + 50g paste + 30g oil | 1 srv (225g): 50g shiro + 75g onion + 50g tomato + 12g paste + 7g oil", f"900 {g_u}", f"225 {g_u}"),
         "R002": ("ምስር ወጥ", "Misir Wot", "1 ድስት (1,200 ግ)፦ 800 ግ የበሰለ ምስር + 250 ግ ሽንኩርት + 180 ግ ቲማቲም + 25 ግ ዘይት + 40 ግ ፔስት + 12 ግ በርበሬ | 1 ድርሻ (300 ግ)፦ 200 ግ ምስር + 62 ግ ሽንኩርት + 45 ግ ቲማቲም + 10 ግ ፔስት + 6 ግ ዘይት", "Batch (1,200g): 800g cooked lentils + 250g onion + 180g tomato + 40g paste + 25g oil | 1 srv (300g): 200g lentils + 62g onion + 45g tomato + 10g paste + 6g oil", f"1,200 {g_u}", f"300 {g_u}"),
         "R009": ("የጾም ፉል", "Fasting Ful Bowl", "1 ድስት (1,100 ግ)፦ 800 ግ የበሰለ ባቄላ + 150 ግ ቲማቲም + 100 ግ ሽንኩርት + 40 ግ ቃሪያ + 15 ግ ዘይት + 25 ግ ሎሚ | 1 ድርሻ (275 ግ)፦ 200 ግ ባቄላ + 38 ግ ቲማቲም + 25 ግ ሽንኩርት + 10 ግ ቃሪያ + 4 ግ ዘይት", "Batch (1,100g): 800g fava beans + 150g tomato + 100g onion + 40g pepper + 15g oil | 1 srv (275g): 200g beans + 38g tomato + 25g onion + 10g pepper + 4g oil", f"1,100 {g_u}", f"275 {g_u}"),
-        "R012": ("የሶያ ጥብስ", "Soy Tibs", "1 ድርሻ (75–80 ግ ደረቅ ሶያ)፦ ከመዘፈቁ በፊት ደረቁን ይመዝኑ፣ በሙቅ ውሃ 10 ደቂቃ ዘፍቀው ይጭመቁ፤ 60 ግ ሽንኩርት + 40 ግ ቃሪያ + 10 ግ ዘይት + ቅመም", "1 serving (75–80g dry soy): Weigh dry before soaking, soak 10 min in hot water & squeeze dry; sauté with 60g onion + 40g pepper + 10g oil", f"~260 {g_u}", f"75–80 {g_u} ደረቅ"),
+        "R012": ("የሶያ ጥብስ", "Soy Tibs", "1 ድርሻ (90 ግ ደረቅ ሶያ)፦ ከመዘፈቁ በፊት ደረቁን ይመዝኑ፣ በሙቅ ውሃ 10 ደቂቃ ዘፍቀው ይጭመቁ፤ 60 ግ ሽንኩርት + 40 ግ ቃሪያ + 10 ግ ዘይት + ቅመም", "1 serving (90g dry soy): Weigh dry before soaking, soak 10 min in hot water & squeeze dry; sauté with 60g onion + 40g pepper + 10g oil", f"~290 {g_u}", f"90 {g_u} ደረቅ"),
         "R015": ("የተጠበሰ የቲላፒያ ዓሣ", "Grilled Tilapia Fillet", "1 ድስት (840 ግ)፦ 800 ግ የበሰለ ቲላፒያ + 10 ግ የወይራ ዘይት + 30 ግ ሎሚ | 1 ድርሻ (210–220 ግ)፦ 200–210 ግ ዓሣ + 3 ግ ዘይት + 8 ግ ሎሚ", "Batch (840g): 800g cooked tilapia + 10g olive oil + 30g lemon | 1 srv (210–220g): 200–210g fish + 3g oil + 8g lemon", f"840 {g_u}", f"210 {g_u}"),
         "R017": ("የበሬ ስጋ ወጥ", "Siga Wot", "1 ድስት (1,700 ግ)፦ 800 ግ ስጋ + 550 ግ ሽንኩርት + 180 ግ ቲማቲም + 30 ግ ዘይት + 20 ግ በርበሬ | 1 ድርሻ (300 ግ)፦ 140 ግ ስጋ + 97 ግ ሽንኩርት + 32 ግ ቲማቲም + 5 ግ ዘይት", "Batch (1,700g): 800g beef + 550g onion + 180g tomato + 30g oil | 1 srv (300g): 140g beef + 97g onion + 32g tomato + 5g oil", f"1,700 {g_u}", f"300 {g_u}"),
         "R018": ("የበሬ ስጋ ጥብስ", "Beef Tibs", "1 ድስት (1,200 ግ)፦ 800 ግ ስጋ + 160 ግ ሽንኩርት + 140 ግ ቃሪያ + 80 ግ ቲማቲም + 30 ግ ዘይት | 1 ድርሻ (250 ግ)፦ 167 ግ ስጋ + 33 ግ ሽንኩርት + 29 ግ ቃሪያ + 17 ግ ቲማቲም + 6 ግ ዘይት", "Batch (1,200g): 800g beef + 160g onion + 140g pepper + 80g tomato + 30g oil | 1 srv (250g): 167g beef + 33g onion + 29g pepper + 6g oil", f"1,200 {g_u}", f"250 {g_u}"),
@@ -2296,7 +2309,7 @@ def render_html_document(plan: dict[str, Any], context: DocumentContext, *, is_c
     grocery_chunks_count = len(balanced_chunks(deduped_g, max_per_page=25)) if deduped_g else 1
     fasting_grocery_chunks_count = len(balanced_chunks(deduped_fg, max_per_page=25)) if deduped_fg else 0
 
-    total_pages = 1 + 1 + 1 + 1 + len(core_days)
+    total_pages = 1 + 1 + 1 + 1 + 1 + len(core_days)
     if fasting_core:
         total_pages += len(fasting_core)
     total_pages += 1  # Weekly transformation tracking worksheet
@@ -2317,6 +2330,10 @@ def render_html_document(plan: dict[str, Any], context: DocumentContext, *, is_c
 
     # Page 3: How to use
     pages_html.append(build_how_to_use_html(plan, context, c, is_client_delivery, current_page, total_pages))
+    current_page += 1
+
+    # Page 4: Dedicated Standardized Recipes
+    pages_html.append(build_recipes_page_html(plan, context, c, is_client_delivery, current_page, total_pages))
     current_page += 1
 
     # Page 4: Rotation

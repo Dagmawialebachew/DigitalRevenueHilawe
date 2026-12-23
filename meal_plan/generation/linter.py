@@ -601,11 +601,11 @@ class MealPlanLinter:
                     import pypdf
                     reader = pypdf.PdfReader(str(p))
                     num_pages = len(reader.pages)
-                    if num_pages != 15:
+                    if num_pages not in (15, 16):
                         findings.append(LintFinding(
-                            "RULE_10", "15-Page Budget", LintSeverity.ERROR,
-                            f"Rendered physical PDF has {num_pages} pages; certified client standard requires EXACTLY 15 pages",
-                            {"expected": 15, "actual": num_pages, "path": str(p)}
+                            "RULE_10", "Page Budget", LintSeverity.ERROR,
+                            f"Rendered physical PDF has {num_pages} pages; certified client standard requires 15 or 16 pages",
+                            {"expected": "15-16", "actual": num_pages, "path": str(p)}
                         ))
                         return 0.0
                 except ImportError:
@@ -705,6 +705,31 @@ class MealPlanLinter:
                             f"{dname} {meal.get('source_slot')}: dry soy {float(it['grams']):.0f}g exceeds practical 90g dry max per meal",
                             {"day": dname, "slot": meal.get("source_slot"), "grams": float(it["grams"])},
                         ))
+
+        # 5. Stale swap / substitution existence & protein-drop guard
+        for day in core_week:
+            dname = day.get("day_name") or ""
+            for meal in day.get("meals") or []:
+                items_by_fid = {str(it.get("food_id") or ""): it for it in meal.get("items") or [] if it.get("food_id")}
+                for ex in meal.get("exchange_options") or []:
+                    for_fid = str(ex.get("for_food_id") or "")
+                    if for_fid and for_fid not in items_by_fid:
+                        findings.append(LintFinding(
+                            "RULE_SWAP_SYNC", "Substitution Sync", LintSeverity.ERROR,
+                            f"{dname} {meal.get('source_slot')}: stale swap for '{for_fid}' not in meal items",
+                            {"day": dname, "slot": meal.get("source_slot"), "for_food_id": for_fid},
+                        ))
+                        continue
+                    orig = items_by_fid.get(for_fid)
+                    orig_p = float((orig or {}).get("macros", {}).get("protein") or 0.0)
+                    for opt in ex.get("options") or []:
+                        opt_p = float((opt or {}).get("macros", {}).get("protein") or 0.0)
+                        if orig_p >= 10.0 and (orig_p - opt_p) > 6.0:
+                            findings.append(LintFinding(
+                                "RULE_SWAP_SYNC", "Substitution Protein Parity", LintSeverity.ERROR,
+                                f"{dname} {meal.get('source_slot')}: swap for '{for_fid}' drops protein from {orig_p:.1f}g to {opt_p:.1f}g",
+                                {"day": dname, "slot": meal.get("source_slot"), "for_food_id": for_fid},
+                            ))
 
     # -------------------------------------------------------------------------
     # SUMMARY MARKDOWN BUILDER
