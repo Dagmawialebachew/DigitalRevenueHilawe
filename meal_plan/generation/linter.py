@@ -659,23 +659,51 @@ class MealPlanLinter:
                 {"egg_white_g": round(egg_white_g, 1)},
             ))
 
-        # 3. Catch classic meal-title vs food-id mismatches
+        # 3. Catch classic meal-title vs food-id mismatches (and missing advertised ingredients)
         mismatch_rules = [
             ("ብሮኮሊ", "V006", "Title mentions broccoli (ብሮኮሊ) but item is V006 (cabbage) — use V010"),
             ("ብርቱካን", "F002", "Title mentions orange (ብርቱካን) but item is F002 (apple) — use F003"),
             ("ፓፓያ", "F004", "Title mentions papaya (ፓፓያ) but item is F004 (mango) — use F005"),
+        ]
+        required_ingredient_rules = [
+            ("ሙዝ", {"F001"}, "Title mentions banana (ሙዝ) but F001 is missing from ingredients"),
+            ("ሶያ", {"P009", "R012"}, "Title mentions soy (ሶያ) but P009/R012 is missing from ingredients"),
+            ("ብሮኮሊ", {"V010"}, "Title mentions broccoli (ብሮኮሊ) but V010 is missing from ingredients"),
+            ("ብርቱካን", {"F003"}, "Title mentions orange (ብርቱካን) but F003 is missing from ingredients"),
+            ("ፓፓያ", {"F005"}, "Title mentions papaya (ፓፓያ) but F005 is missing from ingredients"),
         ]
         for day in core_week:
             dname = day.get("day_name") or ""
             for meal in day.get("meals") or []:
                 mname = str(meal.get("meal_name") or "")
                 fids = {str(it.get("food_id") or "") for it in meal.get("items") or []}
+                rids = {str(it.get("recipe_id") or "") for it in meal.get("items") or []}
+                present = fids | rids
                 for word, bad_fid, msg in mismatch_rules:
                     if word in mname and bad_fid in fids:
                         findings.append(LintFinding(
                             "RULE_TITLE_MATCH", "Meal Title vs Ingredient", LintSeverity.ERROR,
                             f"{dname} {meal.get('source_slot')}: {msg}",
                             {"day": dname, "slot": meal.get("source_slot"), "food_id": bad_fid},
+                        ))
+                for word, req_ids, msg in required_ingredient_rules:
+                    if word in mname and not (present & req_ids):
+                        findings.append(LintFinding(
+                            "RULE_TITLE_MATCH", "Meal Title vs Ingredient", LintSeverity.ERROR,
+                            f"{dname} {meal.get('source_slot')}: {msg}",
+                            {"day": dname, "slot": meal.get("source_slot"), "required": sorted(req_ids)},
+                        ))
+
+        # 4. Dry soy portion realism cap (max 90g dry per single meal)
+        for day in core_week:
+            dname = day.get("day_name") or ""
+            for meal in day.get("meals") or []:
+                for it in meal.get("items") or []:
+                    if str(it.get("food_id") or "") == "P009" and float(it.get("grams") or 0.0) > 90.0:
+                        findings.append(LintFinding(
+                            "RULE_SOY_CAP", "Soy Portion Realism", LintSeverity.WARNING,
+                            f"{dname} {meal.get('source_slot')}: dry soy {float(it['grams']):.0f}g exceeds practical 90g dry max per meal",
+                            {"day": dname, "slot": meal.get("source_slot"), "grams": float(it["grams"])},
                         ))
 
     # -------------------------------------------------------------------------

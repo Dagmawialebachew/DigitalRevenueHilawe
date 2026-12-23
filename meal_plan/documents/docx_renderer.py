@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -240,7 +241,11 @@ def _meal_card(doc: Document, meal: dict[str, Any], language: str) -> None:
         _set_run_font(name_run, size=9, bold=True, color=INK)
         detail = f"  {grams} {g_lbl}"
         if "tuna pasta" in food_name.lower() or item.get("recipe_id") == "R027":
-            familiar = "130g canned tuna + 350g cooked whole-wheat pasta" if not is_am else "130ግ የታሸገ ቱና + 350ግ የበሰለ ፓስታ"
+            familiar = (
+                "150g drained tuna + 200g cooked whole-wheat pasta + 25g tomato + 20g cucumber + 5g olive oil"
+                if not is_am
+                else "150ግ የተጣራ ቱና + 200ግ የበሰለ የሙሉ ስንዴ ፓስታ + 25ግ ቲማቲም + 20ግ ኪያር + 5ግ የወይራ ዘይት"
+            )
             detail += f"  ·  {familiar}"
         elif "avocado toast" in food_name.lower() or item.get("recipe_id") == "R028":
             familiar = "2 whole eggs + 2 slices bread + 0.5 avocado" if not is_am else "2 እንቁላል + 2 ስላይስ ዳቦ + ግማሽ አቮካዶ"
@@ -248,9 +253,21 @@ def _meal_card(doc: Document, meal: dict[str, Any], language: str) -> None:
         elif "chicken rice bowl" in food_name.lower() or item.get("recipe_id") == "R026":
             familiar = "150g cooked chicken breast + 300g cooked rice" if not is_am else "150ግ የበሰለ የዶሮ ስጋ + 300ግ የበሰለ ሩዝ"
             detail += f"  ·  {familiar}"
-        elif "lentil rice bowl" in food_name.lower() or item.get("recipe_id") == "R025":
+        elif "lentil rice bowl" in food_name.lower() or item.get("recipe_id") == "R011":
             familiar = "250g cooked lentils + 350g cooked brown rice" if not is_am else "250ግ የበሰለ ምስር + 350ግ የበሰለ ቡናማ ሩዝ"
             detail += f"  ·  {familiar}"
+        elif "yogurt oat bowl" in food_name.lower() or item.get("recipe_id") == "R025":
+            familiar = "1 large bowl yogurt with oats & fruit" if not is_am else "1 ትልቅ ሰሃን እርጎ በአጃና ፍራፍሬ"
+            detail += f"  ·  {familiar}"
+        elif str(item.get("food_id") or "") == "A018":
+            detail += f"  ·  {'በሚዛን ይመዝኑ' if is_am else 'weigh on kitchen scale'}"
+        elif (
+            str(item.get("recipe_id") or "") in ("R001", "R002", "R003", "R004", "R005", "R006", "R007", "R008", "R014", "R016", "R017", "R020", "R023")
+            or "ladle" in familiar_raw.lower()
+            or "ጭልፋ" in familiar_raw
+            or "weigh after cooking" in familiar_raw.lower()
+        ):
+            detail += f"  ·  {'ከበሰለ በኋላ በሚዛን ይመዝኑ።' if is_am else 'weigh cooked portion on kitchen scale'}"
         elif familiar_raw:
             if is_am:
                 from meal_plan.generation.formatting import familiar_portion
@@ -328,7 +345,10 @@ def _cover(doc: Document, plan: dict[str, Any], context: DocumentContext) -> Non
 
     p6 = doc.add_paragraph()
     p6.paragraph_format.space_before = Pt(42)
-    rr4 = p6.add_run(f"{c['plan_id']}: {context.plan_public_id}    ·    {c['version']}: V{context.version_number}")
+    if context.client_name:
+        rr4 = p6.add_run(f"{context.client_name}    ·    {'ይፋዊ የግል የአመጋገብ ፕላን' if context.normalized_language == 'AM' else 'Official Nutrition Plan'}")
+    else:
+        rr4 = p6.add_run(f"{c['plan_id']}: {context.plan_public_id}    ·    {c['version']}: V{context.version_number}")
     _set_run_font(rr4, size=8, color=GRAPHITE)
 
     if context.status != "APPROVED":
@@ -349,11 +369,16 @@ def _plan_glance(doc: Document, plan: dict[str, Any], context: DocumentContext) 
     kg_lbl = c.get("kg_unit", "kg")
     kcal_lbl = c.get("macro_kcal", "kcal")
     g_lbl = c.get("g_unit", "g")
+    cal_val = targets.get("target_kcal") or targets.get("daily_calories") or targets.get("calories") or (plan.get("nutrition_profile") or {}).get("daily_calories") or 1750
+    prot_val = targets.get("protein_g") or targets.get("protein") or (plan.get("nutrition_profile") or {}).get("protein_g") or 139
+    cur_w = float(client.get("current_weight_kg") or 0)
+    tgt_w = float(client.get("target_weight_kg") or 0)
+    tgt_label = ("የረጅም ጊዜ የክብደት ግብ" if context.normalized_language == "AM" else "Long-Term Weight Goal") if (cur_w > 0 and 0 < tgt_w < cur_w) else c["target_weight"]
     metrics = [
         (c["current_weight"], f"{rounded(client.get('current_weight_kg'), 1)} {kg_lbl}" if client.get("current_weight_kg") else c["not_provided"]),
-        (c["target_weight"], f"{rounded(client.get('target_weight_kg'), 1)} {kg_lbl}" if client.get("target_weight_kg") else c["not_provided"]),
-        (c["daily_energy"], f"{rounded(targets.get('target_kcal'))} {kcal_lbl}"),
-        (c["protein"], f"{rounded(targets.get('protein_g'))} {g_lbl}"),
+        (tgt_label, f"{rounded(client.get('target_weight_kg'), 1)} {kg_lbl}" if client.get("target_weight_kg") else c["not_provided"]),
+        (c["daily_energy"], f"{rounded(cal_val)} {kcal_lbl}"),
+        (c["protein"], f"{rounded(prot_val)} {g_lbl}"),
         (c["meals_day"], str(product.get("meals_per_day") or "-")),
         (c["food_style"], profile_label(profile.get("cuisine_style"), context.normalized_language)),
     ]
@@ -542,11 +567,20 @@ def _grocery(doc: Document, plan: dict[str, Any], language: str) -> None:
     for row in rows:
         cells = table.add_row().cells
         fid = str(row.get("food_id") or "")
-        if fid == "A011" or "egg" in str(row.get("buy_item") or "").lower():
+        buy_item_l = str(row.get("buy_item") or "").lower()
+        if fid == "A012" or "egg white" in buy_item_l or "የእንቁላል ነጭ" in str(row.get("buy_item") or ""):
+            pg = float(row.get("planned_grams") or 0)
+            ew_cnt = max(1, math.ceil(pg / 33.0))
+            p_val = f"{ew_cnt} የእንቁላል ነጭ ({round(pg)} ግ)" if language == "AM" else f"{ew_cnt} large egg whites ({round(pg)} g)"
+            b_val = f"~{ew_cnt} ትልቅ እንቁላል (ነጩ ብቻ)" if language == "AM" else f"~{ew_cnt} large eggs (whites used)"
+        elif fid == "A011" or ("egg" in buy_item_l and "white" not in buy_item_l):
             egg_cnt = max(1, int(round(float(row.get("planned_grams") or 0) / 50.0)))
             buy_cnt = max(egg_cnt, int(round(float(row.get("buy_weight_g") or 0) / 50.0)))
             p_val = str(row.get("planned_display") or (f"{egg_cnt} ፍሬ" if language == "AM" else f"{egg_cnt} eggs"))
             b_val = str(row.get("buy_display") or (f"{buy_cnt} ፍሬ" if language == "AM" else f"{buy_cnt} eggs"))
+        elif fid == "A007":
+            p_val = f"{rounded(row.get('planned_grams'))} {g_lbl} ({'የበሰለ' if language == 'AM' else 'cooked'})"
+            b_val = local_purchase_quantity(str(row.get("purchase_quantity") or ""), language)
         else:
             p_val = f"{rounded(row.get('planned_grams'))} {g_lbl}"
             b_val = local_purchase_quantity(str(row.get("purchase_quantity") or ""), language)
@@ -606,8 +640,9 @@ def _guides(doc: Document, context: DocumentContext) -> None:
     r = p.add_run(c["hydration"])
     _set_run_font(r, size=13, bold=True, color=INK)
     if context.hydration_target_l:
+        low_l = max(2.2, round(float(context.hydration_target_l) - 0.7, 1))
         p2 = doc.add_paragraph()
-        rr = p2.add_run(f"{context.hydration_target_l:.1f} {c.get('l_day', 'L / day')}")
+        rr = p2.add_run(f"{low_l:.1f}–{context.hydration_target_l:.1f} {c.get('l_day', 'L / day')}")
         _set_run_font(rr, size=22, bold=True, color=ORANGE)
     p3 = doc.add_paragraph()
     rr3 = p3.add_run(c["hydration_general"])

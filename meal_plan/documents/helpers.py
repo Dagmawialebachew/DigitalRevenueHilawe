@@ -68,7 +68,7 @@ def local_food_name(food_id: str, default_name: str, language: str) -> str:
     if food_id in ("A005", "A006", "A019", "A020") and ("raw" in d_lower or "ጥሬ" in d_lower or "cut" in d_lower):
         return "የቱርክ ደረት ስጋ (ጥሬ)" if is_am else "Turkey breast (Raw)"
     if food_id == "A007" and ("raw" in d_lower or "ጥሬ" in d_lower):
-        return "ጥሬ አሳ (የተጸዳ)" if is_am else "Tilapia fillet (Raw)"
+        return "የቲላፒያ ዓሣ (የተጠበሰ / የበሰለ)" if is_am else "Grilled tilapia (Cooked portion)"
     if food_id == "P007":
         return "ፉል / ባቄላ (የበሰለ)" if is_am else "Cooked ful / fava beans"
     if food_id == "A015":
@@ -201,11 +201,13 @@ def local_purchase_quantity(quantity: str, language: str) -> str:
     raw = str(quantity or "").strip()
     if str(language).upper() != "AM":
         res = raw.replace("ኪ.ግ", "kg").replace("ግ", "g")
+        res = re.sub(r"~(?=\S)", "~ ", res)
         return sanitize_display_text(res)
     res = re.sub(r"\bkg\s+dry\b", "ኪ.ግ ጥሬ", raw, flags=re.I)
     res = re.sub(r"\bg\s+dry\b", "ግ ጥሬ", res, flags=re.I)
     res = re.sub(r"\bkg\b", "ኪ.ግ", res, flags=re.I)
     res = re.sub(r"\bg\b", "ግ", res, flags=re.I)
+    res = re.sub(r"~(?=\S)", "~ ", res)
     return res
 
 
@@ -327,6 +329,47 @@ def format_swap_text(meal: Any, swap_item: dict[str, Any], is_am: bool = True) -
             familiar = str(swap_item.get("familiar_guidance") or swap_item.get("familiar") or "").strip()
 
     g_unit = "ግ" if is_am else "g"
+    for_fid = str(swap_item.get("for_food_id") or "")
+    if fid == "C011" and for_fid == "C001":
+        # Ethiopian FCT white-teff injera to boiled white-fleshed sweet potato:
+        # 60g injera ≈ 70g, 120g ≈ 140g
+        inj_item = next((it for it in (meal.get("items") or []) if str(it.get("food_id") or "") == "C001"), None)
+        inj_g = float((inj_item or {}).get("grams") or 120.0)
+        grams_val = float(max(70.0, round((inj_g / 60.0) * 70.0)))
+        if grams_val >= 280.0:
+            familiar = "2 መካከለኛ ነጭ ስኳር ድንች" if is_am else "2 medium white sweet potatoes"
+        elif grams_val >= 200.0:
+            familiar = "1 ከግማሽ መካከለኛ ነጭ ስኳር ድንች" if is_am else "1 ½ medium white sweet potatoes"
+        elif grams_val >= 130.0:
+            familiar = "1 መካከለኛ ነጭ ስኳር ድንች" if is_am else "1 medium white sweet potato"
+        else:
+            familiar = "ግማሽ መካከለኛ ነጭ ስኳር ድንች" if is_am else "½ medium white sweet potato"
+    elif fid == "C011" and for_fid in ("C003", "C004"):
+        # Ethiopian FCT cooked white rice to boiled white-fleshed sweet potato:
+        # 110g rice ≈ 100g, 250g rice ≈ 227g
+        rice_item = next((it for it in (meal.get("items") or []) if str(it.get("food_id") or "") in ("C003", "C004")), None)
+        rice_g = float((rice_item or {}).get("grams") or 110.0)
+        grams_val = float(max(50.0, round(rice_g * (100.0 / 110.0))))
+        if grams_val >= 210.0:
+            familiar = "1 ከግማሽ መካከለኛ ነጭ ስኳር ድንች" if is_am else "1 ½ medium white sweet potatoes"
+        elif grams_val >= 130.0:
+            familiar = "1 መካከለኛ ነጭ ስኳር ድንች" if is_am else "1 medium white sweet potato"
+        else:
+            familiar = "1 ትንሽ ነጭ ስኳር ድንች" if is_am else "1 small white sweet potato"
+    elif for_fid == "A018" and fid == "A011":
+        # Match EPHI plain ayib protein (16.2 g / 100 g) using 2 whole eggs (100 g = 12.6 g P)
+        # plus cooked egg whites (0.124 g P / g): 100 g -> ~25 g P, 130 g -> ~29 g P, 160 g -> ~32 g P
+        import math
+        ayib_item = next((it for it in (meal.get("items") or []) if str(it.get("food_id") or "") == "A018"), None)
+        ayib_g = float((ayib_item or {}).get("grams") or 140.0)
+        ayib_p = ayib_g * 0.162
+        ew_g = max(80, int(math.ceil(max(0.0, ayib_p - 12.6) / 0.124 / 10.0) * 10))
+        swap_p = int(round(12.6 + ew_g * 0.124))
+        prefix = "🔄 የአይብ ተቀያሪ፦ " if is_am else "🔄 Ayib Swap: "
+        if is_am:
+            return f"{prefix}የተቀቀለ 2 እንቁላል (100 ግ) + {ew_g} ግ የእንቁላል ነጭ (~{swap_p} ግ ፕሮቲን)"
+        return f"{prefix}2 whole eggs (100 g) + {ew_g} g cooked egg whites (~{swap_p} g protein)"
+
     swap_qty = f"{round(float(grams_val))} {g_unit}"
 
     if familiar:

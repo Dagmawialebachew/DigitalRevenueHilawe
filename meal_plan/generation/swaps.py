@@ -79,8 +79,14 @@ def build_exchange_options(
             elif cand_id in ("C008", "C009"):
                 sg = min(100.0, max(30.0, sg))
             elif cand_id in ("C010", "C011"):
-                if cand_id == "C011" and food_id in ("C003", "C004"):
-                    sg = 200.0 if base_grams <= 240.0 else 250.0
+                if cand_id == "C011" and food_id == "C001":
+                    # Ethiopian FCT white-teff injera to boiled white-fleshed sweet potato:
+                    # 60g injera ≈ 70g, 120g ≈ 140g, 180g ≈ 210g, 240g ≈ 280g
+                    sg = float(max(70.0, round((base_grams / 60.0) * 70.0)))
+                elif cand_id == "C011" and food_id in ("C003", "C004"):
+                    # Ethiopian FCT cooked white rice to boiled white-fleshed sweet potato:
+                    # 110g rice ≈ 100g, 250g rice ≈ 227g
+                    sg = float(max(50.0, round(base_grams * (100.0 / 110.0))))
                 else:
                     sg = min(300.0, max(50.0, sg))
             else:
@@ -113,8 +119,10 @@ def build_exchange_options(
                 fam_am, fam_en = "1 ከግማሽ መካከለኛ የተጠቀለለ እንጀራ", "1 ½ medium rolled piece"
             elif rolls <= 2.0:
                 fam_am, fam_en = "2 መካከለኛ የተጠቀለለ እንጀራ", "2 medium rolled pieces"
+            elif abs(rolls - 2.5) < 0.01:
+                fam_am, fam_en = "2 ከግማሽ መካከለኛ የተጠቀለለ እንጀራ", "2 ½ medium rolled pieces"
             else:
-                fam_am, fam_en = f"{int(rolls)} መካከለኛ የተጠቀለለ እንጀራ", f"{int(rolls)} medium rolled pieces"
+                fam_am, fam_en = f"{rolls:g} መካከለኛ የተጠቀለለ እንጀራ", f"{rolls:g} medium rolled pieces"
         elif cand_id == "A011":
             cnt = max(1, int(round(sg / 50.0)))
             fam_am, fam_en = f"{cnt} ፍሬ", f"{cnt} whole eggs"
@@ -124,7 +132,16 @@ def build_exchange_options(
             slices = round((sg / 40.0) * 2) / 2
             fam_am, fam_en = f"{slices:g} መካከለኛ ስላይስ ዳቦ", f"{slices:g} slices whole-wheat bread"
         elif cand_id == "C007":
-            fam_am, fam_en = "በግምት ግማሽ ሲኒ አጃ (ደረቅ)", "about ½ cup oats (dry)"
+            if sg >= 90:
+                fam_am, fam_en = "በግምት 1 ከሩብ ሲኒ አጃ (ጥሬ)", "about 1 ¼ cups oats (dry)"
+            elif sg >= 72:
+                fam_am, fam_en = "1 ሲኒ አጃ (ጥሬ)", "1 cup oats (dry)"
+            elif sg >= 52:
+                fam_am, fam_en = "ሶስት አራተኛ ሲኒ አጃ (ጥሬ)", "¾ cup oats (dry)"
+            elif sg >= 35:
+                fam_am, fam_en = "ግማሽ ሲኒ አጃ (ጥሬ)", "½ cup oats (dry)"
+            else:
+                fam_am, fam_en = "ሩብ ሲኒ አጃ (ጥሬ)", "¼ cup oats (dry)"
         elif cand_id == "C020":
             cakes = max(1, round(sg / 10.0))
             fam_am, fam_en = f"{cakes} የሩዝ ኬክ", f"{cakes} rice cakes"
@@ -138,13 +155,11 @@ def build_exchange_options(
             else:
                 fam_am, fam_en = "በግምት ግማሽ መካከለኛ ድንች", "about ½ medium potato"
         elif cand_id == "C011":
-            if sg >= 260:
+            if sg >= 310:
                 fam_am, fam_en = "2 መካከለኛ ስኳር ድንች", "2 medium sweet potatoes"
             elif sg >= 230:
                 fam_am, fam_en = "1 ከግማሽ መካከለኛ ስኳር ድንች", "1 ½ medium sweet potatoes"
-            elif sg >= 170:
-                fam_am, fam_en = "1 ከሩብ መካከለኛ ስኳር ድንች", "1 ¼ medium sweet potatoes"
-            elif sg >= 120:
+            elif sg >= 150:
                 fam_am, fam_en = "1 መካከለኛ ስኳር ድንች", "1 medium sweet potato"
             else:
                 fam_am, fam_en = "ግማሽ መካከለኛ ስኳር ድንች", "½ medium sweet potato"
@@ -438,12 +453,13 @@ def build_exchange_options(
                     if safe:
                         sg, fam_am, fam_en = _calc_swap_grams_and_familiar(fallback_fid, cand)
                         if fallback_fid == "C011":
-                            if base_grams <= 220.0:
-                                sg = 200.0
-                                fam_am, fam_en = "1 ከሩብ መካከለኛ ስኳር ድንች", "1 ¼ medium sweet potatoes"
-                            elif base_grams >= 280.0:
-                                sg = 250.0
-                                fam_am, fam_en = "1 ከግማሽ መካከለኛ ስኳር ድንች", "1 ½ medium sweet potatoes"
+                            sg = float(max(50.0, round(base_grams * (100.0 / 110.0))))
+                            if sg >= 210.0:
+                                fam_am, fam_en = "1 ከግማሽ መካከለኛ ነጭ ስኳር ድንች", "1 ½ medium white sweet potatoes"
+                            elif sg >= 130.0:
+                                fam_am, fam_en = "1 መካከለኛ ነጭ ስኳር ድንች", "1 medium white sweet potato"
+                            else:
+                                fam_am, fam_en = "1 ትንሽ ነጭ ስኳር ድንች", "1 small white sweet potato"
                         cand_macros = {
                             "kcal": float(cand.get("kcal / 100 g") or 0) * (sg / 100.0),
                             "protein": float(cand.get("Protein / 100 g") or 0) * (sg / 100.0),

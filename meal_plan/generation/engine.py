@@ -264,7 +264,7 @@ def _build_meal(
                     elif "lentil rice bowl" in recipe_item.food_name.lower() or target_rid == "R025":
                         recipe_item.familiar = "250g cooked lentils + 350g cooked brown rice"
                     elif "tuna pasta" in recipe_item.food_name.lower() or target_rid == "R027":
-                        recipe_item.familiar = "130g canned tuna + 350g cooked whole-wheat pasta"
+                        recipe_item.familiar = "150g drained tuna + 200g cooked whole-wheat pasta + 25g tomato + 20g cucumber + 5g olive oil"
                     elif target_rid in ("R001", "R002", "R003", "R004", "R005", "R006", "R007", "R008", "R014", "R016", "R017", "R020", "R023") or any(w in recipe_item.food_name.lower() for w in ("wot", "alicha", "minchet", "shiro", "misir", "dinich")):
                         recipe_item.familiar = "weigh after cooking"
                     else:

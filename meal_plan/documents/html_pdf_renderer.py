@@ -1278,6 +1278,12 @@ def build_rotation_html(plan: dict[str, Any], context: DocumentContext, c: dict[
 
     duration_days = int((plan.get("product") or {}).get("duration_days") or 7)
     total_weeks = max(1, duration_days // 7)
+    train_days = int(
+        (plan.get("profile_summary") or {}).get("training_days_per_week")
+        or (plan.get("answers") or {}).get("training_days_per_week")
+        or 3
+    )
+    train_days = max(1, min(7, train_days))
 
     all_phase_cards = [
         {
@@ -1307,7 +1313,7 @@ def build_rotation_html(plan: dict[str, Any], context: DocumentContext, c: dict[
             "sub": "የ3ኛ ሳምንት ግምገማ" if is_am else "Week 3 Trend Review",
             "bullets": [
                 "የ2–3 ሳምንታት የጠዋት ክብደትና የወገብ አማካይ ለውጥን መገምገም።" if is_am else "Review 2–3 week averages of morning weight, waist, steps, and energy.",
-                "ውጤት እየቀጠለ ከሆነ ካሎሪውን ማስቀጠል፤ ከቆመ ብቻ 100–150 ኪ.ካሎሪ መቀነስ።" if is_am else "Keep current calories if trending down; trim 100–150 kcal only if flat.",
+                "ውጤት እየቀጠለ ከሆነ ካሎሪውን ማስቀጠል፤ ለ2–3 ሳምንታት ከቆመ ከአሰልጣኝዎ ማረጋገጫ በኋላ ብቻ 100–150 ኪ.ካሎሪ መቀነስ።" if is_am else "Keep current calories if trending down; only trim 100–150 kcal after coach approval if flat for 2–3 weeks.",
             ],
         },
         {
@@ -1591,7 +1597,11 @@ def build_day_html(
 
             # Sub-recipe clarity for composite items
             if "tuna pasta" in name.lower() or item.get("recipe_id") == "R027":
-                familiar_str = "130g canned tuna + 350g cooked whole-wheat pasta" if not is_am else "130ግ የታሸገ ቱና + 350ግ የበሰለ ፓስታ"
+                familiar_str = (
+                    "150g drained tuna + 200g cooked whole-wheat pasta + 25g tomato + 20g cucumber + 5g olive oil"
+                    if not is_am
+                    else "150ግ የተጣራ ቱና + 200ግ የበሰለ የሙሉ ስንዴ ፓስታ + 25ግ ቲማቲም + 20ግ ኪያር + 5ግ የወይራ ዘይት"
+                )
             elif "avocado toast" in name.lower() or item.get("recipe_id") == "R028":
                 familiar_str = "2 whole eggs + 2 slices bread + 0.5 avocado" if not is_am else "2 እንቁላል + 2 ስላይስ ዳቦ + ግማሽ አቮካዶ"
             elif "chicken rice bowl" in name.lower() or item.get("recipe_id") == "R026":
@@ -1770,6 +1780,12 @@ def build_checkin_worksheet_html(
 
     duration_days = int((plan.get("product") or {}).get("duration_days") or 7)
     total_weeks = max(1, duration_days // 7)
+    train_days = int(
+        (plan.get("profile_summary") or {}).get("training_days_per_week")
+        or (plan.get("answers") or {}).get("training_days_per_week")
+        or 3
+    )
+    train_days = max(1, min(7, train_days))
 
     milestones_data = [
         {
@@ -1828,7 +1844,7 @@ def build_checkin_worksheet_html(
             <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">⚖️ <strong>{w_lbl}</strong> <span class="worksheet-line"></span> {kg_lbl}</div>
             <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">📏 <strong>{waist_lbl}</strong> <span class="worksheet-line"></span> {cm_lbl}</div>
             <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">🚶 <strong>{steps_lbl}</strong> <span class="worksheet-line"></span></div>
-            <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">🏋️ <strong>{train_lbl}</strong> <span class="worksheet-line"></span> / 7</div>
+            <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">🏋️ <strong>{train_lbl}</strong> <span class="worksheet-line"></span> / {train_days}</div>
             <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">🎯 <strong>{adh_lbl}</strong> <span class="worksheet-line"></span> %</div>
             <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">😴 <strong>{sleep_lbl}</strong> <span class="worksheet-line"></span></div>
             <div class="worksheet-field" style="font-size: 9.2px; margin-bottom: 1.3mm;">🍽️ <strong>{hunger_lbl}</strong> <span class="worksheet-line"></span> / <span class="worksheet-line"></span></div>
