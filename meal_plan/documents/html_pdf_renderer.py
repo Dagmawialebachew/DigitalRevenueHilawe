@@ -176,7 +176,7 @@ _DAILY_COACH_TIPS_AM = [
     },
     {
         "title": "የቀኑ የህላዌ ወርቃማ ምክር · አትክልቶች እና የፋይበር ጥንካሬ",
-        "text": "በምሳ እና በእራትዎ ላይ የተካተቱት ጎመን፣ ፎሶሊያና ሰላጣዎች ሆድ እንዳይደነድን እና የምግብ ስርዓትዎ ሚዛናዊ እንዲሆን ከፍተኛ አስተዋጽኦ ያደርጋሉ። በቂ ፋይበር የሙሉነት ስሜትን ያረዝማል።",
+        "text": "በምሳ እና በእራትዎ ላይ የተካተቱት ትኩስ አትክልቶችና ሰላጣዎች ሆድ እንዳይደነድን እና የምግብ ስርዓትዎ ሚዛናዊ እንዲሆን ከፍተኛ አስተዋጽኦ ያደርጋሉ። በቂ ፋይበር የሙሉነት ስሜትን ያረዝማል።",
     },
     {
         "title": "የቀኑ የህላዌ ወርቃማ ምክር · እንቅልፍ እና የሰውነት ማገገም",
@@ -1169,21 +1169,23 @@ def _build_dynamic_recipes_table_html(plan: dict[str, Any], is_am: bool, c: dict
     g_u = c.get("g_unit", "ግ" if is_am else "g")
     # Standardized recipe catalog (ingredients, oil, yield, serving, short method)
     RECIPES: dict[str, tuple[str, str, str, str, str, str]] = {
-        "R001": ("ሽሮ ወጥ", "Shiro Wot", "200 ግ ሽሮ ዱቄት + 300 ግ ሽንኩርት + 200 ግ ቲማቲም + 50 ግ ፔስት + 30 ግ ዘይት + 10 ግ በርበሬ", "200g shiro flour + 300g onion + 200g tomato + 50g paste + 30g oil + 10g berbere", f"900 {g_u}", f"225 {g_u}"),
-        "R002": ("ምስር ወጥ", "Misir Wot", "800 ግ የበሰለ ምስር + 250 ግ ሽንኩርት + 180 ግ ቲማቲም + 10 ግ ነጭ ሽንኩርት + 25 ግ ዘይት + 12 ግ በርበሬ", "800g cooked lentils + 250g onion + 180g tomato + 10g garlic + 25g oil + 12g berbere", f"1,200 {g_u}", f"300 {g_u}"),
-        "R009": ("የጾም ፉል", "Fasting Ful Bowl", "800 ግ የበሰለ ባቄላ + 150 ግ ቲማቲም + 100 ግ ሽንኩርት + 40 ግ ቃሪያ + 15 ግ ዘይት + 25 ግ ሎሚ", "800g cooked fava beans + 150g tomato + 100g onion + 40g pepper + 15g oil + 25g lemon", f"1,100 {g_u}", f"275 {g_u}"),
-        "R015": ("የተጠበሰ የቲላፒያ ዓሣ", "Grilled Tilapia Fillet", "800 ግ የበሰለ ቲላፒያ + 10 ግ የወይራ ዘይት + 30 ግ ሎሚ", "800g cooked tilapia + 10g olive oil + 30g lemon juice", f"840 {g_u}", f"210 {g_u}"),
-        "R017": ("የበሬ ስጋ ወጥ", "Siga Wot", "800 ግ የበሰለ ቀይ ስጋ + 550 ግ ሽንኩርት + 180 ግ ቲማቲም + 30 ግ ዘይት + 20 ግ በርበሬ + 10 ግ ነጭ ሽንኩርት", "800g cooked lean beef + 550g onion + 180g tomato + 30g oil + 20g berbere + 10g garlic", f"1,700 {g_u}", f"300 {g_u}"),
-        "R018": ("የበሬ ስጋ ጥብስ", "Beef Tibs", "800 ግ የበሰለ ቀይ ስጋ + 160 ግ ሽንኩርት + 140 ግ ቃሪያ + 80 ግ ቲማቲም + 30 ግ ዘይት + 8 ግ ነጭ ሽንኩርት", "800g cooked lean beef + 160g onion + 140g pepper + 80g tomato + 30g oil + 8g garlic", f"1,200 {g_u}", f"250 {g_u}"),
-        "R020": ("ምንቸት አብሽ", "Minchet Abish", "800 ግ የተፈጨ ቀይ ስጋ + 350 ግ ሽንኩርት + 160 ግ ቲማቲም + 30 ግ ዘይት + 15 ግ በርበሬ + 10 ግ ነጭ ሽንኩርት", "800g lean ground beef + 350g onion + 160g tomato + 30g oil + 15g berbere + 10g garlic", f"1,400 {g_u}", f"280 {g_u}"),
-        "R021": ("የእንቁላል ፍርፍር", "Egg Firfir", "400 ግ የተቀቀለ እንቁላል + 400 ግ እንጀራ + 150 ግ ሽንኩርት + 180 ግ ቲማቲም + 20 ግ ዘይት + 10 ግ በርበሬ", "400g boiled eggs + 400g injera + 150g onion + 180g tomato + 20g oil + 10g berbere", f"1,200 {g_u}", f"300 {g_u}"),
-        "R023": ("ቀይ ወጥ", "Beef Key Wot", "700 ግ የበሰለ ቀይ ስጋ + 400 ግ ድንች + 250 ግ ሽንኩርት + 150 ግ ካሮት + 20 ግ ዘይት + 8 ግ ነጭ ሽንኩርት", "700g cooked lean beef + 400g potato + 250g onion + 150g carrot + 20g oil + 8g garlic", f"1,600 {g_u}", f"320 {g_u}"),
-        "R027": ("የቱና ፓስታ", "Tuna Pasta", "600 ግ የታሸገ ቱና (በውሃ) + 800 ግ የሙሉ ስንዴ ፓስታ (የበሰለ) + 100 ግ ቲማቲም + 80 ግ ኪያር + 20 ግ የወይራ ዘይት", "600g canned tuna (in water) + 800g cooked whole-wheat pasta + 100g tomato + 80g cucumber + 20g olive oil", f"1,600 {g_u}", f"400 {g_u}"),
+        "R001": ("ሽሮ ወጥ", "Shiro Wot", "1 ድስት (900 ግ)፦ 200 ግ ሽሮ ዱቄት + 300 ግ ሽንኩርት + 200 ግ ቲማቲም + 50 ግ ፔስት + 30 ግ ዘይት + 10 ግ በርበሬ | 1 ድርሻ (225 ግ)፦ 50 ግ ሽሮ + 75 ግ ሽንኩርት + 50 ግ ቲማቲም + 12 ግ ፔስት + 7 ግ ዘይት", "Batch (900g): 200g shiro + 300g onion + 200g tomato + 50g paste + 30g oil | 1 srv (225g): 50g shiro + 75g onion + 50g tomato + 12g paste + 7g oil", f"900 {g_u}", f"225 {g_u}"),
+        "R002": ("ምስር ወጥ", "Misir Wot", "1 ድስት (1,200 ግ)፦ 800 ግ የበሰለ ምስር + 250 ግ ሽንኩርት + 180 ግ ቲማቲም + 25 ግ ዘይት + 40 ግ ፔስት + 12 ግ በርበሬ | 1 ድርሻ (300 ግ)፦ 200 ግ ምስር + 62 ግ ሽንኩርት + 45 ግ ቲማቲም + 10 ግ ፔስት + 6 ግ ዘይት", "Batch (1,200g): 800g cooked lentils + 250g onion + 180g tomato + 40g paste + 25g oil | 1 srv (300g): 200g lentils + 62g onion + 45g tomato + 10g paste + 6g oil", f"1,200 {g_u}", f"300 {g_u}"),
+        "R009": ("የጾም ፉል", "Fasting Ful Bowl", "1 ድስት (1,100 ግ)፦ 800 ግ የበሰለ ባቄላ + 150 ግ ቲማቲም + 100 ግ ሽንኩርት + 40 ግ ቃሪያ + 15 ግ ዘይት + 25 ግ ሎሚ | 1 ድርሻ (275 ግ)፦ 200 ግ ባቄላ + 38 ግ ቲማቲም + 25 ግ ሽንኩርት + 10 ግ ቃሪያ + 4 ግ ዘይት", "Batch (1,100g): 800g fava beans + 150g tomato + 100g onion + 40g pepper + 15g oil | 1 srv (275g): 200g beans + 38g tomato + 25g onion + 10g pepper + 4g oil", f"1,100 {g_u}", f"275 {g_u}"),
+        "R012": ("የሶያ ጥብስ", "Soy Tibs", "1 ድርሻ (75–80 ግ ደረቅ ሶያ)፦ ከመዘፈቁ በፊት ደረቁን ይመዝኑ፣ በሙቅ ውሃ 10 ደቂቃ ዘፍቀው ይጭመቁ፤ 60 ግ ሽንኩርት + 40 ግ ቃሪያ + 10 ግ ዘይት + ቅመም", "1 serving (75–80g dry soy): Weigh dry before soaking, soak 10 min in hot water & squeeze dry; sauté with 60g onion + 40g pepper + 10g oil", f"~260 {g_u}", f"75–80 {g_u} ደረቅ"),
+        "R015": ("የተጠበሰ የቲላፒያ ዓሣ", "Grilled Tilapia Fillet", "1 ድስት (840 ግ)፦ 800 ግ የበሰለ ቲላፒያ + 10 ግ የወይራ ዘይት + 30 ግ ሎሚ | 1 ድርሻ (210–220 ግ)፦ 200–210 ግ ዓሣ + 3 ግ ዘይት + 8 ግ ሎሚ", "Batch (840g): 800g cooked tilapia + 10g olive oil + 30g lemon | 1 srv (210–220g): 200–210g fish + 3g oil + 8g lemon", f"840 {g_u}", f"210 {g_u}"),
+        "R017": ("የበሬ ስጋ ወጥ", "Siga Wot", "1 ድስት (1,700 ግ)፦ 800 ግ ስጋ + 550 ግ ሽንኩርት + 180 ግ ቲማቲም + 30 ግ ዘይት + 20 ግ በርበሬ | 1 ድርሻ (300 ግ)፦ 140 ግ ስጋ + 97 ግ ሽንኩርት + 32 ግ ቲማቲም + 5 ግ ዘይት", "Batch (1,700g): 800g beef + 550g onion + 180g tomato + 30g oil | 1 srv (300g): 140g beef + 97g onion + 32g tomato + 5g oil", f"1,700 {g_u}", f"300 {g_u}"),
+        "R018": ("የበሬ ስጋ ጥብስ", "Beef Tibs", "1 ድስት (1,200 ግ)፦ 800 ግ ስጋ + 160 ግ ሽንኩርት + 140 ግ ቃሪያ + 80 ግ ቲማቲም + 30 ግ ዘይት | 1 ድርሻ (250 ግ)፦ 167 ግ ስጋ + 33 ግ ሽንኩርት + 29 ግ ቃሪያ + 17 ግ ቲማቲም + 6 ግ ዘይት", "Batch (1,200g): 800g beef + 160g onion + 140g pepper + 80g tomato + 30g oil | 1 srv (250g): 167g beef + 33g onion + 29g pepper + 6g oil", f"1,200 {g_u}", f"250 {g_u}"),
+        "R020": ("ምንቸት አብሽ", "Minchet Abish", "1 ድስት (1,400 ግ)፦ 800 ግ የተፈጨ ስጋ + 350 ግ ሽንኩርት + 160 ግ ቲማቲም + 30 ግ ዘይት + 15 ግ በርበሬ | 1 ድርሻ (260 ግ)፦ 149 ግ ስጋ + 65 ግ ሽንኩርት + 30 ግ ቲማቲም + 6 ግ ዘይት", "Batch (1,400g): 800g lean ground beef + 350g onion + 160g tomato + 30g oil | 1 srv (260g): 149g beef + 65g onion + 30g tomato + 6g oil", f"1,400 {g_u}", f"260 {g_u}"),
+        "R021": ("የእንቁላል ፍርፍር", "Egg Firfir", "1 ድስት (1,200 ግ)፦ 400 ግ እንቁላል + 400 ግ እንጀራ + 150 ግ ሽንኩርት + 180 ግ ቲማቲም + 20 ግ ዘይት | 1 ድርሻ (260 ግ)፦ 87 ግ እንቁላል + 87 ግ እንጀራ + 33 ግ ሽንኩርት + 39 ግ ቲማቲም + 4 ግ ዘይት", "Batch (1,200g): 400g eggs + 400g injera + 150g onion + 180g tomato + 20g oil | 1 srv (260g): 87g eggs + 87g injera + 33g onion + 39g tomato + 4g oil", f"1,200 {g_u}", f"260 {g_u}"),
+        "R023": ("ቀይ ወጥ", "Beef Key Wot", "1 ድስት (1,600 ግ)፦ 700 ግ ስጋ + 400 ግ ድንች + 250 ግ ሽንኩርት + 150 ግ ካሮት + 20 ግ ዘይት | 1 ድርሻ (320 ግ)፦ 140 ግ ስጋ + 80 ግ ድንች + 50 ግ ሽንኩርት + 30 ግ ካሮት + 4 ግ ዘይት", "Batch (1,600g): 700g beef + 400g potato + 250g onion + 150g carrot + 20g oil | 1 srv (320g): 140g beef + 80g potato + 50g onion + 30g carrot + 4g oil", f"1,600 {g_u}", f"320 {g_u}"),
+        "R027": ("የቱና ፓስታ", "Tuna Pasta", "1 ድስት (1,600 ግ)፦ 600 ግ ቱና + 800 ግ ፓስታ + 100 ግ ቲማቲም + 80 ግ ኪያር + 20 ግ ዘይት | 1 ድርሻ (400 ግ)፦ 150 ግ የተጣራ ቱና + 200 ግ ፓስታ + 25 ግ ቲማቲም + 20 ግ ኪያር + 5 ግ ዘይት", "Batch (1,600g): 600g tuna + 800g pasta + 100g tomato + 80g cucumber + 20g oil | 1 srv (400g): 150g tuna + 200g pasta + 25g tomato + 20g cucumber + 5g oil", f"1,600 {g_u}", f"400 {g_u}"),
     }
     METHODS_AM = {
         "R001": "ሽንኩርትና ቲማቲም በዘይት ጠብሰው፣ ዱቄቱን በውሃ እያበጠሩ 15 ደቂቃ ያብስሉ።",
         "R002": "ሽንኩርት፣ በርበሬና ቲማቲም ጠብሰው ምስሩን ጨምረው 20 ደቂቃ ያንተከትኩ።",
         "R009": "ባቄላውን አፍልተው፣ ቲማቲም፣ ሽንኩርት፣ ቃሪያ፣ ዘይትና ሎሚ ቀላቅለው ያቅርቡ።",
+        "R012": "ደረቅ ሶያውን መዝነው በሙቅ ውሃ ዘፍቀው ይጭመቁ፤ ከሽንኩርት፣ ቃሪያና ዘይት ጋር 6–8 ደቂቃ ይጥበሱ።",
         "R015": "ዓሣውን በሎሚና ትንሽ ዘይት ቀብተው በምጣድ ወይም መጋገሪያ 6–8 ደቂቃ ይጥበሱ።",
         "R017": "ሽንኩርቱንና በርበሬውን አብስለው ስጋውን ጨምረው በዝቅተኛ እሳት ያብስሉ።",
         "R018": "ስጋውን በመጠነኛ ዘይትና ሽንኩርት በከፍተኛ እሳት 8–10 ደቂቃ ይጥበሱ።",
@@ -1196,6 +1198,7 @@ def _build_dynamic_recipes_table_html(plan: dict[str, Any], is_am: bool, c: dict
         "R001": "Sauté onion & tomato in oil, whisk in shiro flour with water, simmer 15 min.",
         "R002": "Cook onion, berbere & tomato, add lentils, simmer 20 min.",
         "R009": "Warm fava beans, mash lightly, top with diced tomato, onion, pepper, oil & lemon.",
+        "R012": "Weigh dry soy, soak 10 min in hot water, squeeze dry, sear with onion, pepper & oil 6–8 min.",
         "R015": "Brush fillet with lemon & oil, grill or pan-sear 6–8 min until flaky.",
         "R017": "Simmer onion & berbere in oil, add lean beef, cook until tender.",
         "R018": "Sear lean beef with onion, pepper & oil over medium-high heat 8–10 min.",
@@ -1205,12 +1208,18 @@ def _build_dynamic_recipes_table_html(plan: dict[str, Any], is_am: bool, c: dict
         "R027": "Toss cooked pasta with drained tuna, tomato, cucumber & olive oil.",
     }
     used_rids: list[str] = []
+    has_soy = False
     for d in plan.get("core_week") or []:
         for m in d.get("meals") or []:
             for it in m.get("items") or []:
                 rid = str(it.get("recipe_id") or "")
+                fid = str(it.get("food_id") or "")
+                if fid == "P009":
+                    has_soy = True
                 if rid in RECIPES and rid not in used_rids:
                     used_rids.append(rid)
+    if has_soy and "R012" not in used_rids:
+        used_rids.append("R012")
     if not used_rids:
         used_rids = ["R001", "R002", "R023"]
     rows = []
@@ -1555,8 +1564,10 @@ def build_day_html(
                 elif fid == "C020":
                     cakes = max(1, int(round(raw_grams / 10.0)))
                     familiar_str = f"{cakes} የሩዝ ኬክ" if is_am else (f"{cakes} rice cake" if cakes == 1 else f"{cakes} rice cakes")
-                elif fid == "A018":
-                    familiar_str = "በሚዛን ይመዝኑ" if is_am else "weigh on kitchen scale"
+                elif fid in ("A016", "A018"):
+                    familiar_str = "በሚዛን ይመዝኑ።" if is_am else "weigh on kitchen scale"
+                elif fid == "P009":
+                    familiar_str = "ከመዘፈቁ በፊት በደረቁ ይመዝኑ።" if is_am else "weigh dry before soaking"
                 elif fid in ("T001", "T002"):
                     if raw_grams <= 6.0:
                         familiar_str = "about 1 teaspoon" if not is_am else "1 የሻይ ማንኪያ"
@@ -1634,6 +1645,7 @@ def build_day_html(
                 m_nest2 = re.search(r"\((በግምት\s*[^)]+)\)", familiar_str)
                 if m_nest2:
                     familiar_str = m_nest2.group(1).strip()
+                familiar_str = re.sub(r"^በግምት\s*\d+\s+(?=(?:ከመዘፈቁ|በሚዛን|ከበሰለ))", "", familiar_str).strip()
                 line_html = f'<div class="meal-item-line">• <strong>{escape(name)}</strong> — {grams} <span style="color: #64748B;">({escape(familiar_str)})</span></div>'
             else:
                 line_html = f'<div class="meal-item-line">• <strong>{escape(name)}</strong> — {grams}</div>'
@@ -1808,8 +1820,8 @@ def build_checkin_worksheet_html(
         },
         {
             "color": "#7E22CE",
-            "title": "ሳምንት 04 · ቀን 30 የመጨረሻ ግምገማ" if is_am else "Week 04 · Day 30 Final Check-In",
-            "badge": "ምዕራፍ 4" if is_am else "Phase 4",
+            "title": "ቀን 30 · የመጨረሻ ግምገማ" if is_am else "Day 30 · Final Assessment",
+            "badge": "ማጠቃለያ" if is_am else "Final",
             "badge_bg": "#F3E8FF", "badge_fg": "#7E22CE",
         },
     ]

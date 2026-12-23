@@ -114,10 +114,39 @@ def build_grocery(weekly_food_grams: dict[str, float], dataset: HilaweDataset) -
             continue
 
         cat = _standard_category(str(food.get("Category") or ""))
-        planned_rounded = math.ceil(planned / 10) * 10
+        planned_rounded = round(planned, 1) if abs(planned - round(planned)) >= 0.05 and planned < 50 else int(round(planned))
 
         # 1. Eggs: Standard retail carton procurement
-        if fid == "A011" or "egg" in str(food.get("Food Name", "")).lower():
+        if fid == "A012" or "egg white" in str(food.get("Food Name", "")).lower():
+            # Large egg white averages ~33g (e.g. 315g ≈ 10 large egg whites)
+            whites_count = max(1, math.ceil(planned / 33.0))
+            planned_g = float(round(planned / 5.0) * 5)
+            purchase_qty_en = f"{whites_count} large egg whites (~{whites_count} eggs)"
+            purchase_qty_am = f"{whites_count} የእንቁላል ነጭ (ከ{whites_count} ፍሬ እንቁላል)"
+            rows.append({
+                "food_id": fid,
+                "buy_item": "Fresh egg whites",
+                "category": "Eggs",
+                "planned_grams": planned_g,
+                "buy_weight_g": float(whites_count * 50),
+                "planned_display": f"{whites_count} egg whites ({planned_g:.0f} g)",
+                "buy_display": purchase_qty_en,
+                "planned_display_en": f"{whites_count} egg whites ({planned_g:.0f} g)",
+                "buy_display_en": purchase_qty_en,
+                "planned_display_am": f"{whites_count} የእንቁላል ነጭ ({planned_g:.0f} ግ)",
+                "buy_display_am": purchase_qty_am,
+                "purchase_quantity": purchase_qty_en,
+                "purchase_quantity_en": purchase_qty_en,
+                "purchase_quantity_am": purchase_qty_am,
+                "plan_yield_guide": f"Plan uses ~{planned_g:.0f} g egg whites (~33g per large egg white)",
+                "budget": food.get("Budget Level"),
+                "fasting_allowed": food.get("Fasting Allowed"),
+                "data_quality": food.get("Data Quality"),
+                "note": "Whole fresh eggs separated into egg whites (~33g each).",
+            })
+            continue
+
+        if fid == "A011" or ("egg" in str(food.get("Food Name", "")).lower() and "white" not in str(food.get("Food Name", "")).lower()):
             egg_count = max(1, int(round(planned / 50.0)))
             planned_g = float(egg_count * 50)
             purchase_qty_en = "1 carton (10–12 eggs)" if egg_count <= 12 else f"1–2 cartons ({egg_count} eggs)"
@@ -337,8 +366,8 @@ def build_grocery(weekly_food_grams: dict[str, float], dataset: HilaweDataset) -
         if fid == "V001":
             bags = max(1, math.ceil(planned_rounded / 500.0))
             buy_g = float(bags * 500)
-            purchase_qty_en = f"{bags} net bags (~{buy_g/1000:.1f} kg)" if bags > 1 else "1 net bag (~500 g)"
-            purchase_qty_am = f"{bags} መረብ ሽንኩርት (~{buy_g/1000:.1f} ኪ.ግ)" if bags > 1 else "1 መረብ ሽንኩርት (~500 ግ)"
+            purchase_qty_en = f"{bags} net bags (~ {buy_g/1000:.1f} kg)" if bags > 1 else "1 net bag (~ 500 g)"
+            purchase_qty_am = f"{bags} መረብ ሽንኩርት (~ {buy_g/1000:.1f} ኪ.ግ)" if bags > 1 else "1 መረብ ሽንኩርት (~ 500 ግ)"
             rows.append({
                 "food_id": fid,
                 "buy_item": "Fresh red/yellow onions",
@@ -363,9 +392,9 @@ def build_grocery(weekly_food_grams: dict[str, float], dataset: HilaweDataset) -
                 "category": "Vegetables",
                 "planned_grams": float(planned_rounded),
                 "buy_weight_g": 1000.0,
-                "purchase_quantity": "~1.0 kg fresh",
-                "purchase_quantity_en": "~1.0 kg fresh",
-                "purchase_quantity_am": "~1.0 ኪ.ግ ትኩስ",
+                "purchase_quantity": "~ 1.0 kg fresh",
+                "purchase_quantity_en": "~ 1.0 kg fresh",
+                "purchase_quantity_am": "~ 1.0 ኪ.ግ ትኩስ",
                 "plan_yield_guide": f"Plan uses ~{planned_rounded:.0f} g",
                 "budget": food.get("Budget Level"),
                 "fasting_allowed": food.get("Fasting Allowed"),
@@ -376,8 +405,8 @@ def build_grocery(weekly_food_grams: dict[str, float], dataset: HilaweDataset) -
 
         if fid == "C010":
             buy_kg = planned_rounded / 1000.0
-            qty_am = f"~{buy_kg:.1f} ኪ.ግ" if buy_kg >= 1.0 else f"~{planned_rounded} ግ"
-            qty_en = f"~{buy_kg:.1f} kg" if buy_kg >= 1.0 else f"~{planned_rounded} g"
+            qty_am = f"~ {buy_kg:.1f} ኪ.ግ" if buy_kg >= 1.0 else f"~ {round(planned_rounded)} ግ"
+            qty_en = f"~ {buy_kg:.1f} kg" if buy_kg >= 1.0 else f"~ {round(planned_rounded)} g"
             rows.append({
                 "food_id": fid,
                 "buy_item": "Potatoes (Raw)",
@@ -398,10 +427,16 @@ def build_grocery(weekly_food_grams: dict[str, float], dataset: HilaweDataset) -
         # 3. Meat shrinkage factor: 100g cooked meat requires ~140g raw meat (buy = round(planned * 1.38))
         is_meat = fid in MEAT_FOOD_IDS or any(k in cat.lower() for k in ("meat", "poultry", "fish", "beef", "chicken", "tilapia", "turkey")) or any(k in str(food.get("Food Name") or "").lower() for k in ("chicken", "beef", "turkey", "tilapia", "fish"))
         if is_meat:
-            buy = math.ceil((planned_rounded * 1.38) / 10) * 10
+            if fid == "A007" and planned_rounded % 50 != 0:
+                scaled_menu_g = planned_rounded * (840.0 / 800.0)
+                nearest_50 = round(scaled_menu_g / 50.0) * 50.0
+                if abs(scaled_menu_g - nearest_50) <= 15.0:
+                    planned_rounded = int(nearest_50)
+            shrink_mult = (1.0 / MEAT_SHRINKAGE_FACTOR) if fid == "A007" else 1.38
+            buy = math.ceil((planned_rounded * shrink_mult) / 10) * 10
             buy_kg = buy / 1000.0
-            qty_am = f"~{buy_kg:.1f} ኪ.ግ ጥሬ" if buy_kg >= 1.0 else f"~{round(buy)} ግ ጥሬ"
-            qty_en = f"~{buy_kg:.1f} kg (raw cut)" if buy_kg >= 1.0 else f"~{round(buy)} g (raw cut)"
+            qty_am = f"~ {buy_kg:.1f} ኪ.ግ ጥሬ" if buy_kg >= 1.0 else f"~ {round(buy)} ግ ጥሬ"
+            qty_en = f"~ {buy_kg:.1f} kg (raw cut)" if buy_kg >= 1.0 else f"~ {round(buy)} g (raw cut)"
             name = str(food.get("Food Name") or "")
             if "cooked" in name.lower():
                 import re
@@ -432,9 +467,9 @@ def build_grocery(weekly_food_grams: dict[str, float], dataset: HilaweDataset) -
 
         if factor > 1:
             name = _dry_name(str(food.get("Food Name") or ""))
-            qty_en = f"~{buy/1000:.1f} kg dry" if buy >= 1000 else f"~{round(buy)} g dry"
-            qty_am = f"~{buy/1000:.1f} ኪ.ግ ጥሬ" if buy >= 1000 else f"~{round(buy)} ግ ጥሬ"
-            guide = (f"Plan uses ~{planned_rounded/1000:.1f} kg cooked" if planned_rounded >= 1000 else f"Plan uses ~{round(planned_rounded)} g cooked") + f" • estimated {factor:.1f}× cooking yield"
+            qty_en = f"~ {buy/1000:.1f} kg dry" if buy >= 1000 else f"~ {round(buy)} g dry"
+            qty_am = f"~ {buy/1000:.1f} ኪ.ግ ጥሬ" if buy >= 1000 else f"~ {round(buy)} ግ ጥሬ"
+            guide = (f"Plan uses ~ {planned_rounded/1000:.1f} kg cooked" if planned_rounded >= 1000 else f"Plan uses ~ {round(planned_rounded)} g cooked") + f" • estimated {factor:.1f}× cooking yield"
             note = "Dry purchase estimate. Cooking water, product, batch method, package size and waste can change purchase need."
         else:
             name = str(food.get("Food Name") or "")
