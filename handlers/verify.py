@@ -21,8 +21,10 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import html
 import io
+import json
 import logging
 import os
 import re
@@ -38,6 +40,11 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from config import settings
+
+try:
+    from pypdf import PdfReader as _PdfReader
+except Exception:
+    _PdfReader = None
 
 
 # ─────────────────────────────────────────────
@@ -98,12 +105,23 @@ CBEBIRR_PHONE_NUMBER = str(
     getattr(settings, "CBEBIRR_PHONE_NUMBER", "")
 ).strip()
 
-OCR_SPACE_API_KEY = getattr(
-    settings,
-    "OCR_SPACE_API_KEY",
-    "helloworld",
-)
+OCR_SPACE_API_KEY = str(
+    getattr(settings, "OCR_SPACE_API_KEY", "helloworld")
+).strip() or "helloworld"
 OCR_SPACE_URL = "https://api.ocr.space/parse/image"
+
+GEMINI_API_KEY = str(
+    getattr(settings, "GEMINI_API_KEY", "")
+    or os.getenv("GEMINI_API_KEY", "")
+    or os.getenv("gemini_api_key", "")
+    or os.getenv("GCP_API_KEY", "")
+).strip()
+GEMINI_VISION_MODELS = (
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+)
+
+CBE_DIRECT_URL = "https://apps.cbe.com.et:100/"
 
 router = Router(name="verify")
 
@@ -114,6 +132,52 @@ router = Router(name="verify")
 
 _verify_client: httpx.AsyncClient | None = None
 _ocr_client: httpx.AsyncClient | None = None
+_gemini_client: httpx.AsyncClient | None = None
+_cbe_direct_client: httpx.AsyncClient | None = None
+
+
+def get_gemini_client() -> httpx.AsyncClient:
+    """Persistent Gemini Vision fallback client."""
+    global _gemini_client
+
+    if _gemini_client is None or _gemini_client.is_closed:
+        _gemini_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(
+                connect=7.0,
+                read=14.0,
+                write=8.0,
+                pool=3.0,
+            ),
+            limits=httpx.Limits(
+                max_connections=20,
+                max_keepalive_connections=10,
+            ),
+        )
+
+    return _gemini_client
+
+
+def get_cbe_direct_client() -> httpx.AsyncClient:
+    """Persistent direct CBE PDF client (official free receipt check)."""
+    global _cbe_direct_client
+
+    if _cbe_direct_client is None or _cbe_direct_client.is_closed:
+        _cbe_direct_client = httpx.AsyncClient(
+            verify=False,
+            timeout=httpx.Timeout(
+                connect=4.0,
+                read=10.0,
+                write=4.0,
+                pool=2.0,
+            ),
+            limits=httpx.Limits(
+                max_connections=20,
+                max_keepalive_connections=10,
+            ),
+            follow_redirects=True,
+        )
+
+    return _cbe_direct_client
 
 
 def get_verify_client() -> httpx.AsyncClient:
@@ -220,8 +284,8 @@ def _preprocess_for_ocr(img_stream: io.BytesIO) -> bytes:
 # OCR.SPACE
 # ─────────────────────────────────────────────
 
-async def _ocr_space(image_bytes: bytes) -> str:
-    """Send image to OCR.space and return extracted text."""
+async def _ocr_space_detailed(image_bytes: bytes) -> tuple[str, str]:
+    """Send image to OCR.space and return (extracted_text, error_reason)."""
     payload = {
         "apikey": OCR_SPACE_API_KEY,
         "language": "eng",
@@ -247,38 +311,145 @@ async def _ocr_space(image_bytes: bytes) -> str:
         )
 
         if resp.status_code != 200:
+            key_hint = " (demo key)" if OCR_SPACE_API_KEY == "helloworld" else ""
             logger.warning(
-                "OCR.space HTTP %s: %s",
+                "OCR.space HTTP %s%s: %s",
                 resp.status_code,
+                key_hint,
                 resp.text[:500],
             )
-            return ""
+            return "", f"OCR.space HTTP {resp.status_code}{key_hint}"
 
         data = resp.json()
 
         if data.get("IsErroredOnProcessing", False):
+            err_msg = str(data.get("ErrorMessage") or "processing error")
             logger.warning(
                 "OCR.space processing error: %s",
-                data.get("ErrorMessage"),
+                err_msg,
             )
-            return ""
+            return "", f"OCR.space: {err_msg[:90]}"
 
         parsed_results = data.get("ParsedResults") or []
         if not parsed_results:
             logger.warning("OCR.space returned no ParsedResults.")
-            return ""
+            return "", "OCR.space returned empty results"
 
-        return str(
-            parsed_results[0].get("ParsedText") or ""
-        )
+        text = str(parsed_results[0].get("ParsedText") or "")
+        if not text.strip():
+            return "", "OCR.space read blank text"
+        return text, ""
 
     except httpx.ReadTimeout:
         logger.warning("OCR.space read timeout.")
-        return ""
+        return "", "OCR.space timed out"
 
-    except Exception:
+    except Exception as exc:
         logger.exception("OCR.space request failed.")
-        return ""
+        return "", f"OCR.space error: {type(exc).__name__}"
+
+
+async def _ocr_space(image_bytes: bytes) -> str:
+    """Backward-compatible wrapper returning extracted text only."""
+    text, _ = await _ocr_space_detailed(image_bytes)
+    return text
+
+
+async def _gemini_vision_extract(image_bytes: bytes) -> tuple[dict | None, str]:
+    """
+    Fallback receipt reader using Gemini Vision (Flash-Lite).
+    Runs only when OCR.space fails, returns empty, or misses the Txn ID.
+    Returns (parsed_dict_or_None, error_reason).
+    """
+    if not GEMINI_API_KEY:
+        return None, "Gemini API key not configured"
+
+    prompt = (
+        "Extract receipt fields from this Ethiopian bank/payment screenshot. "
+        "Return strict JSON only with keys: "
+        "provider (one of CBE, Abyssinia, Telebirr, Dashen, CBE Birr, M-Pesa, Awash, Unknown), "
+        "ref (exact transaction ID/reference like FT26..., DL..., CL..., carefully distinguish digit 0 vs letter O), "
+        "amount (numeric string for the transferred amount before service fee, e.g. 399.00, or null), "
+        "receiver (receiver name if visible, or null), "
+        "raw_text (short plain text of key visible lines: bank name, payer, receiver, receiver account, amount, ref). "
+        "IMPORTANT: If this is a Telebirr receipt transferring to a bank (says Telebirr or Ethio telecom or shows D/C 10-char Transaction Number), provider MUST be Telebirr. "
+        "If it says Bank of Abyssinia or Within BOA, provider MUST be Abyssinia."
+    )
+
+    b64 = base64.b64encode(image_bytes).decode("ascii")
+    payload = {
+        "contents": [
+            {
+                "parts": [
+                    {"text": prompt},
+                    {"inline_data": {"mime_type": "image/jpeg", "data": b64}},
+                ]
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0,
+            "maxOutputTokens": 320,
+            "responseMimeType": "application/json",
+        },
+    }
+
+    client = get_gemini_client()
+    last_err = "Gemini Vision failed"
+
+    for model in GEMINI_VISION_MODELS:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        try:
+            resp = await client.post(
+                url,
+                params={"key": GEMINI_API_KEY},
+                json=payload,
+            )
+            if resp.status_code in (404, 429, 500, 502, 503, 504):
+                last_err = f"Gemini {model} HTTP {resp.status_code}"
+                logger.warning("Gemini Vision fallback %s returned HTTP %s", model, resp.status_code)
+                continue
+            if resp.status_code != 200:
+                last_err = f"Gemini {model} HTTP {resp.status_code}"
+                logger.warning("Gemini Vision %s failed HTTP %s: %s", model, resp.status_code, resp.text[:250])
+                return None, last_err
+
+            body = resp.json()
+            candidates = body.get("candidates") or []
+            if not candidates:
+                last_err = "Gemini Vision returned no candidates"
+                continue
+
+            parts = (candidates[0].get("content") or {}).get("parts") or []
+            text = "".join(str(p.get("text") or "") for p in parts).strip()
+            if not text:
+                last_err = "Gemini Vision returned empty text"
+                continue
+
+            # Strip markdown code fences if present
+            if text.startswith("```"):
+                text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE | re.DOTALL).strip()
+
+            parsed = json.loads(text)
+            if not isinstance(parsed, dict):
+                last_err = "Gemini Vision returned non-object JSON"
+                continue
+
+            logger.info(
+                "Gemini Vision extracted receipt via %s: provider=%s ref=%s amt=%s",
+                model,
+                parsed.get("provider"),
+                parsed.get("ref"),
+                parsed.get("amount"),
+            )
+            return parsed, ""
+        except httpx.ReadTimeout:
+            last_err = f"Gemini {model} timed out"
+            logger.warning("Gemini Vision %s timed out", model)
+        except Exception as exc:
+            last_err = f"Gemini {model}: {type(exc).__name__}"
+            logger.warning("Gemini Vision %s error: %s", model, exc)
+
+    return None, last_err
 
 
 # ─────────────────────────────────────────────
@@ -575,6 +746,8 @@ async def extract_local_data(
 ) -> dict:
     """
     preprocess -> OCR.space -> provider/ref/secondary extraction.
+    Automatically falls back to Gemini Vision if OCR.space fails,
+    returns empty text, or misses a valid transaction reference.
 
     Original keys preserved:
       provider
@@ -582,9 +755,11 @@ async def extract_local_data(
       amount_fallback
       raw_text
 
-    New non-breaking keys:
+    Additional keys:
       suffix
       phone_number
+      ocr_source  ('ocr_space' | 'gemini_vision' | 'none')
+      ocr_error   (short plain-English reason when OCR failed)
     """
     loop = asyncio.get_running_loop()
 
@@ -594,7 +769,8 @@ async def extract_local_data(
         img_stream,
     )
 
-    raw = await _ocr_space(image_bytes)
+    raw, ocr_err = await _ocr_space_detailed(image_bytes)
+    ocr_source = "ocr_space" if raw.strip() else "none"
     up = _clean_for_matching(raw)
 
     provider = _detect_provider(up)
@@ -616,12 +792,59 @@ async def extract_local_data(
         ref = _extract_generic_reference(up)
 
     else:
-        # Unknown receipts: extract a reference, but DO NOT automatically
-        # misclassify generic D-prefix references as Telebirr.
         ref = _extract_generic_reference(up)
-
         if ref and ref.startswith("FT"):
             provider = "CBE"
+
+    amount_fallback = _extract_amount_fallback(raw)
+
+    # Automatic Gemini Vision fallback when OCR.space fails or misses the Txn ID
+    gemini_err = ""
+    if not ref or len(str(ref).strip()) < 8:
+        if not ocr_err:
+            ocr_err = "OCR.space didn't find a Txn ID"
+        g_data, gemini_err = await _gemini_vision_extract(image_bytes)
+        if isinstance(g_data, dict):
+            g_ref_raw = str(g_data.get("ref") or "").strip().upper()
+            g_ref = re.sub(r"[^A-Z0-9]", "", g_ref_raw)
+            g_prov = str(g_data.get("provider") or "").strip()
+            g_raw = str(g_data.get("raw_text") or "").strip()
+            g_recv = str(g_data.get("receiver") or "").strip()
+            g_amt = g_data.get("amount")
+
+            allowed_providers = {
+                "CBE", "Abyssinia", "Telebirr", "Dashen",
+                "CBE Birr", "M-Pesa", "Awash", "Unknown",
+            }
+            if g_ref and len(g_ref) >= 8:
+                ref = g_ref
+                ocr_source = "gemini_vision"
+                ocr_err = ""
+                if g_prov in allowed_providers and g_prov != "Unknown":
+                    provider = g_prov
+                elif provider == "Unknown" and g_raw:
+                    provider = _detect_provider(_clean_for_matching(g_raw))
+                    if provider == "Unknown" and ref.startswith("FT"):
+                        provider = "CBE"
+                # Merge Gemini text so receiver/suffix helpers still have full context
+                extra_bits = [bit for bit in (g_raw, f"Receiver: {g_recv}" if g_recv else "") if bit]
+                if extra_bits:
+                    raw = (raw + "\n" + "\n".join(extra_bits)).strip() if raw else "\n".join(extra_bits)
+                if g_amt not in (None, "", "null"):
+                    m_amt = re.search(r"[0-9][0-9,]*(?:\.\d{1,2})?", str(g_amt))
+                    if m_amt:
+                        amount_fallback = m_amt.group(0)
+            elif g_raw and not raw.strip():
+                raw = g_raw
+                ocr_source = "gemini_vision"
+                if g_prov in allowed_providers and g_prov != "Unknown":
+                    provider = g_prov
+
+    if not ref or len(str(ref).strip()) < 8:
+        parts = [p for p in (ocr_err, gemini_err) if p]
+        final_ocr_err = " · ".join(parts) if parts else "No Txn ID visible in image"
+    else:
+        final_ocr_err = ""
 
     suffix = _extract_account_suffix(raw, provider)
     phone_number = _extract_phone_number(raw)
@@ -629,10 +852,12 @@ async def extract_local_data(
     return {
         "provider": provider,
         "ref": ref,
-        "amount_fallback": _extract_amount_fallback(raw),
+        "amount_fallback": amount_fallback,
         "raw_text": raw,
         "suffix": suffix,
         "phone_number": phone_number,
+        "ocr_source": ocr_source,
+        "ocr_error": final_ocr_err,
     }
 
 
@@ -1107,6 +1332,133 @@ async def _call_veritas(
 
 
 # ─────────────────────────────────────────────
+# FREE DIRECT CBE PDF VERIFICATION (0 VERITAS CREDITS)
+# ─────────────────────────────────────────────
+
+def _parse_cbe_pdf_bytes(pdf_bytes: bytes, fallback_ref: str) -> dict | None:
+    """Parse an official CBE VAT receipt PDF into the normalized verification dict."""
+    if _PdfReader is None or not pdf_bytes.startswith(b"%PDF"):
+        return None
+
+    try:
+        reader = _PdfReader(io.BytesIO(pdf_bytes))
+        if not reader.pages:
+            return None
+        text = "\n".join((page.extract_text() or "") for page in reader.pages)
+    except Exception as exc:
+        logger.warning("Failed to parse CBE direct PDF for %s: %s", fallback_ref, exc)
+        return None
+
+    if not text.strip():
+        return None
+
+    def _grab(pattern: str) -> str:
+        m = re.search(pattern, text, flags=re.IGNORECASE)
+        return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+
+    payer = _grab(r"\bPayer\s+([^\n]+)")
+    receiver = _grab(r"\bReceiver\s+([^\n]+)")
+    ref_val = (
+        _grab(r"Reference No\.\s*\(VAT Invoice No\)\s+([A-Z0-9]{8,18})")
+        or _grab(r"VAT Receipt No:\s*([A-Z0-9]{8,18})")
+        or fallback_ref
+    ).upper()
+    amt_raw = _grab(r"Transferred Amount\s+([0-9][0-9,]*(?:\.\d{1,2})?)\s*ETB")
+    date_raw = _grab(r"Payment Date\s*&\s*Time\s+([^\n]+)")
+    reason_raw = _grab(r"Reason\s*/\s*Type of service\s+([^\n]+)")
+
+    amount = _to_amount(amt_raw)
+    if amount <= 0 or not receiver:
+        return None
+
+    iso_date: str | None = date_raw or None
+    if date_raw:
+        for fmt in ("%m/%d/%Y, %I:%M:%S %p", "%d/%m/%Y, %I:%M:%S %p", "%m/%d/%Y, %H:%M:%S"):
+            try:
+                dt = datetime.strptime(date_raw.strip(), fmt)
+                iso_date = dt.replace(tzinfo=timezone.utc).isoformat()
+                break
+            except Exception:
+                continue
+
+    return {
+        "success": True,
+        "verification_state": "verified",
+        "source": "cbe_direct",
+        "provider": "CBE",
+        "reference": ref_val,
+        "payer": payer or "Verified Payer",
+        "receiver": receiver,
+        "amount": amount,
+        "date": iso_date,
+        "reason": reason_raw,
+        "error": None,
+        "raw_response": {
+            "source": "cbe_direct",
+            "payer": payer,
+            "receiver": receiver,
+            "amount": amount,
+            "date": date_raw,
+            "reference": ref_val,
+            "reason": reason_raw,
+        },
+        "data": {
+            "provider": "CBE",
+            "reference": ref_val,
+            "payer": payer or "Verified Payer",
+            "receiver": receiver,
+            "amount": amount,
+            "date": iso_date,
+        },
+    }
+
+
+async def _verify_cbe_direct(reference: str) -> dict | None:
+    """
+    Free official CBE PDF check before Veritas for FT... references.
+    Handles classic OCR 'O' vs '0' swaps safely (only on verified PDF hits).
+    Returns normalized dict on verified hit, or None to fall through to Veritas.
+    """
+    if not CBE_SUFFIX or _PdfReader is None:
+        return None
+
+    clean_ref = reference.strip().upper()
+    if not clean_ref.startswith("FT"):
+        return None
+
+    candidates = [clean_ref]
+    # Classic OCR typo: letter 'O' instead of digit '0' after FT26 prefix
+    if len(clean_ref) > 4 and "O" in clean_ref[4:]:
+        alt_ref = clean_ref[:4] + clean_ref[4:].replace("O", "0")
+        if alt_ref not in candidates:
+            candidates.append(alt_ref)
+
+    client = get_cbe_direct_client()
+    loop = asyncio.get_running_loop()
+
+    for cand in candidates:
+        url = f"{CBE_DIRECT_URL}?id={cand}{CBE_SUFFIX}"
+        try:
+            resp = await client.get(url)
+            ctype = (resp.headers.get("content-type") or "").lower()
+            if resp.status_code == 200 and ("pdf" in ctype or resp.content[:4] == b"%PDF"):
+                parsed = await loop.run_in_executor(None, _parse_cbe_pdf_bytes, resp.content, cand)
+                if parsed and parsed.get("success"):
+                    logger.info(
+                        "Direct CBE PDF verified ref=%s (input=%s) amt=%.2f receiver=%s (0 Veritas credits)",
+                        parsed["reference"],
+                        clean_ref,
+                        parsed["amount"],
+                        parsed["receiver"],
+                    )
+                    return parsed
+        except Exception as exc:
+            logger.debug("Direct CBE PDF lookup failed for %s: %s", cand, exc)
+
+    return None
+
+
+# ─────────────────────────────────────────────
 # PUBLIC VERIFICATION HOOK
 # ─────────────────────────────────────────────
 
@@ -1116,14 +1468,13 @@ async def verify_external(
     max_attempts: int = 2,
 ) -> dict:
     """
-    Verify one payment reference against Veritas.
+    Verify one payment reference.
 
-    Credit-safe behavior:
-    - Universal /verify first.
-    - Retry only transport/5xx/429 style failures.
-    - Never retry 401/402/403.
-    - Dedicated route is a single controlled fallback.
-    - API/provider outages return verification_state='unavailable'.
+    Order:
+    1. For FT... refs not labeled Abyssinia, try official free CBE PDF first (0 Veritas credits).
+    2. Veritas universal /verify.
+    3. Single controlled dedicated Veritas endpoint fallback.
+    4. API/provider outages return verification_state='unavailable'.
     """
 
     reference = str(reference or "").strip().upper()
@@ -1135,6 +1486,12 @@ async def verify_external(
             reference="",
             error="No payment reference was extracted.",
         )
+
+    # ── Free Direct CBE PDF Check first ──────
+    if reference.startswith("FT") and provider in ("CBE", "Unknown", ""):
+        cbe_direct = await _verify_cbe_direct(reference)
+        if cbe_direct and cbe_direct.get("success"):
+            return cbe_direct
 
     universal_payload = _build_universal_payload(
         reference,

@@ -224,13 +224,19 @@ async def process_and_stamp_incoming_proof(
         await bot.download_file(file_info.file_path, destination=img_buf)
         img_buf.seek(0)
 
-        # 2. Extract OCR and Local Clues
+        # 2. Extract OCR and Local Clues (OCR.space + automatic Gemini Vision fallback)
         local_data = await extract_local_data(img_buf)
         ref_id = local_data.get("ref") if local_data else None
         provider = local_data.get("provider", "CBE") if local_data else "CBE"
         raw_text = local_data.get("raw_text", "") if local_data else ""
+        ocr_source = (local_data.get("ocr_source") or "none") if local_data else "none"
+        ocr_error = (local_data.get("ocr_error") or "") if local_data else ""
 
         verdict["provider"] = provider
+        verdict["ocr_source"] = ocr_source
+        verdict["ocr_error"] = ocr_error
+        verdict["verify_source"] = ""
+        verdict["fail_reason"] = ""
         if ref_id:
             verdict["txn_id"] = ref_id
 
@@ -280,18 +286,32 @@ async def process_and_stamp_incoming_proof(
 
         if ref_id and not verdict["is_duplicate"]:
             try:
-                bank_data = await asyncio.wait_for(verify_external(ref_id, provider), timeout=12.0)
-                is_real = bank_data.get("success", False)
+                bank_data = await asyncio.wait_for(verify_external(ref_id, provider), timeout=16.0)
+                is_real = bool(bank_data.get("success", False))
                 is_hilawe = is_hilawe_receiver(raw_text, bank_data)
+                verdict["verify_source"] = str(bank_data.get("source") or "veritas")
+                # If direct CBE PDF corrected an OCR O/0 typo, save the exact bank ref
+                bank_ref = str(bank_data.get("reference") or "").strip().upper()
+                if is_real and bank_ref and bank_ref != str(ref_id).strip().upper():
+                    ref_id = bank_ref
+                    verdict["txn_id"] = bank_ref
+                    await db.update_payment_txn_id(payment_id, bank_ref, stream=stream)
+            except asyncio.TimeoutError:
+                logger.warning("Bank verification timed out for ref %s", ref_id)
+                bank_data = {"success": False, "status": "Gateway Timeout", "error": "Bank check timed out (16s)"}
             except Exception as e:
-                logger.warning("Bank verification timeout or error for ref %s: %s", ref_id, e)
-                bank_data = {"success": False, "status": "Gateway Timeout"}
+                logger.warning("Bank verification error for ref %s: %s", ref_id, e)
+                bank_data = {"success": False, "status": "Verifier Error", "error": f"{type(e).__name__}: {str(e)[:80]}"}
 
         # 6. Parse Bank Results & Reconciliation
         settled_amt = 0.0
-        if is_real:
+        if is_real and is_hilawe:
             verdict["is_verified"] = True
-            verdict["bank_status"] = "Verified & Settled"
+            verdict["bank_status"] = (
+                "CBE Direct Verified"
+                if verdict.get("verify_source") == "cbe_direct"
+                else "Verified & Settled"
+            )
             
             # Extract settled amount
             raw = bank_data.get("raw_response") or {}
@@ -310,8 +330,32 @@ async def process_and_stamp_incoming_proof(
                         settled_amt = float(m.group(1))
                 except Exception:
                     pass
+        elif is_real and not is_hilawe:
+            bad_recv = str(bank_data.get("receiver") or "Unknown")
+            verdict["is_verified"] = False
+            verdict["bank_status"] = "Receiver Mismatch"
+            verdict["fail_reason"] = f"Receiver mismatch — paid to {bad_recv[:60]}"
+            verdict["payer"] = str(bank_data.get("payer") or user_name)
+            verdict["receiver"] = bad_recv
+            amt_val = bank_data.get("amount")
+            if amt_val:
+                try:
+                    settled_amt = float(amt_val)
+                except Exception:
+                    pass
         else:
-            verdict["bank_status"] = bank_data.get("status") or ("Unverified Slip" if not ref_id else "API Lag / Manual Check")
+            if not ref_id:
+                verdict["bank_status"] = "OCR Failed"
+                verdict["fail_reason"] = ocr_error or "Couldn't read a Txn ID from the image"
+            elif verdict["is_duplicate"]:
+                verdict["bank_status"] = "Duplicate Ref"
+                verdict["fail_reason"] = f"Reference already used in PID #{verdict.get('duplicate_pid')}"
+            else:
+                api_err = str(bank_data.get("error") or bank_data.get("status") or "No matching bank record").strip()
+                if len(api_err) > 110:
+                    api_err = api_err[:107] + "..."
+                verdict["bank_status"] = bank_data.get("status") or "API Lag / Manual Check"
+                verdict["fail_reason"] = api_err
             verdict["payer"] = user_name
 
         # Fallback local OCR amount if bank API didn't report exact figure
@@ -416,14 +460,23 @@ def _build_executive_caption(
             f"🚨 <i>Customer paid {settled:,.0f} ETB instead of {expected_amount:,.0f} ETB!</i>\n"
         )
     elif is_verified:
-        header = (
-            f"🟢 <b>AI AUDIT: 100% VERIFIED & SETTLED</b>\n"
-            f"✓ <i>Direct bank settlement confirmed with {provider}.</i>\n"
-        )
+        if verdict.get("verify_source") == "cbe_direct":
+            header = (
+                f"🟢 <b>AI AUDIT: 100% VERIFIED & SETTLED</b>\n"
+                f"✓ <i>Direct CBE PDF confirmed (0 Veritas credits).</i>\n"
+            )
+        else:
+            header = (
+                f"🟢 <b>AI AUDIT: 100% VERIFIED & SETTLED</b>\n"
+                f"✓ <i>Direct bank settlement confirmed with {provider}.</i>\n"
+            )
     else:
+        fail_reason = str(verdict.get("fail_reason") or "").strip()
+        reason_line = f"ℹ️ <b>Reason:</b> <code>{html.escape(fail_reason)}</code>\n" if fail_reason else ""
         header = (
             f"🟡 <b>MANUAL REVIEW REQUIRED</b>\n"
             f"⚠️ <i>Needs attention — The AI couldn't verify this receipt.</i>\n"
+            f"{reason_line}"
         )
 
     # User & Handle
