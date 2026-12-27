@@ -260,9 +260,20 @@ def _build_system_instruction(
 - በወንድማማችነት/እህትማማችነት አጋርነት መልስላቸው፦ ገንዘብ እጥረት ምክንያት ሆኖ እንዳያስተጓጉልባቸው ለ 24 ሰዓት ብቻ የሚቆይ ልዩ የ 600 ብር ድጋፍ እንደተደረገላቸው ንገራቸው።
 - ከታች ያለውን የ 600 ብር ቁልፍ ተጭነው እንዲጀምሩ አበረታታቸው (ፕሮግራሙ በጂም የሚሰራና የአመጋገብ መመሪያ ያካተተ መሆኑን በአጭሩ ጥቀስ)።
 """
+    elif abs(float(price or 0.0) - 399.0) < 0.5:
+        mode_instruction = """
+🚨 ACTIVE 399 BR BROADCAST OFFER (ONLY FOR EXISTING UNPAID USERS WITH ACTIVE 24H DEAL):
+This user received Coach Hilawe's personal 24-hour voice broadcast dropping the 8-week gym program from 1,299 Br to **399 Br** (ends tomorrow).
+- Respond directly as Coach Hilawe — warm, firm, honest, motivating, zero desperation, zero fluff.
+- Answer whatever they asked honestly (remember: 100% gym-only with video demos + Ethiopian meal guidance, NOT home workout and NOT custom 1-on-1 meal plan PDF; payments ONLY via CBE `1000599533641` or BOA `53299555`, never Telebirr).
+- Remind them clearly that **399 Br** is strictly locked to them until tomorrow, it's less than one lunch, and if they skip it they lose the offer and go back to **1,299 Br**.
+- Push them naturally in 1 crisp closing line to tap the **399 Br** button right below and start today.
+- NEVER mention 600 Br or any other discount price to this user.
+"""
     else:
         mode_instruction = f"""
 🚨 አዲስ ደንበኛ (GYM FITNESS ADVICE):
+- ⛔️ **ጥብቅ እገዳ:** ለዚህ አዲስ ደንበኛ **399 ብር** ወይም የድምፅ ቅናሽ ብሮድካስት በጭራሽ አትጥራ! ይህ ደንበኛ የቅናሹ ተጠቃሚ አይደለም።
 1. መጀመሪያ ለጠየቁት ጥያቄ 2-3 አጫጭር፣ ጠቃሚ የጂም ወይም የአመጋገብ ምክር በተፈጥሮአዊ ቋንቋ ስጣቸው።
 2. የ 8-ሳምንት ፕሮግራማችን በጂም ውስጥ የሚሰሩ ልምምዶችን (ከቪዲዮ መመሪያ ጋር) እና ጠንካራ የአመጋገብ መመሪያን (Meal Guidance) — ለግል ካሎሪና ፕሮቲን ስሌት ከሀበሻ ምግቦች ጋር — እንደሚያካትት በተፈጥሮአዊ መንገድ ግለጽ። (ግን "የምግብ ፕላን" አትበል — "የአመጋገብ መመሪያ" ብቻ በል!)
 3. ዋጋው {int(price)} ብር እንደሆነ እና ከታች ባለው ቁልፍ መጀመር እንደሚችሉ በአንድ አጭር፣ ተፈጥሮአዊ አረፍተ ነገር ጥራ (አንድ አይነት ቃል በቃል የተቀዳ አረፍተ ነገር አትድገም)።
