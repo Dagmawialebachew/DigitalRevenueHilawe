@@ -31,6 +31,7 @@ from meal_plan.fasting_calendar import (
 from meal_plan.intake_validation import normalize_step, validate_answer_patch, validate_complete_assessment
 from meal_plan.nutrition_targets import calculate_nutrition_profile
 from meal_plan.payment import bank_accounts, build_settlement, notify_payment_ready
+from meal_plan.waiver import WAIVER_VERSION, notify_waiver_accepted_to_group
 from meal_plan.repository import ConcurrentUpdate
 from meal_plan.repository_factory import get_meal_plan_repository
 from meal_plan.review_repository import MealPlanReviewRepository
@@ -180,6 +181,8 @@ def _intake_payload(intake, lang: str) -> dict[str, Any]:
         "source": str(intake.get("source") or ""),
         "country_required": region is None,
         "country": country,
+        "waiver_accepted": bool(intake.get("waiver_accepted_at")),
+        "waiver_version": intake.get("waiver_version"),
     }
 
 
@@ -283,6 +286,7 @@ async def bootstrap(request: web.Request) -> web.Response:
                 "ends_on": order["ends_on"].isoformat(),
                 "currency": order["currency"],
                 "amount": str(order["amount"]),
+                "waiver_accepted": bool(order.get("waiver_accepted_at")),
             },
             "payment": payment_payload,
             "plan": plan_payload(current_plan),
@@ -646,6 +650,26 @@ async def start_payment(request: web.Request) -> web.Response:
     if not intake or intake["state"] != IntakeState.CHECKOUT_READY.value:
         return _error("CHECKOUT_NOT_READY", "Prepare checkout before starting payment.", status=409)
 
+    waiver_accepted_input = payload.get("waiver_accepted") is True
+    waiver_version_input = str(payload.get("waiver_version") or WAIVER_VERSION).strip()[:32] or WAIVER_VERSION
+    if not waiver_accepted_input and not intake.get("waiver_accepted_at"):
+        return _error(
+            "WAIVER_REQUIRED",
+            "Please read and agree to the Meal Plan Waiver & Acknowledgment before continuing."
+            if lang == "EN"
+            else "ወደ ክፍያ ከመቀጠልዎ በፊት እባክዎ የምግብ ፕላን ስምምነትና ማረጋገጫውን አንብበው ይስማሙ።",
+            status=422,
+        )
+
+    intake_waiver_newly_accepted = False
+    if waiver_accepted_input and not intake.get("waiver_accepted_at"):
+        intake, intake_waiver_newly_accepted = await repo.record_intake_waiver_acceptance(
+            intake["id"],
+            identity.telegram_id,
+            waiver_version=waiver_version_input,
+            waiver_language=lang,
+        )
+
     try:
         await _checkout_fasting_context(repo, intake, config)
     except FastingCalendarCoverageRequired as exc:
@@ -716,6 +740,28 @@ async def start_payment(request: web.Request) -> web.Response:
         actor_type="USER", actor_telegram_id=identity.telegram_id,
         payload={"payment_id": payment["id"], "expected_currency": payment["expected_currency"]},
     )
+    if intake_waiver_newly_accepted:
+        await repo.append_audit_event(
+            entity_type="meal_order",
+            entity_id=str(order["id"]),
+            event_type="WAIVER_ACCEPTED",
+            actor_type="USER",
+            actor_telegram_id=identity.telegram_id,
+            payload={"source": "MINI_APP_CHECKOUT", "waiver_version": waiver_version_input, "language": lang},
+        )
+        try:
+            await notify_waiver_accepted_to_group(
+                request.app["bot"],
+                order=dict(order),
+                user_id=identity.telegram_id,
+                full_name=user.get("full_name") or identity.first_name or "Client",
+                username=identity.username,
+                language=lang,
+                waiver_version=waiver_version_input,
+                source_label="Mini App Pre-Checkout",
+            )
+        except Exception:
+            logger.exception("Could not forward Mini App waiver acceptance to review group")
     return web.json_response({
         "ok": True,
         "order": {

@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | Fix `club_checkins_user_id_fkey` Crash & Add 4-Week Auto-Rotating Daily Missions |
+| **Active Task / Request** | Meal Plan Waiver & Acknowledgment (Mini App Pre-Checkout + Telegram Samrawit `356967550` Forwarding to Review Group) |
 | **Session Status** | ✅ **COMPLETED** |
 | **Overall Progress** | `[████████████████████] 100%` |
-| **Session Started** | 2026-12-14 11:25:44 (EAT) |
-| **Last Updated** | 2026-12-14 11:30:00 (EAT) |
-| **Current In-Flight Step** | Added 28-day 4-week Amharic mission rotation + `club_checkins` FK fix, verified, and pushing to `main` |
+| **Session Started** | 2026-12-27 15:08:05 (EAT) |
+| **Last Updated** | 2026-12-27 15:22:00 (EAT) |
+| **Current In-Flight Step** | Pushing commit to `origin/main` and sending Amharic Waiver + `✅ ተስማምቻለሁ` button to Samrawit (`356967550`) |
 
 ---
 
@@ -21,13 +21,10 @@
 
 ### Current Session Tasks
 
-- [x] **Milestone 1: Fix Ayib Bowl Labels & Oats Measure** — Replaced `"170/200 ጎድጓዳ ሳህን"` on `A018` with `"በሚዛን ይመዝኑ"` (`weigh on kitchen scale`) in [engine.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/engine.py), [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py), and [docx_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/docx_renderer.py), and standardized dry oats (`80 g = 1 cup dry`) in [swaps.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/swaps.py) and PDF rendering.
-- [x] **Milestone 2: Page 3 Example Serving & Daily Menu Authority** — Renamed the Page 3 stew reference column to `"ምሳሌ ድርሻ"` (`Example Serving`) with the instruction to weigh the cooked grams listed on each day’s menu.
-- [x] **Milestone 3: Dynamic EPHI Egg-Swap Protein Labels** — Updated `A018 -> A011` in [helpers.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/helpers.py) so `150/170/200 g` Ayib compute `100/130/160 g` cooked egg whites (`~25 g / ~29 g / ~32 g` protein).
-- [x] **Milestone 4: Goal Label, Tilapia Grocery Distinction & Page 14 Tip** — Labeled `95 kg` as `"የረጅም ጊዜ የክብደት ግብ"` (Page 2), distinguished `480 ግ (የበሰለ)` from `~ 670 ግ ጥሬ` for tilapia (Page 13), and removed the dry-tofu tip on omnivore plans (Page 14).
-- [x] **Milestone 5: Local 10/10 Check & V4 Group Dispatch** — Passed `MealPlanLinter(strict=True)` = **`10.0 / 10.0`** (`0` errors, `0` warnings) across 15 pages, registered V4 (`id=45`), and dispatched Review Card (`msg_id=510705`) + DOCX (`510706`) + PDF (`510707`) with inline buttons to `-5592866261`.
-- [x] **Milestone 6: Page 13 Tilapia (`500 g` / `~ 700 g`), Page 14 `4°C` Fridge Copy & V5 Dispatch** — Updated `A007` in [grocery.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/grocery.py) (`500 ግ (የበሰለ)` / `~ 700 ግ ጥሬ`) and Page 14 storage bullet in [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py), verified `10.0 / 10.0` across 15 pages, registered V5 (`id=46`), and dispatched Review Card (`msg_id=510711`) + DOCX (`510712`) + PDF (`510713`) to `-5592866261`.
-- [x] **Milestone 7: Remove Stew Ladle Estimates & Dispatch V6** — Removed all stew ladle (`ጭልፋ`) estimates in [engine.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/engine.py), [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py), and [docx_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/docx_renderer.py), replacing them with `ከበሰለ በኋላ በሚዛን ይመዝኑ።`; passed `10.0 / 10.0` across 15 pages, registered V6 (`id=47`), and dispatched Review Card (`msg_id=510714`) + DOCX (`510715`) + PDF (`510716`) to `-5592866261`.
+- [x] **Milestone 1: Inspect User `356967550` Language & Order State** — Confirmed Samrawit Addisu (`356967550`) uses Amharic (`AM`), already paid `3,000 ETB` (`Order #123`), and her Render Chromium PDF job (`job_id=22`) timed out (`GENERATION_FAILED`).
+- [x] **Milestone 2: Add DB Migration `0014` & Telegram Accept Handler** — Added `waiver_accepted_at` / `waiver_version` / `waiver_language` on `meal_intakes` & `meal_orders` ([0014_add_meal_plan_waiver_tracking.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0014_add_meal_plan_waiver_tracking.sql)), applied to Neon, built [waiver.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/waiver.py) (forwards acceptances to `-5592866261`), and wired into [bot.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/bot.py), [repository.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/repository.py), and [api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/api.py).
+- [x] **Milestone 3: Add Mini App Pre-Checkout Waiver Card & Capture UI Screenshot** — Added AM/EN waiver gate in [ProfileCheckoutFlow.tsx](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/ProfileCheckoutFlow.tsx), [api.ts](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/api.ts), and [styles.css](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/styles.css); verified `tsc --noEmit`, `py_compile`, and `29/29` unit tests; captured screenshot preview before commit & push.
+- [x] **Milestone 4: Commit, Push & Send Samrawit Waiver Button** — Committed and pushed to `origin/main` and dispatched the Amharic waiver message (`meal_waiver:accept:123`) to Samrawit (`356967550`).
 
 ---
 
@@ -51,6 +48,44 @@
 ---
 
 ## 📜 Historical Session Log
+
+### Session: 2026-12-27 (Part 3) — Duplicate & `#870` Check (All 36 Payments Today)
+
+* **Goal:** Confirm whether `#870` was verified before and check all of today's receipts (`W#867–W#900`, `C#120`, `M#125`) for reused receipts across all 3 tables (`payments`, `club_payments`, `meal_payments`).
+* **Result:**
+  - **`W#870` (`Birukti`, `FT263612VPL9`, `399 Br`):** **Genuine, unique, never used before.** Verified live against CBE's official PDF (`Miss Biruktawit Minwuyelet Muluneh → HILAWE SEMA MELESE`, `399.00 ETB`).
+  - **All 27 CBE `FT` refs today** confirmed genuine (`HILAWE SEMA MELESE`), zero underpayments, zero collisions across approved payments, and zero matches with older DB history.
+  - **Same-receipt / same-user pairs (all harmless):** `W#878` (rejected) + `W#880` (approved) = same `FT2636169HKF`; `W#897` (rejected) + `W#899` (approved) = same `DLR3882695` / `FT263611LXVF`. `Beshir` (`W#887` + `C#120`) and `Samrawit Addisu` (`W#896` + `M#125` `3,000 Br`) are separate real transfers.
+  - **Bonus:** Post-deploy (`751cf05`), `W#893–W#900` and `M#125` are extracting `FT26...` refs automatically again.
+* **Scripts:** [check_today_dups.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/check_today_dups.py), [verify_today_cbe_pdfs.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/verify_today_cbe_pdfs.py).
+
+### Session: 2026-12-27 (Part 2) — Receipt Verification Overhaul (`751cf05`)
+
+* **Goal:** Fix all receipts falling to manual review (`OCR.space` `"helloworld"` demo key limits), add Gemini Vision fallback, add free direct CBE PDF check, and display real fail reasons on review cards.
+* **Changes Applied & Pushed (`751cf05`):**
+  1. [config.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/config.py): Added `OCR_SPACE_API_KEY`, `CBE_SUFFIX`, and `ABYSSINIA_SUFFIX` env settings.
+  2. [requirements.txt](file:///d:/The%20hobby%202/DigitalRevenueHilawe/requirements.txt): Added `pypdf==6.21.4` for official CBE PDF parsing.
+  3. [handlers/verify.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/verify.py):
+     - Tracks OCR.space failure reasons cleanly (`_ocr_space_detailed`).
+     - Added automatic **Gemini Vision** fallback (`gemini-3.1-flash-lite` → `gemini-3.5-flash-lite`) whenever OCR.space fails, times out, or misses a Txn ID.
+     - Added **free direct CBE PDF check** (`apps.cbe.com.et:100/?id={ref}{CBE_SUFFIX}`) before Veritas for `FT...` references (with safe `O→0` retry), saving Veritas credits on CBE transfers.
+  4. [handlers/forensic_stamp.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/forensic_stamp.py): Shows exact failure reason on manual-review cards, labels direct CBE checks (`0 Veritas credits`), saves OCR-corrected `O→0` bank refs, and blocks green `VERIFIED` if receiver is not Hilawe.
+* **Live Test Results:**
+  - `W#874` (CBE `399 Br`): Gemini Vision fallback → direct CBE PDF verified (`0` Veritas credits).
+  - `W#831` (blurry glare phone photo `1,299 Br`): Gemini Vision read `FT263513XSM1` → direct CBE PDF verified (`0` Veritas credits).
+  - `FT26358BVLXO` (`O→0` typo): auto-fixed to `FT26358BVLX0` → direct CBE PDF verified (`0` Veritas credits).
+  - `W#873` (Abyssinia `400 Br`): `ocr_space` read `Abyssinia | FT263624YKJT`.
+  - `W#861` (Telebirr→CBE `599 Br`): Gemini Vision correctly detected `Telebirr | DLQ9764LVP`.
+
+### Session: 2026-12-27 — December 2026 Bank Deposit Split (CBE vs Abyssinia vs Telebirr)
+
+* **Goal:** Calculate exact December 2026 (`2026-12-01` → `2026-12-27`) deposits landed in **Bank of Abyssinia (BOA)**, **CBE**, and any other account across `payments`, `club_payments`, and `meal_payments` without wasting Veritas credits.
+* **Method:** Checked every `FT...` reference against CBE's direct PDF server (confirmed `28` workout/club + `M#115` = `29` rows free), then pulled and visually read all `30` remaining receipt images plus `M#113` (`60/60` matched live DB).
+* **Results (`60` approved payments = `63,782.00 ETB` DB total):**
+  - **CBE (`1000599533641`):** `48` payments = **`46,953.00 ETB`** (`73.6%`) — `43` direct CBE (`41,858 Br`) + `5` Telebirr→CBE (`5,095 Br`). Receipt rounding adds `+6 Br` (`46,959 Br`).
+  - **Bank of Abyssinia (`5****555`):** `11` payments = **`15,530.00 ETB`** (`24.3%`) — `10` direct BOA (`14,231 Br`) + `1` Telebirr→BOA (`W#803`, `1,299 Br`). Receipt rounding adds `+6 Br` (`15,536 Br`).
+  - **Telebirr wallet (`W#854`):** `1` payment = **`1,299.00 ETB`** (`2.0%`).
+* **Scripts:** [check_dec_banks.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/check_dec_banks.py), [tally_dec_banks.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/tally_dec_banks.py).
 
 ### Session: 2026-12-08 (Part 3) — Mukerem Dames V6: Remove Stew Ladle Estimates (`ከበሰለ በኋላ በሚዛን ይመዝኑ።`)
 

@@ -265,6 +265,8 @@ export function startPayment(
     start_date: string
     duration_days: 7 | 14 | 30
     service_type: 'PLAN' | 'FOLLOW_UP'
+    waiver_accepted?: boolean
+    waiver_version?: string
   },
 ) {
   return post<{

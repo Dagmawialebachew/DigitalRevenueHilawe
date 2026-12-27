@@ -32,6 +32,7 @@ from meal_plan.entry import router as meal_plan_entry_router
 from meal_plan.health_review import router as meal_plan_health_review_router
 from meal_plan.payment import router as meal_plan_payment_router
 from meal_plan.review import router as meal_plan_review_router
+from meal_plan.waiver import router as meal_plan_waiver_router
 from meal_plan.followup import router as meal_plan_followup_router
 from meal_plan.admin_reset import router as meal_plan_admin_reset_router
 from meal_plan.pilot_broadcast import router as meal_plan_pilot_broadcast_router
@@ -101,6 +102,7 @@ dp.include_router(meal_plan_entry_router)
 dp.include_router(meal_plan_health_review_router)
 dp.include_router(meal_plan_payment_router)
 dp.include_router(meal_plan_review_router)
+dp.include_router(meal_plan_waiver_router)
 dp.include_router(meal_plan_followup_router)
 dp.include_router(meal_plan_admin_reset_router)
 dp.include_router(meal_plan_pilot_broadcast_router)

@@ -675,14 +675,16 @@ class MealPlanRepository:
                     INSERT INTO meal_orders(
                         public_id, user_id, intake_id, state, duration_days, service_type,
                         meals_per_day, start_date, ends_on, region, country_name,
-                        currency, amount, pricing_id, quote_id
+                        currency, amount, pricing_id, quote_id,
+                        waiver_accepted_at, waiver_version, waiver_language
                     )
-                    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+                    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
                     RETURNING *
                     """,
                     uuid.uuid4(), telegram_id, intake_id, OrderState.CHECKOUT_READY.value,
                     duration_days, service.value, meals_per_day, start_date, ends_on,
                     region, country_name, currency, amount, pricing_id, quote_id,
+                    intake.get("waiver_accepted_at"), intake.get("waiver_version"), intake.get("waiver_language"),
                 )
                 await conn.execute(
                     """
@@ -860,14 +862,16 @@ class MealPlanRepository:
                     INSERT INTO meal_orders(
                         public_id, user_id, intake_id, state, duration_days, service_type,
                         meals_per_day, start_date, ends_on, region, country_name,
-                        currency, amount, pricing_id, quote_id
+                        currency, amount, pricing_id, quote_id,
+                        waiver_accepted_at, waiver_version, waiver_language
                     )
-                    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+                    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
                     RETURNING *
                     """,
                     uuid.uuid4(), telegram_id, intake_id, OrderState.CHECKOUT_READY.value,
                     duration_days, service.value, meals_per_day, start_date, ends_on,
                     region, country_name, currency, amount, pricing_id, quote_id,
+                    intake.get("waiver_accepted_at"), intake.get("waiver_version"), intake.get("waiver_language"),
                 )
                 await conn.execute(
                     """
@@ -1157,3 +1161,84 @@ class MealPlanRepository:
                     order["id"],
                 )
                 return {"payment": payment, "order": order}
+
+    async def record_intake_waiver_acceptance(
+        self,
+        intake_id: int,
+        telegram_id: int,
+        *,
+        waiver_version: str,
+        waiver_language: str,
+    ):
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                intake = await conn.fetchrow("SELECT * FROM meal_intakes WHERE id=$1 FOR UPDATE", intake_id)
+                if not intake:
+                    raise RecordNotFound("Intake not found")
+                if intake["user_id"] != telegram_id:
+                    raise PermissionError("Intake does not belong to user")
+                newly_accepted = intake.get("waiver_accepted_at") is None
+                updated = await conn.fetchrow(
+                    """
+                    UPDATE meal_intakes
+                    SET waiver_accepted_at = COALESCE(waiver_accepted_at, NOW()),
+                        waiver_version = COALESCE(waiver_version, $2),
+                        waiver_language = COALESCE(waiver_language, $3),
+                        updated_at = NOW(),
+                        version = version + 1
+                    WHERE id = $1
+                    RETURNING *
+                    """,
+                    intake_id,
+                    waiver_version,
+                    waiver_language,
+                )
+                return updated, newly_accepted
+
+    async def record_order_waiver_acceptance(
+        self,
+        order_id: int,
+        telegram_id: int,
+        *,
+        waiver_version: str,
+        waiver_language: str,
+    ):
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                order = await conn.fetchrow("SELECT * FROM meal_orders WHERE id=$1 FOR UPDATE", order_id)
+                if not order:
+                    raise RecordNotFound("Order not found")
+                if order["user_id"] != telegram_id:
+                    raise PermissionError("Order does not belong to user")
+                newly_accepted = order.get("waiver_accepted_at") is None
+                updated_order = await conn.fetchrow(
+                    """
+                    UPDATE meal_orders
+                    SET waiver_accepted_at = COALESCE(waiver_accepted_at, NOW()),
+                        waiver_version = COALESCE(waiver_version, $2),
+                        waiver_language = COALESCE(waiver_language, $3),
+                        updated_at = NOW(),
+                        version = version + 1
+                    WHERE id = $1
+                    RETURNING *
+                    """,
+                    order_id,
+                    waiver_version,
+                    waiver_language,
+                )
+                if order.get("intake_id"):
+                    await conn.execute(
+                        """
+                        UPDATE meal_intakes
+                        SET waiver_accepted_at = COALESCE(waiver_accepted_at, $2),
+                            waiver_version = COALESCE(waiver_version, $3),
+                            waiver_language = COALESCE(waiver_language, $4),
+                            updated_at = NOW()
+                        WHERE id = $1
+                        """,
+                        order["intake_id"],
+                        updated_order["waiver_accepted_at"],
+                        updated_order["waiver_version"],
+                        updated_order["waiver_language"],
+                    )
+                return updated_order, newly_accepted

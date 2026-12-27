@@ -1937,3 +1937,137 @@ footer { margin-top: auto; padding-top: 36px; text-align: center; color: #aaa39b
   box-shadow: 0 1px 4px rgba(16, 185, 129, 0.15);
 }
 
+/* ========================================================
+   MEAL PLAN WAIVER & ACKNOWLEDGMENT CARD
+   ======================================================== */
+.waiver-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1.5px solid #e2ddd3;
+  box-shadow: 0 6px 20px rgba(24, 21, 18, 0.05);
+  margin: 14px 0;
+  text-align: left;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.waiver-card.accepted {
+  border-color: rgba(16, 185, 129, 0.55);
+  box-shadow: 0 6px 22px rgba(16, 185, 129, 0.09);
+}
+
+.waiver-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.waiver-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #f5f1e8;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.waiver-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.waiver-titles strong {
+  font-size: 13px;
+  font-weight: 850;
+  color: #181512;
+  letter-spacing: -0.01em;
+}
+
+.waiver-titles small {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #7c7267;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.waiver-body {
+  max-height: 148px;
+  overflow-y: auto;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: #faf8f4;
+  border: 1px solid #ede9df;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #463f38;
+}
+
+.waiver-agree-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: #f7f4ed;
+  border: 1.5px solid #dfd8ca;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.waiver-agree-row input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.waiver-agree-row.checked {
+  background: #ecfdf5;
+  border-color: #10b981;
+}
+
+.waiver-box {
+  width: 21px;
+  height: 21px;
+  border-radius: 7px;
+  border: 2px solid #9e9384;
+  background: #ffffff;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.waiver-agree-row.checked .waiver-box {
+  background: #10b981;
+  border-color: #10b981;
+}
+
+.waiver-agree-label {
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.4;
+  color: #181512;
+}
+
+.waiver-hint {
+  margin: 4px 0 -10px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #92400e;
+}
+

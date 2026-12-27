@@ -219,6 +219,25 @@ function getSavingsPill(
   return language === 'AM' ? `${savedText} ቅናሽ (${pct}%)` : `Save ${savedText} (${pct}% OFF)`
 }
 
+const WAIVER_VERSION = 'V1_2026_12'
+
+const WAIVER_COPY = {
+  AM: {
+    title: 'የምግብ ፕላን ስምምነት እና ማረጋገጫ',
+    subtitle: 'Waiver & Acknowledgment',
+    body: 'ይህ በኮች ህላዌ የሚዘጋጀው የምግብ ፕላን ለአጠቃላይ የአካል ብቃት እና የትምህርት ግንዛቤ ብቻ የተዘጋጀ እንጂ የህክምና ወይም የRegistered Dietitian የክሊኒካል ምክር አለመሆኑን፣ እንዲሁም የተለየ ውጤት ዋስትና እንደማይሰጥ ተረድቻለሁ። በአመጋገብ ላይ ለውጥ ከማድረጌ በፊት ብቁ የጤና ባለሙያ እንዳማከርኩ ወይም እንደማማክር፣ ማንኛውንም የምግብ አለርጂ ወይም አለመስማማት (intolerance) የማሳወቅ፣ የምግብ ይዘት መግለጫዎችን (labels) የማረጋገጥ እና ደህንነቱ የተጠበቀ የምግብ አዘገጃጀት የመከተል ሙሉ ኃላፊነት የእኔ ብቻ መሆኑን አረጋግጣለሁ። ይህንን ፕላን በራሴ ፈቃድና ኃላፊነት የምከተል ሲሆን፣ ከአጠቃቀሙ ጋር በተያያዘ ለሚከሰት ማንኛውም ጉዳት፣ የይገባኛል ጥያቄ ወይም አሉታዊ ምላሽ ኮች ህላዌን ከተጠያቂነት ነጻ አደርጋለሁ።',
+    checkbox: 'የምግብ ፕላን ስምምነት እና ማረጋገጫውን አንብቤ ተስማምቻለሁ',
+    hint: 'ወደ ክፍያ ከመቀጠልዎ በፊት ከላይ ያለውን የስምምነት ሳጥን ይምረጡ።',
+  },
+  EN: {
+    title: 'Meal Plan Waiver & Acknowledgment',
+    subtitle: 'Required before payment',
+    body: 'I understand that the meal plan provided by Coach Hilawe is for general fitness and educational purposes only, does not constitute medical or Registered Dietitian advice, and does not guarantee specific results. I confirm that I have consulted or will consult a qualified healthcare provider before making dietary changes, and that I am solely responsible for disclosing all allergies or intolerances, checking ingredient labels, and following safe food preparation practices. I voluntarily follow this plan at my own risk and release and hold harmless Coach Hilawe from any liability, claims, or adverse reactions arising from its use.',
+    checkbox: 'I have read and agree to the Meal Plan Waiver & Acknowledgment',
+    hint: 'Tick the agreement checkbox above to unlock payment.',
+  },
+} as const
+
 function CoachGuaranteeCard({ language }: { language: Language }) {
   return (
     <div className="coach-guarantee-card">
@@ -257,6 +276,7 @@ export default function ProfileCheckoutFlow({ initData, language, firstName, ans
   const [loading, setLoading] = useState(false)
   const submitLockRef = useRef(false)
   const [result, setResult] = useState<Awaited<ReturnType<typeof previewCheckout>> | null>(null)
+  const [waiverAccepted, setWaiverAccepted] = useState(false)
   const [paymentResult, setPaymentResult] = useState<Awaited<ReturnType<typeof startPayment>> | null>(null)
   const [error, setError] = useState('')
 
@@ -339,12 +359,21 @@ export default function ProfileCheckoutFlow({ initData, language, firstName, ans
 
   async function beginPayment() {
     if (loading || submitLockRef.current) return
+    if (!waiverAccepted) {
+      hapticError()
+      setError(WAIVER_COPY[language].hint)
+      return
+    }
     submitLockRef.current = true
     setLoading(true)
     setError('')
     hapticMedium()
     try {
-      const response = await startPayment(initData, config)
+      const response = await startPayment(initData, {
+        ...config,
+        waiver_accepted: true,
+        waiver_version: WAIVER_VERSION,
+      })
       trackMovement('PAYMENT', 'PAYMENT_STARTED', {
         duration_days: config.duration_days,
         service_type: config.service_type,
@@ -544,11 +573,43 @@ export default function ProfileCheckoutFlow({ initData, language, firstName, ans
       </div>
       <FastingCalendarPanel context={result.fasting_calendar} language={language} />
       <CoachGuaranteeCard language={language} />
+      {result.pricing_status === 'READY' && (
+        <div className={`waiver-card ${waiverAccepted ? 'accepted' : ''}`}>
+          <div className="waiver-header">
+            <span className="waiver-icon">⚖️</span>
+            <div className="waiver-titles">
+              <strong>{WAIVER_COPY[language].title}</strong>
+              <small>{WAIVER_COPY[language].subtitle}</small>
+            </div>
+          </div>
+          <div className="waiver-body">{WAIVER_COPY[language].body}</div>
+          <label
+            className={`waiver-agree-row ${waiverAccepted ? 'checked' : ''}`}
+            onClick={() => hapticSelect()}
+          >
+            <input
+              type="checkbox"
+              checked={waiverAccepted}
+              onChange={(e) => {
+                setWaiverAccepted(e.target.checked)
+                if (e.target.checked) setError('')
+              }}
+            />
+            <span className="waiver-box" aria-hidden="true">
+              {waiverAccepted ? '✓' : ''}
+            </span>
+            <span className="waiver-agree-label">{WAIVER_COPY[language].checkbox}</span>
+          </label>
+        </div>
+      )}
       <p className="lead checkout-note">{result.pricing_status === 'READY' ? (language === 'AM' ? 'ዋጋዎ ተረጋግጧል። ቀጥለው የCBE / Abyssinia የክፍያ መመሪያዎን ይክፈቱ።' : 'Your price is confirmed. Continue to open the CBE / Abyssinia payment instructions.') : result.pricing_status === 'MANUAL_REVIEW_REQUIRED' ? t.manualPricing : t.pricingMissing}</p>
+      {result.pricing_status === 'READY' && !waiverAccepted && (
+        <p className="waiver-hint">{WAIVER_COPY[language].hint}</p>
+      )}
       {result.pricing_status === 'READY' && (
         <button
           className={`primary-button tall ${loading ? 'is-loading' : ''}`}
-          disabled={loading}
+          disabled={loading || !waiverAccepted}
           onClick={() => void beginPayment()}
         >
           {loading ? (
