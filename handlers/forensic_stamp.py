@@ -231,6 +231,7 @@ async def process_and_stamp_incoming_proof(
         raw_text = local_data.get("raw_text", "") if local_data else ""
         ocr_source = (local_data.get("ocr_source") or "none") if local_data else "none"
         ocr_error = (local_data.get("ocr_error") or "") if local_data else ""
+        qr_url = (local_data.get("qr_url") or "") if local_data else ""
 
         verdict["provider"] = provider
         verdict["ocr_source"] = ocr_source
@@ -284,15 +285,18 @@ async def process_and_stamp_incoming_proof(
         is_real = False
         is_hilawe = False
 
-        if ref_id and not verdict["is_duplicate"]:
+        if (ref_id or qr_url) and not verdict["is_duplicate"]:
             try:
-                bank_data = await asyncio.wait_for(verify_external(ref_id, provider), timeout=16.0)
+                bank_data = await asyncio.wait_for(
+                    verify_external(ref_id or "", provider, qr_url=qr_url),
+                    timeout=16.0,
+                )
                 is_real = bool(bank_data.get("success", False))
                 is_hilawe = is_hilawe_receiver(raw_text, bank_data)
                 verdict["verify_source"] = str(bank_data.get("source") or "veritas")
-                # If direct CBE PDF corrected an OCR O/0 typo, save the exact bank ref
+                # If direct bank check corrected an OCR typo or provided the ref from QR, save the exact bank ref
                 bank_ref = str(bank_data.get("reference") or "").strip().upper()
-                if is_real and bank_ref and bank_ref != str(ref_id).strip().upper():
+                if is_real and bank_ref and bank_ref != str(ref_id or "").strip().upper():
                     ref_id = bank_ref
                     verdict["txn_id"] = bank_ref
                     await db.update_payment_txn_id(payment_id, bank_ref, stream=stream)
@@ -460,10 +464,17 @@ def _build_executive_caption(
             f"🚨 <i>Customer paid {settled:,.0f} ETB instead of {expected_amount:,.0f} ETB!</i>\n"
         )
     elif is_verified:
-        if verdict.get("verify_source") == "cbe_direct":
+        vsrc = verdict.get("verify_source")
+        src_labels = {
+            "cbe_qr_v2": "Direct CBE v2 QR confirmed (0 Veritas credits).",
+            "cbe_direct": "Direct CBE PDF confirmed (0 Veritas credits).",
+            "telebirr_direct": "Direct Telebirr receipt confirmed (0 Veritas credits).",
+            "awash_direct": "Direct Awash receipt confirmed (0 Veritas credits).",
+        }
+        if vsrc in src_labels:
             header = (
                 f"🟢 <b>AI AUDIT: 100% VERIFIED & SETTLED</b>\n"
-                f"✓ <i>Direct CBE PDF confirmed (0 Veritas credits).</i>\n"
+                f"✓ <i>{src_labels[vsrc]}</i>\n"
             )
         else:
             header = (

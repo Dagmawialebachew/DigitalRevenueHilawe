@@ -46,6 +46,13 @@ try:
 except Exception:
     _PdfReader = None
 
+try:
+    import cv2 as _cv2
+    import numpy as _np
+except Exception:
+    _cv2 = None
+    _np = None
+
 
 # ─────────────────────────────────────────────
 # LOGGING
@@ -602,6 +609,75 @@ def _extract_dashen(up: str) -> str | None:
     return None
 
 
+_JUNK_REF_WORDS = {
+    "COMMERCIAL", "ETHIOPIA", "ETHIOTELECOM", "TELECOM", "CUSTOMER",
+    "COMPLETED", "TRANSACTION", "TRANSFER", "PAYMENT", "RECEIPT",
+    "REFERENCE", "ACCOUNT", "NUMBER", "INVOICE", "ABYSSINIA",
+    "DASHENBANK", "AWASHBANK", "TELEBIRR", "INDIVIDUAL", "SUCCESSFUL",
+    "SUCCESS", "BENEFICIARY", "CREDITED", "SETTLED", "DETAILS",
+}
+
+
+def _is_plausible_ref(val: str | None) -> bool:
+    if not val:
+        return False
+    clean = re.sub(r"[^A-Z0-9]", "", str(val).upper())
+    if len(clean) < 8 or clean in _JUNK_REF_WORDS:
+        return False
+    # Real Ethiopian bank/Telebirr transaction IDs always contain digits
+    return any(ch.isdigit() for ch in clean)
+
+
+def _decode_qr_from_bytes(image_bytes: bytes) -> str:
+    """
+    Decode QR payload directly from receipt image bytes using OpenCV.
+    Handles screenshots and photos of phone screens with crop + upscale fallback.
+    """
+    if _cv2 is None or _np is None or not image_bytes:
+        return ""
+
+    try:
+        arr = _np.frombuffer(image_bytes, dtype=_np.uint8)
+        img = _cv2.imdecode(arr, _cv2.IMREAD_COLOR)
+        if img is None:
+            return ""
+        det = _cv2.QRCodeDetector()
+        data, _, _ = det.detectAndDecode(img)
+        if data and data.strip():
+            return data.strip()
+
+        h, _ = img.shape[:2]
+        crop = img[int(h * 0.45):, :]
+        gray = _cv2.cvtColor(crop, _cv2.COLOR_BGR2GRAY)
+        for scale in (1.5, 2.0, 3.0):
+            up = _cv2.resize(gray, None, fx=scale, fy=scale, interpolation=_cv2.INTER_CUBIC)
+            data, _, _ = det.detectAndDecode(up)
+            if data and data.strip():
+                return data.strip()
+            _, th = _cv2.threshold(up, 0, 255, _cv2.THRESH_BINARY + _cv2.THRESH_OTSU)
+            data, _, _ = det.detectAndDecode(th)
+            if data and data.strip():
+                return data.strip()
+    except Exception as exc:
+        logger.debug("QR decode failed: %s", exc)
+    return ""
+
+
+def _extract_cbe_qr_id(qr_url: str) -> str:
+    m = re.search(r"mbreciept\.cbe\.com\.et/(v2-[A-Za-z0-9_-]+)", str(qr_url or ""), flags=re.I)
+    return m.group(1) if m else ""
+
+
+def _extract_telebirr_qr_ref(qr_url: str) -> str:
+    m = re.search(r"transactioninfo\.ethiotelecom\.et/receipt/([A-Z0-9]{8,16})", str(qr_url or ""), flags=re.I)
+    return m.group(1).upper() if m else ""
+
+
+def _extract_awash_url(text: str) -> str:
+    m = re.search(r"(https?://awashpay\.awashbank\.com:8225/[A-Za-z0-9_-]+)", str(text or ""), flags=re.I)
+    return m.group(1) if m else ""
+
+
 def _extract_telebirr(up: str, raw: str) -> str | None:
     # Prefer Telebirr-specific labels first.
     labels = (
@@ -619,7 +695,7 @@ def _extract_telebirr(up: str, raw: str) -> str | None:
             rf"{label}[:\s#-]+([A-Z0-9]{{8,16}})",
             up,
         )
-        if match:
+        if match and _is_plausible_ref(match.group(1)):
             return match.group(1).strip().upper()
 
     # Amharic label.
@@ -628,7 +704,7 @@ def _extract_telebirr(up: str, raw: str) -> str | None:
         raw or "",
         re.UNICODE,
     )
-    if match:
+    if match and _is_plausible_ref(match.group(1)):
         return match.group(1).strip().upper()
 
     # Telebirr C/D-prefix fallback (Telebirr-to-Telebirr starts with D..., Transfer-to-Bank starts with C...).
@@ -763,11 +839,15 @@ async def extract_local_data(
     """
     loop = asyncio.get_running_loop()
 
-    image_bytes = await loop.run_in_executor(
-        None,
-        _preprocess_for_ocr,
-        img_stream,
-    )
+    # Read raw bytes once so QR decoding sees full sharp pixels before JPEG recompression
+    img_stream.seek(0)
+    raw_input_bytes = img_stream.read()
+    img_stream.seek(0)
+
+    # Decode QR code & preprocess OCR in parallel threads
+    qr_task = loop.run_in_executor(None, _decode_qr_from_bytes, raw_input_bytes)
+    img_task = loop.run_in_executor(None, _preprocess_for_ocr, img_stream)
+    qr_url, image_bytes = await asyncio.gather(qr_task, img_task)
 
     raw, ocr_err = await _ocr_space_detailed(image_bytes)
     ocr_source = "ocr_space" if raw.strip() else "none"
@@ -796,11 +876,38 @@ async def extract_local_data(
         if ref and ref.startswith("FT"):
             provider = "CBE"
 
+    if ref and not _is_plausible_ref(ref):
+        ref = None
+
+    # Enrich provider/ref immediately from QR payload (works even when OCR fails!)
+    if qr_url:
+        if _extract_cbe_qr_id(qr_url):
+            if provider == "Unknown":
+                provider = "CBE"
+        elif _extract_telebirr_qr_ref(qr_url):
+            provider = "Telebirr"
+            if not ref:
+                ref = _extract_telebirr_qr_ref(qr_url)
+                ocr_source = "qr_code"
+                ocr_err = ""
+        elif _extract_awash_url(qr_url):
+            provider = "Awash"
+
+    # Also capture Awash receipt URL directly from OCR text if printed
+    if not qr_url:
+        awash_from_ocr = _extract_awash_url(raw)
+        if awash_from_ocr:
+            qr_url = awash_from_ocr
+            if provider == "Unknown":
+                provider = "Awash"
+
     amount_fallback = _extract_amount_fallback(raw)
 
     # Automatic Gemini Vision fallback when OCR.space fails or misses the Txn ID
+    # (Skip Gemini call if we already decoded a live CBE v2 QR URL — instant 0.2s verification!)
     gemini_err = ""
-    if not ref or len(str(ref).strip()) < 8:
+    has_cbe_qr = bool(_extract_cbe_qr_id(qr_url))
+    if (not ref or len(str(ref).strip()) < 8) and not has_cbe_qr:
         if not ocr_err:
             ocr_err = "OCR.space didn't find a Txn ID"
         g_data, gemini_err = await _gemini_vision_extract(image_bytes)
@@ -840,7 +947,7 @@ async def extract_local_data(
                 if g_prov in allowed_providers and g_prov != "Unknown":
                     provider = g_prov
 
-    if not ref or len(str(ref).strip()) < 8:
+    if (not ref or len(str(ref).strip()) < 8) and not has_cbe_qr:
         parts = [p for p in (ocr_err, gemini_err) if p]
         final_ocr_err = " · ".join(parts) if parts else "No Txn ID visible in image"
     else:
@@ -856,8 +963,9 @@ async def extract_local_data(
         "raw_text": raw,
         "suffix": suffix,
         "phone_number": phone_number,
-        "ocr_source": ocr_source,
+        "ocr_source": "qr_code" if (has_cbe_qr and ocr_source == "none") else ocr_source,
         "ocr_error": final_ocr_err,
+        "qr_url": qr_url,
     }
 
 
@@ -1458,6 +1566,237 @@ async def _verify_cbe_direct(reference: str) -> dict | None:
     return None
 
 
+async def _verify_cbe_qr_v2(qr_url: str) -> dict | None:
+    """
+    Free official CBE v2 QR JSON check (mbreciept.cbe.com.et/api/receipt/v2-...).
+    Fast (~0.2s), no browser needed, works even when apps.cbe.com.et:100 returns 502.
+    """
+    qr_id = _extract_cbe_qr_id(qr_url)
+    if not qr_id:
+        return None
+
+    client = get_cbe_direct_client()
+    api_url = f"https://mbreciept.cbe.com.et/api/receipt/{qr_id}"
+    try:
+        resp = await client.get(api_url, headers={"User-Agent": "Mozilla/5.0"})
+        if resp.status_code != 200:
+            return None
+        body = resp.json()
+        pay = body.get("payment") if isinstance(body, dict) else None
+        if not isinstance(pay, dict):
+            return None
+
+        status = str(pay.get("status") or "").strip().upper()
+        if status not in ("COMPLETED", "SUCCESS", "SUCCESSFUL"):
+            return None
+
+        payer = str(pay.get("payer") or (body.get("customer") or {}).get("name") or "Verified Payer").strip()
+        receiver = str(pay.get("receiver") or "").strip()
+        ref_val = str(pay.get("referenceNo") or "").strip().upper()
+        amount = _to_amount(pay.get("amount"))
+        date_raw = str(pay.get("dateTime") or "").strip()
+        reason_raw = str(pay.get("reason") or "").strip()
+
+        if amount <= 0 or not receiver or not ref_val:
+            return None
+
+        iso_date: str | None = date_raw or None
+        if date_raw:
+            for fmt in ("%b %d, %Y, %I:%M %p", "%B %d, %Y, %I:%M %p", "%m/%d/%Y, %I:%M:%S %p"):
+                try:
+                    dt = datetime.strptime(date_raw, fmt)
+                    iso_date = dt.replace(tzinfo=timezone.utc).isoformat()
+                    break
+                except Exception:
+                    continue
+
+        logger.info(
+            "Direct CBE v2 QR verified ref=%s amt=%.2f receiver=%s (0 Veritas credits)",
+            ref_val,
+            amount,
+            receiver,
+        )
+        return {
+            "success": True,
+            "verification_state": "verified",
+            "source": "cbe_qr_v2",
+            "provider": "CBE",
+            "reference": ref_val,
+            "payer": payer,
+            "receiver": receiver,
+            "amount": amount,
+            "date": iso_date,
+            "reason": reason_raw,
+            "error": None,
+            "raw_response": {"source": "cbe_qr_v2", "qr_id": qr_id, "payment": pay},
+            "data": {
+                "provider": "CBE",
+                "reference": ref_val,
+                "payer": payer,
+                "receiver": receiver,
+                "amount": amount,
+                "date": iso_date,
+            },
+        }
+    except Exception as exc:
+        logger.debug("Direct CBE v2 QR lookup failed for %s: %s", qr_id, exc)
+        return None
+
+
+async def _verify_telebirr_direct(reference: str, qr_url: str = "") -> dict | None:
+    """
+    Free official Ethio Telecom Telebirr receipt page check (0 Veritas credits).
+    Verifies completed bank-transfer receipts directly from transactioninfo.ethiotelecom.et.
+    """
+    clean_ref = (_extract_telebirr_qr_ref(qr_url) or reference or "").strip().upper()
+    if not clean_ref or len(clean_ref) < 8 or not clean_ref[0] in ("C", "D"):
+        return None
+
+    client = get_cbe_direct_client()
+    url = f"https://transactioninfo.ethiotelecom.et/receipt/{clean_ref}"
+    try:
+        resp = await client.get(url, headers={"User-Agent": "Mozilla/5.0"}, follow_redirects=True)
+        if resp.status_code != 200 or len(resp.text) < 500:
+            return None
+
+        txt = re.sub(r"<style[^>]*>.*?</style>", " ", resp.text, flags=re.S | re.I)
+        txt = re.sub(r"<script[^>]*>.*?</script>", " ", txt, flags=re.S | re.I)
+        txt = re.sub(r"<[^>]+>", " | ", txt)
+        txt = re.sub(r"\s+", " ", txt)
+
+        if "completed" not in txt.lower():
+            return None
+
+        def _tgrab(pattern: str) -> str:
+            m = re.search(pattern, txt, flags=re.I)
+            return re.sub(r"\s+", " ", m.group(1)).strip(" |") if m else ""
+
+        payer = _tgrab(r"Payer Name(?:\s*\|\s*)+([^|]+)")
+        bank_acc = _tgrab(r"Bank account number(?:\s*\|\s*)+([^|]+)")
+        credited = _tgrab(r"Credited Party name(?:\s*\|\s*)+([^|]+)")
+        amt_raw = _tgrab(r"Settled Amount(?:\s*\|\s*)+[A-Z0-9]+(?:\s*\|\s*)+[^|]+(?:\s*\|\s*)+([0-9][0-9,]*(?:\.\d{1,2})?\s*Birr)")
+        if not amt_raw:
+            m_amt = re.search(r"([0-9][0-9,]*(?:\.\d{1,2})?)\s*Birr", txt, flags=re.I)
+            amt_raw = m_amt.group(1) if m_amt else ""
+        date_raw = _tgrab(r"(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}:\d{2})")
+
+        amount = _to_amount(amt_raw)
+        if amount <= 0:
+            return None
+
+        # Use bank account field (e.g. "1000599533641 Mr Hilawe Semma Melesse") when present
+        receiver = bank_acc or credited
+        if not receiver:
+            return None
+
+        # Normalize Hilawe spelling variants ("Hilawe Semma" / account 1000599533641)
+        if CBE_SUFFIX and CBE_SUFFIX in receiver:
+            if "hilawe" not in receiver.lower():
+                receiver = f"{receiver} (Hilawe Sema Melese)"
+
+        iso_date: str | None = date_raw or None
+        if date_raw:
+            try:
+                dt = datetime.strptime(date_raw, "%d-%m-%Y %H:%M:%S")
+                iso_date = dt.replace(tzinfo=timezone.utc).isoformat()
+            except Exception:
+                pass
+
+        logger.info(
+            "Direct Telebirr receipt verified ref=%s amt=%.2f receiver=%s (0 Veritas credits)",
+            clean_ref,
+            amount,
+            receiver,
+        )
+        return {
+            "success": True,
+            "verification_state": "verified",
+            "source": "telebirr_direct",
+            "provider": "Telebirr",
+            "reference": clean_ref,
+            "payer": payer or "Verified Payer",
+            "receiver": receiver,
+            "amount": amount,
+            "date": iso_date,
+            "error": None,
+            "raw_response": {"source": "telebirr_direct", "payer": payer, "receiver": receiver, "amount": amount, "date": date_raw},
+            "data": {
+                "provider": "Telebirr",
+                "reference": clean_ref,
+                "payer": payer or "Verified Payer",
+                "receiver": receiver,
+                "amount": amount,
+                "date": iso_date,
+            },
+        }
+    except Exception as exc:
+        logger.debug("Direct Telebirr lookup failed for %s: %s", clean_ref, exc)
+        return None
+
+
+async def _verify_awash_direct(qr_url: str) -> dict | None:
+    """Free official Awash Bank receipt URL verification (0 Veritas credits)."""
+    awash_url = _extract_awash_url(qr_url)
+    if not awash_url:
+        return None
+
+    client = get_cbe_direct_client()
+    try:
+        resp = await client.get(awash_url, headers={"User-Agent": "Mozilla/5.0"}, follow_redirects=True)
+        if resp.status_code != 200 or "transaction successful" not in resp.text.lower():
+            return None
+
+        txt = re.sub(r"<style[^>]*>.*?</style>", " ", resp.text, flags=re.S | re.I)
+        txt = re.sub(r"<script[^>]*>.*?</script>", " ", txt, flags=re.S | re.I)
+        txt = re.sub(r"<[^>]+>", " ", txt)
+        txt = re.sub(r"\s+", " ", txt).strip()
+
+        def _agrab(pattern: str) -> str:
+            m = re.search(pattern, txt, flags=re.I)
+            return m.group(1).strip() if m else ""
+
+        payer = _agrab(r"Sender Name\s*:\s*([A-Za-z0-9\s.'/-]+?)\s*Sender Account")
+        receiver = _agrab(r"Beneficiary name\s*:\s*([A-Za-z0-9\s.'/-]+?)\s*Beneficiary Account")
+        amt_raw = _agrab(r"Amount\s*:\s*([0-9][0-9,]*(?:\.\d{1,2})?)\s*ETB")
+        ref_val = _agrab(r"Transaction ID\s*:\s*([A-Z0-9]+)").upper()
+        date_raw = _agrab(r"Transaction Time\s*:\s*([0-9:\-\sAPM]+?)\s*Transaction Type")
+
+        amount = _to_amount(amt_raw)
+        if amount <= 0 or not receiver or not ref_val:
+            return None
+
+        logger.info(
+            "Direct Awash receipt verified ref=%s amt=%.2f receiver=%s (0 Veritas credits)",
+            ref_val,
+            amount,
+            receiver,
+        )
+        return {
+            "success": True,
+            "verification_state": "verified",
+            "source": "awash_direct",
+            "provider": "Awash",
+            "reference": ref_val,
+            "payer": payer or "Verified Payer",
+            "receiver": receiver,
+            "amount": amount,
+            "date": date_raw or None,
+            "error": None,
+            "raw_response": {"source": "awash_direct", "payer": payer, "receiver": receiver, "amount": amount, "date": date_raw, "reference": ref_val},
+            "data": {
+                "provider": "Awash",
+                "reference": ref_val,
+                "payer": payer or "Verified Payer",
+                "receiver": receiver,
+                "amount": amount,
+                "date": date_raw or None,
+            },
+        }
+    except Exception as exc:
+        logger.debug("Direct Awash lookup failed for %s: %s", awash_url, exc)
+        return None
+
+
 # ─────────────────────────────────────────────
 # PUBLIC VERIFICATION HOOK
 # ─────────────────────────────────────────────
@@ -1466,12 +1805,17 @@ async def verify_external(
     reference: str,
     provider: str,
     max_attempts: int = 2,
+    qr_url: str = "",
 ) -> dict:
     """
     Verify one payment reference.
 
     Order:
-    1. For FT... refs not labeled Abyssinia, try official free CBE PDF first (0 Veritas credits).
+    1. Free direct bank QR / receipt checks (0 Veritas credits):
+       - CBE v2 QR JSON (mbreciept.cbe.com.et/api/receipt/v2-...)
+       - CBE Direct PDF (apps.cbe.com.et:100/?id={ref}{CBE_SUFFIX})
+       - Telebirr official receipt page (transactioninfo.ethiotelecom.et/receipt/{ref})
+       - Awash official receipt page (awashpay.awashbank.com:8225/...)
     2. Veritas universal /verify.
     3. Single controlled dedicated Veritas endpoint fallback.
     4. API/provider outages return verification_state='unavailable'.
@@ -1479,6 +1823,25 @@ async def verify_external(
 
     reference = str(reference or "").strip().upper()
     provider = str(provider or "Unknown").strip()
+    qr_url = str(qr_url or "").strip()
+
+    # ── 1a. Free Direct CBE v2 QR Check (works even when apps.cbe.com.et:100 is 502!) ──
+    if qr_url and _extract_cbe_qr_id(qr_url):
+        cbe_qr = await _verify_cbe_qr_v2(qr_url)
+        if cbe_qr and cbe_qr.get("success"):
+            return cbe_qr
+
+    # ── 1b. Free Direct Awash Official Receipt Check ──
+    if qr_url and _extract_awash_url(qr_url):
+        awash_res = await _verify_awash_direct(qr_url)
+        if awash_res and awash_res.get("success"):
+            return awash_res
+
+    # ── 1c. Free Direct Telebirr Official Receipt Check ──
+    if provider == "Telebirr" or _extract_telebirr_qr_ref(qr_url):
+        tb_res = await _verify_telebirr_direct(reference, qr_url=qr_url)
+        if tb_res and tb_res.get("success"):
+            return tb_res
 
     if not reference:
         return _manual_review_response(
@@ -1487,7 +1850,7 @@ async def verify_external(
             error="No payment reference was extracted.",
         )
 
-    # ── Free Direct CBE PDF Check first ──────
+    # ── 1d. Free Direct CBE PDF Check ────────
     if reference.startswith("FT") and provider in ("CBE", "Unknown", ""):
         cbe_direct = await _verify_cbe_direct(reference)
         if cbe_direct and cbe_direct.get("success"):

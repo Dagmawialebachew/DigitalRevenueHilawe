@@ -429,6 +429,7 @@ async def _verify_and_handoff(bot: Bot, db: Database, payment, order, proof_file
 
         reference = local.get("ref")
         provider = local.get("provider")
+        qr_url = str(local.get("qr_url") or "")
         payload["provider"] = provider
         payload["reference"] = reference
 
@@ -437,8 +438,12 @@ async def _verify_and_handoff(bot: Bot, db: Database, payment, order, proof_file
             payload["duplicate_detected"] = True
 
         bank_data = {}
-        if reference and not is_dup:
-            bank_data = await verify_external(reference, provider)
+        if (reference or qr_url) and not is_dup:
+            bank_data = await verify_external(reference or "", provider, qr_url=qr_url)
+            bank_ref = str(bank_data.get("reference") or "").strip().upper()
+            if bank_data.get("success") and bank_ref and not reference:
+                reference = bank_ref
+                payload["reference"] = bank_ref
         api_success = bool(bank_data.get("success", False)) if isinstance(bank_data, dict) else False
         receiver_ok = is_hilawe_receiver(str(local.get("raw_text") or ""), bank_data if isinstance(bank_data, dict) else {})
         data = bank_data.get("data", {}) if isinstance(bank_data, dict) else {}
