@@ -58,7 +58,7 @@ FEATURE_CATALOG: Dict[str, Dict[str, str]] = {
     },
 }
 
-DEFAULT_USD_TO_ETB = float(os.getenv("USD_TO_ETB_RATE", "130.0"))
+DEFAULT_USD_TO_ETB = float(os.getenv("USD_TO_ETB_RATE", "192.0"))
 
 _bg_pool = None
 _bg_pool_lock = asyncio.Lock()

@@ -248,25 +248,25 @@ async def get_ai_usage_summary_route(request: web.Request) -> web.Response:
     except (ValueError, TypeError):
         days = 30
     try:
-        fx = float(request.query.get("fx", "130.0"))
+        fx = float(request.query.get("fx", "192.0"))
     except (ValueError, TypeError):
-        fx = 130.0
+        fx = 192.0
     from services.ai_usage import get_ai_usage_summary
     data = await get_ai_usage_summary(db, days=days, fx_rate=fx)
     return web.json_response(data)
 
 
 async def get_ai_usage_logs_route(request: web.Request) -> web.Response:
-    """GET /api/admin/ai-usage/logs?limit=50&feature=all&fx=130 - Recent logged AI calls."""
+    """GET /api/admin/ai-usage/logs?limit=50&feature=all&fx=192 - Recent logged AI calls."""
     db = request.app["db"]
     try:
         limit = int(request.query.get("limit", "50"))
     except (ValueError, TypeError):
         limit = 50
     try:
-        fx = float(request.query.get("fx", "130.0"))
+        fx = float(request.query.get("fx", "192.0"))
     except (ValueError, TypeError):
-        fx = 130.0
+        fx = 192.0
     feature = (request.query.get("feature") or "all").strip()
     from services.ai_usage import get_ai_usage_logs
     data = await get_ai_usage_logs(db, limit=limit, feature=feature, fx_rate=fx)
@@ -274,11 +274,11 @@ async def get_ai_usage_logs_route(request: web.Request) -> web.Response:
 
 
 async def get_ai_usage_pricing_route(request: web.Request) -> web.Response:
-    """GET /api/admin/ai-usage/pricing?fx=130 - Published token rates & infra line config."""
+    """GET /api/admin/ai-usage/pricing?fx=192 - Published token rates & infra line config."""
     try:
-        fx = float(request.query.get("fx", "130.0"))
+        fx = float(request.query.get("fx", "192.0"))
     except (ValueError, TypeError):
-        fx = 130.0
+        fx = 192.0
     from services.ai_usage import get_pricing_config
     return web.json_response(get_pricing_config(fx))
 
