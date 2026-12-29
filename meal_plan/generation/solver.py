@@ -493,8 +493,8 @@ class DaySolver:
                 if spec.source_slot == "Snack":
                     return [candidate("A011", 60), candidate("A012", 120), candidate("A018", 100)]
                 if stew:
-                    # In traditional stews, prioritize beef/chicken or Ayib side
-                    return [candidate("A001", 120), candidate("A018", 150), candidate("A011", 100)]
+                    # In traditional stews, prioritize Ayib (A018) or Boiled Eggs (A011) instead of loose chicken on shiro/kik
+                    return [candidate("A018", 150), candidate("A011", 100)]
                 return [candidate("A012", 200), candidate("A001", 120), candidate("A018", 150)]
 
             # Standard / Premium budgets
@@ -518,7 +518,7 @@ class DaySolver:
 
         for spec, _ in selected:
             tmpl_id = str(slot_templates.get(spec.label, {}).get("Template ID") or "")
-            if tmpl_id in ("MN-B02", "MF-B02", "MN-B07"):
+            if tmpl_id in ("MN-B02", "MF-B02", "MN-B07", "MF-B07"):
                 # Fixed breakfast components: do not let solver add extra random fillers
                 carb_candidates[spec.label] = []
                 fat_candidates[spec.label] = []
@@ -572,13 +572,12 @@ class DaySolver:
                 else:
                     carb_candidates[spec.label] = [candidate("C007", 50), candidate("C020", 40)]
             else:
-                carb_cap = 220.0 if p_carb in ("C005", "C006") else 300.0
+                carb_cap = 240.0 if p_carb == "C001" else (220.0 if p_carb in ("C005", "C006") else 300.0)
                 carb_candidates[spec.label] = [candidate(p_carb, carb_cap)]
 
             if spec.source_slot == "Breakfast" or is_sweet:
-                # Strictly forbid cooking oils in sweet/fruit/yogurt/oat breakfast bowls
-                # For egg breakfasts (A011): eggs already contain yolks (fat), do not inject peanut butter!
-                if any(fid in food_by_slot[spec.label] for fid in ("T003", "T004", "A011")):
+                # Strictly forbid cooking oils and peanut butter in savory breakfasts (Ful, Eggs, Injera, Firfir, Ayib)
+                if not is_sweet or any(fid in food_by_slot[spec.label] for fid in ("T003", "T004", "A011", "A018", "C001", "C008")):
                     fat_candidates[spec.label] = []
                 else:
                     fat_candidates[spec.label] = [candidate("T004", 30)]

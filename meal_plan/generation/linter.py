@@ -284,8 +284,10 @@ class MealPlanLinter:
                         ))
                         score = max(0.0, score - 0.4)
                     elif any(tok in name for tok in meat_dairy_tokens):
-                        # Verify it's not soy meat, plant milk, or peanut butter
-                        if "soy" not in name and "plant" not in name and "peanut" not in name and "tofu" not in name:
+                        # Verify it's not plant-based (soy/tofu/mushroom/peanut) or allowed fish tibs
+                        is_plant = any(w in name for w in ("soy", "plant", "peanut", "tofu", "mushroom", "veggie", "veg"))
+                        is_allowed_fish = fish_allowed and any(ft in name for ft in fish_tokens)
+                        if not is_plant and not is_allowed_fish:
                             findings.append(LintFinding(
                                 "RULE_3", "Orthodox Fasting Strictness", LintSeverity.ERROR,
                                 f"Forbidden animal product '{item.get('food_name')}' found on fasting {day_name} in {slot}",

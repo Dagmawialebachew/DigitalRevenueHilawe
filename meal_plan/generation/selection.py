@@ -48,6 +48,7 @@ class TemplateSelector:
         self.day_template_history: dict[int, set[str]] = defaultdict(set)
         self.day_egg_breakfast: dict[int, bool] = {}
         self.weekly_dinner_egg_count: int = 0
+        self.weekly_beef_count: int = 0
         self.slot_day_template: dict[tuple[int, str], str] = {}
 
     def candidates(self, *, fasting: bool, source_slot: str) -> list[dict[str, Any]]:
@@ -111,7 +112,8 @@ class TemplateSelector:
                 rows.append(template)
 
         is_hardgainer = float(self.answers.get("current_weight_kg") or 0) < 55.0 and str(self.answers.get("primary_goal") or "").upper() == "MUSCLE_GAIN"
-        if source_slot == "Snack" and is_hardgainer:
+        is_heavy_lifter = float(self.answers.get("current_weight_kg") or 0) >= 85.0 and int(self.answers.get("training_days_per_week") or 0) >= 4
+        if source_slot == "Snack" and (is_hardgainer or is_heavy_lifter):
             rows.append({
                 "Template ID": "MN-S-SHAKE",
                 "Meal Name": "High-calorie strength shake",
@@ -212,11 +214,18 @@ class TemplateSelector:
 
         def score_template(tmpl: dict[str, Any]) -> float:
             tid = str(tmpl.get("Template ID"))
-            if source_slot == "Snack" and tid == "MN-S-SHAKE":
+            is_hardgainer = float(self.answers.get("current_weight_kg") or 0) < 55.0 and str(self.answers.get("primary_goal") or "").upper() == "MUSCLE_GAIN"
+            is_heavy_lifter = float(self.answers.get("current_weight_kg") or 0) >= 85.0 and int(self.answers.get("training_days_per_week") or 0) >= 4
+            if source_slot == "Snack" and tid == "MN-S-SHAKE" and is_hardgainer:
                 return 1000.0
 
             base = float(preference_score(tmpl, self.dataset, self.answers))
             score = base
+            if source_slot == "Snack" and is_heavy_lifter:
+                if tid in ("MN-S06", "MN-S-SHAKE", "MN-S05", "MN-S03"):
+                    score += 140.0
+                elif tid == "MN-S09":
+                    score -= 220.0
 
             # Strict recent-history penalty (prevent repeat within 3-4 days)
             slot_hist = self.slot_history[source_slot]
@@ -322,7 +331,15 @@ class TemplateSelector:
                     elif "R002" in recipe_ids or tid == "MF-D07":
                         score += 30.0
 
-                # Step 2: Ensure omnivore lunches actively alternate across the week:
+                # Step 2: Ensure omnivore lunches actively alternate across the week (WCRF <= 3 beef portions/week):
+                if source_slot in ("Lunch", "Dinner") and dietary == "OMNIVORE":
+                    comps = self.dataset.components_by_template.get(tid, [])
+                    recipe_ids = {str(c.get("Item ID")) for c in comps if str(c.get("Item Type")) == "Recipe"}
+                    food_ids = {str(c.get("Item ID")) for c in comps if str(c.get("Item Type")) == "Food"}
+                    is_beef_tmpl = bool(recipe_ids & {"R017", "R018", "R020", "R023"} or food_ids & {"A003", "A004", "A005"})
+                    if is_beef_tmpl and self.weekly_beef_count >= 3:
+                        score -= 350.0
+
                 if source_slot == "Lunch" and dietary == "OMNIVORE":
                     comps = self.dataset.components_by_template.get(tid, [])
                     recipe_ids = {str(c.get("Item ID")) for c in comps if str(c.get("Item Type")) == "Recipe"}
@@ -334,7 +351,7 @@ class TemplateSelector:
                             3: ("R020", "MN-D02"),
                             4: ("R002", "MF-L01"),
                             5: ("R003", "MF-L03"),
-                            6: ("R023", "MN-L07"),
+                            6: ("R019", "MN-L06"),
                         }
                     else:
                         target_map = {
@@ -344,7 +361,7 @@ class TemplateSelector:
                             3: ("R020", "MN-D02"),
                             4: ("R019", "R016", "MN-L06", "MN-L04"),
                             5: ("R002", "R014", "MF-L01", "MF-L07"),
-                            6: ("R023", "MN-L07"),
+                            6: ("R019", "MN-L06"),
                         }
                     day_targets = target_map.get(day_index % 7, ())
                     if tid in day_targets or any(r in recipe_ids for r in day_targets):
@@ -368,5 +385,11 @@ class TemplateSelector:
         elif source_slot == "Dinner":
             if template_has_egg(chosen) or tid == "MN-D04":
                 self.weekly_dinner_egg_count += 1
+
+        chosen_comps = self.dataset.components_by_template.get(tid, [])
+        chosen_rids = {str(c.get("Item ID")) for c in chosen_comps if str(c.get("Item Type")) == "Recipe"}
+        chosen_fids = {str(c.get("Item ID")) for c in chosen_comps if str(c.get("Item Type")) == "Food"}
+        if chosen_rids & {"R017", "R018", "R020", "R023"} or chosen_fids & {"A003", "A004", "A005"}:
+            self.weekly_beef_count += 1
 
         return chosen

@@ -24,7 +24,11 @@ Every session in this repository **MUST** actively maintain and update `session-
 ---
 
 ## 2. Meal Plan Generation Architecture Rules
-- All meal plan generators must produce clean, accurate 15-page client PDFs via headless Chromium (`html_pdf_renderer.py`).
+- All meal plan generators must produce clean, accurate 15-page client PDFs via headless Chromium (`html_pdf_renderer.py`) using the **Codex Editorial Template** (`The Ethiopian Table` design: deep forest `#102e25`, warm cotton `#faf9f2`, terracotta `#af4018`, lime-gold `#e4ef83`, bundled `SurGraphics` Ethiopic display fonts under `meal_plan/documents/fonts/`, and optimized food/market artwork under `meal_plan/documents/assets/{platter,kitchen,market}.jpg`).
+- **Finalize & Review to 10/10 Before Sending to Telegram Group (Mandatory Gate):**
+  1. **Never send or auto-queue an unreviewed meal plan to the Meal Plan group (`-5592866261`) first.** Always inspect the client's profile/targets, confirm any ambiguities, and generate & review locally before dispatching.
+  2. **Inspect, Refine & Verify 10/10 First:** Run the generator, check every day's macros, food pairings, Injera rounding (strict `60g` increments up to `240g`), zero decimals, grocery list, and automated plan check (`MealPlanLinter` = `10.0 / 10.0`, `0` errors / `0` warnings), then render and inspect the 15-page PDF & DOCX.
+  3. **Dispatch Only Once 10/10:** Only after everything is refined, inspected, and verified at `10/10` (and approved by the founder when manual handling is active — avoid triggering remote auto-workers that would post an unpolished V1 draft), register the version and send the Review Card + PDF/DOCX to `-5592866261`.
 - Calories for Yohannes / 3,075 kcal profiles must land in `[2,980, 3,075]` kcal with protein in `[135, 155]` g.
 - Orthodox fasting rules (Wed/Fri zero animal products) must be 100% strictly enforced.
 - Rice cakes (`C020`) must never exceed 4 cakes (35–40 g) per meal to prevent bloating.

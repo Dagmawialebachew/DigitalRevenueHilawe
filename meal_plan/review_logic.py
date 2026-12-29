@@ -24,8 +24,18 @@ def _money(amount: object, currency: str) -> str:
 
 
 def review_card_text(version: Any) -> str:
-    plan = dict(version.get("plan_json") or {})
-    targets = dict(plan.get("nutrition_targets") or version.get("nutrition_profile") or {})
+    raw_plan = version.get("plan_json") or {}
+    if isinstance(raw_plan, str):
+        import json
+        plan = json.loads(raw_plan)
+    else:
+        plan = dict(raw_plan)
+    raw_targets = plan.get("nutrition_targets") or version.get("nutrition_profile") or {}
+    if isinstance(raw_targets, str):
+        import json
+        targets = json.loads(raw_targets)
+    else:
+        targets = dict(raw_targets)
     review = dict(plan.get("review") or {})
     profile = dict(plan.get("profile_summary") or {})
     name = html.escape(str(version.get("full_name") or "Member"))

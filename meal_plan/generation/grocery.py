@@ -213,15 +213,18 @@ def build_grocery(weekly_food_grams: dict[str, float], dataset: HilaweDataset) -
             continue
 
         if fid == "P014":
+            cartons = max(1, math.ceil(planned_rounded / 1000.0))
+            p_en = "1 carton (1.0 L)" if cartons == 1 else f"{cartons} cartons ({cartons}.0 L)"
+            p_am = "1 ካርቶን (1.0 ሊ)" if cartons == 1 else f"{cartons} ካርቶን ({cartons}.0 ሊ)"
             rows.append({
                 "food_id": fid,
                 "buy_item": "Fortified soy milk (unsweetened)",
                 "category": "Plant-based milk",
                 "planned_grams": float(planned_rounded),
-                "buy_weight_g": 1000.0,
-                "purchase_quantity": "1 carton (1.0 L)",
-                "purchase_quantity_en": "1 carton (1.0 L)",
-                "purchase_quantity_am": "1 ካርቶን (1.0 ሊ)",
+                "buy_weight_g": float(cartons * 1000.0),
+                "purchase_quantity": p_en,
+                "purchase_quantity_en": p_en,
+                "purchase_quantity_am": p_am,
                 "plan_yield_guide": f"Plan uses ~{planned_rounded:.0f} ml on fasting days",
                 "budget": food.get("Budget Level"),
                 "fasting_allowed": food.get("Fasting Allowed"),
@@ -304,15 +307,24 @@ def build_grocery(weekly_food_grams: dict[str, float], dataset: HilaweDataset) -
             continue
 
         if fid == "P010":
+            if planned_rounded > 500.0:
+                blocks = max(2, math.ceil(planned_rounded / 400.0))
+                t_en = f"{blocks} blocks (~{blocks * 350}–{blocks * 400} g)"
+                t_am = f"{blocks} ፓኬት (~{blocks * 350}–{blocks * 400} ግ)"
+                buy_w = float(blocks * 400.0)
+            else:
+                t_en = "1–2 blocks (400–500 g)"
+                t_am = "1–2 ፓኬት (400–500 ግ)"
+                buy_w = 500.0
             rows.append({
                 "food_id": fid,
                 "buy_item": "Firm tofu",
                 "category": "Plant protein & soy",
                 "planned_grams": float(planned_rounded),
-                "buy_weight_g": 500.0,
-                "purchase_quantity": "1–2 blocks (400–500 g)",
-                "purchase_quantity_en": "1–2 blocks (400–500 g)",
-                "purchase_quantity_am": "1–2 ፓኬት (400–500 ግ)",
+                "buy_weight_g": buy_w,
+                "purchase_quantity": t_en,
+                "purchase_quantity_en": t_en,
+                "purchase_quantity_am": t_am,
                 "plan_yield_guide": f"Plan uses ~{planned_rounded:.0f} g for Tofu Tibs",
                 "budget": food.get("Budget Level"),
                 "fasting_allowed": food.get("Fasting Allowed"),

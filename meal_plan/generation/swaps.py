@@ -315,6 +315,11 @@ def build_exchange_options(
             "fibre": float(candidate.get("Fibre / 100 g") or 0) * (sg / 100.0),
         }
 
+        # Protein-parity guard: when swapping a higher-protein anchor (e.g. 100g whole-wheat bread = 13g P),
+        # skip substitutes that silently drop meal protein by more than 6g.
+        if swap_type == "carb" and target_prot_g >= 10.0 and (target_prot_g - cand_macros["protein"]) > 6.0:
+            continue
+
         f_name_en = get_food_name(fid, str(candidate.get("Food Name") or x.get("Food") or ""), language="EN")
         f_name_am = get_food_name(fid, str(candidate.get("Food Name") or x.get("Food") or ""), language="AM")
         seen_fids.add(fid)
@@ -626,6 +631,7 @@ def build_exchange_options(
     # Curated preferred swap order for staple foods:
     preferred_order = {
         "C001": ["C010", "C003", "C005", "C011"] if is_international else ["C011", "C003", "C005", "C013", "C018"],
+        "C008": ["C007", "C018", "C001", "C005", "C003"],
         "C003": ["C011", "C005", "C010"],
         "C004": ["C011", "C005", "C010"],
         "C010": ["C005", "C003", "C008", "C011"] if is_international else ["C005", "C011", "C001", "C003"],

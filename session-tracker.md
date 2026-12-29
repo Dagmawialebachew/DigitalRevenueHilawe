@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | Meal Plan Waiver & Acknowledgment (Mini App Pre-Checkout + Telegram Samrawit `356967550` Forwarding to Review Group) |
+| **Active Task / Request** | Make Page 3 Dynamic & Build Samrawit Addisu Combined PDF (`YeGena Tsom` + Transition Guide + `Post-Gena Wed/Fri` Plan) |
 | **Session Status** | ✅ **COMPLETED** |
 | **Overall Progress** | `[████████████████████] 100%` |
-| **Session Started** | 2026-12-27 15:08:05 (EAT) |
-| **Last Updated** | 2026-12-27 15:22:00 (EAT) |
-| **Current In-Flight Step** | Pushing commit to `origin/main` and sending Amharic Waiver + `✅ ተስማምቻለሁ` button to Samrawit (`356967550`) |
+| **Session Started** | 2026-12-29 15:02:00 (EAT) |
+| **Last Updated** | 2026-12-29 15:08:00 (EAT) |
+| **Current In-Flight Step** | Dispatched **V2 (`id=56`)** Review Card (`575646`) + 4 inline buttons + 26p Combined PDF (`575648`) to `-5592866261` (awaiting Approve click / git push approval) |
 
 ---
 
@@ -21,14 +21,19 @@
 
 ### Current Session Tasks
 
-- [x] **Milestone 1: Inspect User `356967550` Language & Order State** — Confirmed Samrawit Addisu (`356967550`) uses Amharic (`AM`), already paid `3,000 ETB` (`Order #123`), and her Render Chromium PDF job (`job_id=22`) timed out (`GENERATION_FAILED`).
-- [x] **Milestone 2: Add DB Migration `0014` & Telegram Accept Handler** — Added `waiver_accepted_at` / `waiver_version` / `waiver_language` on `meal_intakes` & `meal_orders` ([0014_add_meal_plan_waiver_tracking.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0014_add_meal_plan_waiver_tracking.sql)), applied to Neon, built [waiver.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/waiver.py) (forwards acceptances to `-5592866261`), and wired into [bot.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/bot.py), [repository.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/repository.py), and [api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/api.py).
-- [x] **Milestone 3: Add Mini App Pre-Checkout Waiver Card & Capture UI Screenshot** — Added AM/EN waiver gate in [ProfileCheckoutFlow.tsx](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/ProfileCheckoutFlow.tsx), [api.ts](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/api.ts), and [styles.css](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan_miniapp/src/styles.css); verified `tsc --noEmit`, `py_compile`, and `29/29` unit tests; captured screenshot preview before commit & push.
-- [x] **Milestone 4: Commit, Push & Send Samrawit Waiver Button** — Committed and pushed to `origin/main` and dispatched the Amharic waiver message (`meal_waiver:accept:123`) to Samrawit (`356967550`).
-
+- [x] **Milestone 1: Dynamic Page 3 (`html_pdf_renderer.py`)** — Replaced hardcoded `R023/R020/R001/R024` with top 4 actual pot/batch recipes from each client's plan (fixed `fasting_core` var), verified on both Combined & 15-page Part 1 PDFs.
+- [x] **Milestone 2: Generate & Verify Part 2 (`Post-Gena` Wed/Fri, `Jan 7–13`) to `10.0 / 10.0`** — Hit **`10.0 / 10.0`** (`0` errors, `0` warnings) across both Part 1 (`1,883 kcal / 125 g P`) and Part 2 (`1,890 kcal / 123 g P`), liked foods including Avocado included in both!
+- [x] **Milestone 3: Build Combined Tailored PDF (with Transition Guide Divider)** — Built [Samrawit-Addisu-Combined-Plan.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Samrawit-Addisu-Combined-Plan.pdf) (`26` pages, `2,466.5 KB`) with dark-forest Phase Transition Guide (`p14`), dynamic recipe pages (`p3` & `p15`), separate market lists (`p12–13` & `p23–24`), and 2-week logbook (`p25`).
+- [x] **Milestone 4: Visually Inspect Pages & Present Before Dispatch** — Inspected all `26` pages (re-verified fixed pages `2`, `14`, `16`, `20` + Part 1 `p3`), zero English leaks, zero overlaps, holding Telegram `-5592866261` dispatch for founder sign-off.
+- [x] Render and check portions and totals
+- [x] Inspect all pages and refine
 ---
 
-## 📦 Recent Session Deliverables & File Links
+## 📦 Recent Session Deliverables & File Links
+
+[Photographic edition](./Codex-Template-Sample.pdf) · [First proof](./scratch/codex-v1.pdf) · [Artwork](./scratch/codex-art/)
+
+[Codex comparison PDF](./Codex-Template-Sample.pdf) · [Standalone script](./scratch/codex_template_sample.py)
 
 | Deliverable | Description | File Path |
 | --- | --- | --- |
@@ -47,7 +52,59 @@
 
 ---
 
-## 📜 Historical Session Log
+## 📜 Historical Session Log
+
+- 2026-12-28 13:44:52 (EAT) — Redesigned all 15 pages. Checked 30 calendar links, 32 write-in fields, 41 checkboxes and daily sums. Kept the first proof.
+
+- 2026-12-28 12:38:35 (EAT) — Completed the Amharic comparison proof. Inspected 15 pages, checked 28 swaps and seven daily totals, and rebuilt 41 grocery quantities from final portions. No delivery.
+
+### Session: 2026-12-29 (Part 4) — 349 Br 3-Hour-Left Voice-Only Broadcast
+
+* **Goal:** Send Coach Hilawe's new 27-sec "3 hours left" voice note (`uploaded_media_1798559981182.ogg`) with zero caption and zero button right beneath the FAQ reminder.
+* **Broadcast Result ([send_broadcast_349_voice_only.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/send_broadcast_349_voice_only.py)):** `7,861` targeted · **`6,795` delivered** · `1,066` blocked/deactivated · **`0` failed** · **`1m 52s`** · summary sent to admin chat `1131741322`.
+
+### Session: 2026-12-29 (Part 3) — 349 Br 3-Hour-Left FAQ Reminder Broadcast
+
+* **Goal:** Send the emojified FAQ 3-hour-left reminder to active unpaid `349 Br` users (no new full-price users, no pending payments, cutoff unchanged at `21:29 EAT`).
+* **Pre-Send Live Check (`18:50 EAT`):** `17` approved workout payments since `15:25 EAT` = `7,833 Br` (`15` × `349 Br` + `2` full-price `1,299 Br` from new users), `1` pending (`#941`), `2` meal orders / `2` meal payments, `1` club payment, `26` new users joined.
+* **Broadcast Result ([send_broadcast_349_reminder.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/send_broadcast_349_reminder.py)):** `7,861` targeted · **`6,801` delivered** · `1,060` blocked/deactivated · **`0` failed** · **`3m 12s`** · summary sent to admin chat `1131741322`.
+
+### Session: 2026-12-29 (Part 2) — 349 Br (6-Hour) Voice Broadcast & Telebirr KB Removal (`94f17bb`, `ee8a584`)
+
+* **Goal:** Launch the `349 Br` (6-hour) Coach Hilawe voice flash sale to all unpaid users, keep AI/hardship guards aligned with `349 Br`, and strip old Telebirr `0953462846` from the RAG KB.
+* **Changes Pushed:**
+  1. [services/coach_rag_kb.json](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_rag_kb.json) (`ee8a584`): Removed `0953462846`; added strict rule to send from Telebirr to CBE `1000102216947` or BOA `53299555`.
+  2. [services/coach_ai.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py) & [handlers/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/payment.py) (`94f17bb`): Broadened flash-sale guard from hardcoded `399.0` to `0 < price <= 450.0` so `349 Br` is respected and never overwritten by the `600 Br` hardship flow.
+* **Broadcast Result ([send_broadcast_349_voice.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/send_broadcast_349_voice.py)):** `7,886` unpaid users stamped (`deal_price = 349.00`, `6h` window) · **`6,855` delivered** · `1,031` blocked/deactivated · **`0` failed** · **`2m 47s`** · summary sent to admin chat `1131741322`.
+
+### Session: 2026-12-29 — Switched CBE Account to `1000102216947` (`CBE_SUFFIX=02216947`)
+
+* **Goal:** Replace held CBE account `1000599533641` (`99533641`) with new CBE account `1000102216947` (`02216947`) across `.env`, config, AI prompts, KB, recovery schedulers, and verifier.
+* **Updated Files:** `.env`, [config.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/config.py) (auto-derives `CBE_SUFFIX` from `BANK_CBE[-8:]`), [handlers/verify.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/verify.py), [scheduler/meal_plan_precheckout_recovery.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scheduler/meal_plan_precheckout_recovery.py), [scheduler/meal_plan_recovery.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scheduler/meal_plan_recovery.py), [services/coach_ai.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py), [services/coach_rag_kb.json](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_rag_kb.json).
+* **Checks:** `git grep` confirmed `0` stale `1000599533641` / `99533641` in source/config files, `py_compile` exit `0`, KB JSON valid.
+
+### Session: 2026-12-28 (Part 3) — Dec 27 2-Page Bank Cross-Check Checklist PDF
+
+* **Deliverable:** [Dec27-Bank-CrossCheck.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Dec27-Bank-CrossCheck.pdf) (`2` pages, `739 KB`, visually verified, `0` overlaps) + [Dec27-TapToSearch.html](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Dec27-TapToSearch.html) (`30 KB` single-file offline iPhone Tap-to-Search checklist, JS syntax + mobile layout verified).
+* **Data:** Exact live payer names + exact bank cash totals across all `46` Dec 27 approved payments (`44` CBE = **`20,979 Br`** bank / `20,957 Br` DB · `2` BOA = **`800 Br`** bank / `798 Br` DB · Total = **`21,779 Br`** bank / `21,755 Br` DB). Confirmed `Dec 17` has `0` approved payments. Includes `5` Check-First rows (`1,998 Br`), 3 CBE time-block subtotals (`Morning 10,785` · `Afternoon 6,997` · `Evening 3,197`), pending `W#879`, and all `7` rejected rows.
+
+### Session: 2026-12-28 (Part 2) — QR Decoding + Direct CBE v2 / Telebirr / Awash Verification (`4860656`)
+
+* **Goal:** Add QR code decoding + free direct bank receipt checks (`0` Veritas credits) so CBE PDF `502` outages stop pushing receipts to manual review.
+* **Changes Pushed (`4860656`):**
+  1. [handlers/verify.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/verify.py): OpenCV QR decoding (`_decode_qr_from_bytes`), direct **CBE v2 JSON** (`mbreciept.cbe.com.et/api/receipt/{qr_id}`), direct **Telebirr** (`transactioninfo.ethiotelecom.et/receipt/{ref}` with fixed multi-pipe regexes), direct **Awash** (`awashpay.awashbank.com:8225/...`), and `_is_plausible_ref()` junk-word filter (fixes `"COMMERCIAL"` OCR bug like `W#899`).
+  2. [handlers/forensic_stamp.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/forensic_stamp.py) & [meal_plan/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/payment.py): Pass `qr_url`, save QR-extracted bank refs, and label free direct bank confirmations (`0 Veritas credits`).
+* **Live Tests:** `W#901` (`cbe_qr_v2`, `400.0`, `hilawe=True`), `W#917` (`cbe_qr_v2`, `400.0`, `hilawe=True`), `W#883` (`awash_direct`, `1,300.0`, `HILAWE SEMA MELESE`), `W#885`/`W#899`/`W#916` (Gemini Vision caught `DLR...` during `OCR.space` `429`), Telebirr regex unit test passed cleanly.
+
+### Session: 2026-12-28 — Dec 27 >3,000 Br Reconciliation Check
+
+* **Goal:** Find why Hilawe sees a `>3,000 Br` difference on Dec 27 (`2026-12-27 EAT`) transactions.
+* **Exact DB Totals (Dec 27, 2026 EAT):**
+  - By `created_at` EAT: **`46` approved = `21,755 Br`** (`44` Workout `18,456` + `1` Club `C#120` `299` + `1` Meal `M#125` **`3,000`**).
+  - By `approved_at` EAT: **`45` approved = `21,356 Br`** (`W#917` `399 Br` created Dec 27 `22:29`, approved Dec 28 `04:16`).
+  - Receiving bank split (created Dec 27): **CBE `20,957 Br`** (`13,466` direct CBE + `3,000` Meal CBE + `2,793` Telebirr→CBE + `1,299` Awash IPS `W#883` + `399` Dashen IPS `W#892`) · **BOA `798 Br`** (`W#873` + `W#904`).
+* **Verification Status:** **41/46 Dec 27 approved payments (`19,760 Br` into CBE) live-verified straight from banks' own servers** — 24 via CBE PDF (`9,077` + `M#125` `3,000`), 9 via CBE v2 QR (`mbreciept.cbe.com.et`, `3,591`), 7 via Ethio Telecom (`2,793`), 1 via Awash (`W#883`, `1,300` ETB). Plus `W#918` (`600 Br`, Dec 28) live-verified on CBE v2 QR. Only **5 payments (`1,995 Br`)** remain unverified via API (`W#909`, `W#913` covered QR + CBE PDF `502`; `W#892` Dashen screen w/o ref; `W#873`, `W#904` BOA). Zero duplicates, zero editor signatures.
+* **Scripts:** [check_dec27_diff.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/check_dec27_diff.py), [retry_cbe_dec27.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/retry_cbe_dec27.py), [verify_dec27_non_cbe.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/verify_dec27_non_cbe.py), [verify_every_single_one_dec27.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/verify_every_single_one_dec27.py), [live_verify_qr_chrome.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/live_verify_qr_chrome.py).
 
 ### Session: 2026-12-27 (Part 3) — Duplicate & `#870` Check (All 36 Payments Today)
 

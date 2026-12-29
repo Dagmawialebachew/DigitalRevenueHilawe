@@ -83,8 +83,12 @@ MEASURE_DICT_AM: dict[str, str] = {
     "large peach": "ትልቅ ኮክ",
     "large pepper": "ትልቅ ቃሪያ",
     "large tomato": "ትልቅ ቲማቲም",
+    "large banana": "ትልቅ ሙዝ",
     "medium apple": "መካከለኛ ፖም (አፕል)",
     "medium banana": "መካከለኛ ሙዝ",
+    "medium orange": "መካከለኛ ብርቱካን",
+    "large orange": "ትልቅ ብርቱካን",
+    "tbsp": "የሾርባ ማንኪያ",
     "medium bottle": "መካከለኛ ጠርሙስ",
     "medium cob": "መካከለኛ የበቆሎ ዛላ",
     "medium onion": "መካከለኛ ቀይ ሽንኩርት",
@@ -92,6 +96,9 @@ MEASURE_DICT_AM: dict[str, str] = {
     "medium wrap": "መካከለኛ ጥቅል ቶርቲላ",
     "medium cucumber": "መካከለኛ ኪያር",
     "large avocado": "ትልቅ አቮካዶ",
+    "medium avocado": "መካከለኛ አቮካዶ",
+    "small avocado": "ትንሽ አቮካዶ",
+    "avocado": "አቮካዶ",
     "medium guavas": "መካከለኛ ዘይቱን",
     "medium potatoes": "መካከለኛ ድንች",
     "large dates": "ትላልቅ ቴምር",
@@ -184,6 +191,10 @@ def familiar_portion(multiplier: float, familiar_measure: str | None, language: 
     is_am = str(language).upper() == "AM"
     if is_am:
         # Pre-process known quirky strings and ranges directly
+        if re.search(r"250\s*ml", raw, flags=re.I) or "250ml" in raw.lower() or "ብርጭቆ" in raw:
+            return "በግምት 1 ትልቅ ብርጭቆ"
+        if re.search(r"\bml\b", raw, flags=re.I):
+            return "በግምት 1 ትልቅ ብርጭቆ"
         if re.search(r"1\s*/\s*3\s*-+\s*1\s*/\s*2\s*block", raw, flags=re.I):
             return "በግምት ግማሽ የቶፉ ቁራጭ"
         if re.search(r"1\s*/\s*3\s*medium\s*injera", raw, flags=re.I):

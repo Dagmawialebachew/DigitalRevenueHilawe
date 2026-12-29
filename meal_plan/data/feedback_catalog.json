@@ -15,7 +15,6 @@
       "target_type": "food",
       "target_id": "C020",
       "max_grams": 40.0,
-      "enforced_familiar": "4 cakes (35-40g)",
       "applies_to": "all"
     },
     {

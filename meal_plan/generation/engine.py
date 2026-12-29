@@ -683,6 +683,8 @@ def _generate_core_week(
             target_kcal_val = float(targets.get("target_kcal") or targets.get("kcal") or 0.0)
             if target_kcal_val >= 2800.0:
                 protein_floor = max(target_p * 0.95, 138.0)
+            elif bool(answers.get("fish_during_fast")):
+                protein_floor = target_p * 0.94
             else:
                 protein_floor = max(target_p * 0.78, min(target_p * 0.82, 112.0))
             allergies = [str(a).upper() for a in answers.get("food_allergies", [])]
@@ -762,53 +764,142 @@ def _generate_core_week(
 
             # 4. Dynamic Fasting Protein Booster
             day_p = sum(m.macros.protein for m in meals)
-            if day_p < protein_floor and soya_food and savory_meals:
-                diff_p = protein_floor - day_p
-                needed_g = float(math.ceil((diff_p / 0.52) / 5.0) * 5.0)
-                
-                lunch_soya = next((it for it in lunch_m.items if it.food_id == "P009"), None) if lunch_m else None
-                dinner_soya = next((it for it in dinner_m.items if it.food_id == "P009"), None) if dinner_m else None
+            if day_p < protein_floor and savory_meals:
+                def _is_fish_meal(meal_obj: GeneratedMeal) -> bool:
+                    return any(
+                        (it.food_id or "").startswith("A007")
+                        or (it.recipe_id or "") in ("R014", "R015")
+                        or "fish" in (it.food_name or "").lower()
+                        or "tilapia" in (it.food_name or "").lower()
+                        for it in meal_obj.items
+                    )
 
-                if needed_g > 30.0 and lunch_m and dinner_m:
-                    g_lunch = float(math.ceil((needed_g / 2.0) / 5.0) * 5.0)
-                    g_din = needed_g - g_lunch
-                    if lunch_soya:
-                        lunch_soya.grams += g_lunch
-                        lunch_soya.familiar = "በግምት 1 ከግማሽ ሲኒ የተዘፈቀ"
-                    else:
-                        sm_l = food_macros(soya_food, g_lunch)
-                        lunch_m.items.append(MealItem(
-                            food_id="P009", food_name="Dry soy chunks", grams=g_lunch,
-                            source="food", familiar="በግምት 1 ከግማሽ ሲኒ የተዘፈቀ",
-                            exchange_group="Fasting protein", macros=sm_l
-                        ))
-                    weekly_food_grams["P009"] = weekly_food_grams.get("P009", 0.0) + g_lunch
+                # Prefer bumping an existing fish fillet / fish tibs portion (25g steps, up to 300g) before adding soy chunks
+                if bool(answers.get("fish_during_fast")) and day_p < protein_floor:
+                    for fm in savory_meals:
+                        if day_p >= protein_floor:
+                            break
+                        fish_it = next((it for it in fm.items if it.recipe_id in ("R014", "R015")), None)
+                        if fish_it and fish_it.grams < 300.0:
+                            r_obj = dataset.recipe_by_id.get(fish_it.recipe_id)
+                            if r_obj:
+                                prot_per_g = max(0.01, recipe_macros(r_obj, 100.0).protein / 100.0)
+                                raw_add = math.ceil(((protein_floor - day_p) / prot_per_g) / 25.0) * 25.0
+                                add_g = float(min(300.0 - fish_it.grams, max(25.0, raw_add)))
+                                if add_g >= 25.0:
+                                    fish_it.grams += add_g
+                                    fish_it.prepared_grams = fish_it.grams
+                                    dm = recipe_macros(r_obj, add_g)
+                                    fish_it.macros = fish_it.macros.plus(dm)
+                                    fm.macros = fm.macros.plus(dm)
+                                    day_p += dm.protein
 
-                    if dinner_soya:
-                        dinner_soya.grams += g_din
-                        dinner_soya.familiar = "በግምት 1 ከግማሽ ሲኒ የተዘፈቀ"
-                    else:
-                        sm_d = food_macros(soya_food, g_din)
-                        dinner_m.items.append(MealItem(
-                            food_id="P009", food_name="Dry soy chunks", grams=g_din,
-                            source="food", familiar="በግምት 1 ከግማሽ ሲኒ የተዘፈቀ",
-                            exchange_group="Fasting protein", macros=sm_d
-                        ))
-                    weekly_food_grams["P009"] = weekly_food_grams.get("P009", 0.0) + g_din
-                else:
-                    target_m = dinner_m or lunch_m or savory_meals[0]
-                    t_soya = dinner_soya or lunch_soya
-                    if t_soya:
-                        t_soya.grams += needed_g
-                        t_soya.familiar = "በግምት 1 ከግማሽ ሲኒ የተዘፈቀ"
-                    else:
-                        sm_t = food_macros(soya_food, needed_g)
-                        target_m.items.append(MealItem(
-                            food_id="P009", food_name="Dry soy chunks", grams=needed_g,
-                            source="food", familiar="በግምት 1 ከግማሽ ሲኒ የተዘፈቀ",
-                            exchange_group="Fasting protein", macros=sm_t
-                        ))
-                    weekly_food_grams["P009"] = weekly_food_grams.get("P009", 0.0) + needed_g
+                # Fall back to dry soy chunks on non-fish savory stews only (>= 15g minimum)
+                if day_p < protein_floor and soya_food:
+                    diff_p = protein_floor - day_p
+                    needed_g = float(math.ceil((diff_p / 0.52) / 5.0) * 5.0)
+                    if needed_g >= 15.0:
+                        non_fish_savory = [m for m in savory_meals if not _is_fish_meal(m)]
+                        if non_fish_savory:
+                            target_m = non_fish_savory[-1]
+                            t_soya = next((it for it in target_m.items if it.food_id == "P009"), None)
+                            if t_soya:
+                                t_soya.grams += needed_g
+                                t_soya.familiar = "በግምት 1 ከግማሽ ሲኒ የተዘፈቀ"
+                            else:
+                                sm_t = food_macros(soya_food, needed_g)
+                                target_m.items.append(MealItem(
+                                    food_id="P009", food_name="Dry soy chunks", grams=needed_g,
+                                    source="food", familiar="በግምት 1 ከግማሽ ሲኒ የተዘፈቀ",
+                                    exchange_group="Fasting protein", macros=sm_t
+                                ))
+                            weekly_food_grams["P009"] = weekly_food_grams.get("P009", 0.0) + needed_g
+
+            # 5. Calorie Floor Balance for moderate-kcal fasting days (so portion caps don't leave a hidden deficit)
+            if 1400.0 <= target_kcal_val < 2800.0:
+                cur_kcal = sum(
+                    sum(
+                        (food_macros(dataset.food_by_id[it.food_id], it.grams).kcal if it.food_id in dataset.food_by_id
+                         else (recipe_macros(dataset.recipe_by_id[it.recipe_id], it.grams).kcal if it.recipe_id in dataset.recipe_by_id
+                               else (it.macros.kcal if it.macros else 0.0)))
+                        for it in m.items
+                    )
+                    for m in meals
+                )
+                if cur_kcal < target_kcal_val - 45.0:
+                    def _bump_food(target_meal: GeneratedMeal, fid: str, max_g: float, step_g: float) -> float:
+                        f_obj = dataset.food_by_id.get(fid)
+                        if not f_obj:
+                            return 0.0
+                        it = next((x for x in target_meal.items if x.food_id == fid), None)
+                        if not it or it.grams >= max_g:
+                            return 0.0
+                        add_g = float(min(max_g - it.grams, step_g))
+                        if add_g < 1.0:
+                            return 0.0
+                        it.grams += add_g
+                        weekly_food_grams[fid] = weekly_food_grams.get(fid, 0.0) + add_g
+                        return food_macros(f_obj, add_g).kcal
+
+                    bump_plan = [
+                        ("Snack", "C007", 60.0, 15.0),
+                        ("Breakfast", "C007", 70.0, 10.0),
+                        ("Snack", "F001", 150.0, 30.0),
+                        ("Breakfast", "F001", 150.0, 30.0),
+                        ("Snack", "T003", 30.0, 10.0),
+                        ("Snack", "T004", 25.0, 5.0),
+                        ("Breakfast", "T004", 20.0, 5.0),
+                        ("Snack", "F012", 45.0, 15.0),
+                        ("Lunch", "C003", 250.0, 30.0),
+                        ("Dinner", "C004", 200.0, 40.0),
+                        ("Dinner", "C010", 280.0, 50.0),
+                        ("Lunch", "C010", 280.0, 50.0),
+                        ("Breakfast", "C008", 120.0, 20.0),
+                        ("Dinner", "T001", 10.0, 5.0),
+                        ("Lunch", "T001", 10.0, 5.0),
+                        ("Breakfast", "P014", 300.0, 50.0),
+                        ("Snack", "P014", 300.0, 40.0),
+                    ]
+                    for _ in range(3):
+                        if cur_kcal >= target_kcal_val - 25.0:
+                            break
+                        progressed = False
+                        for slot_name, fid, max_g, step_g in bump_plan:
+                            if cur_kcal >= target_kcal_val - 25.0:
+                                break
+                            tm = next((m for m in meals if m.source_slot == slot_name), None)
+                            if not tm:
+                                continue
+                            gained = _bump_food(tm, fid, max_g, step_g)
+                            if gained > 0:
+                                cur_kcal += gained
+                                progressed = True
+                        if not progressed:
+                            break
+
+                    # If still short, bump Injera by one clean 60g increment (capped at 240g)
+                    if cur_kcal < target_kcal_val - 45.0 and dataset.food_by_id.get("C001"):
+                        for tm in meals:
+                            if cur_kcal >= target_kcal_val - 25.0:
+                                break
+                            if tm.source_slot not in ("Breakfast", "Lunch", "Dinner"):
+                                continue
+                            inj_it = next((x for x in tm.items if x.food_id == "C001" and x.grams <= 180.0), None)
+                            if inj_it:
+                                inj_it.grams += 60.0
+                                inj_it.familiar = (
+                                    "2 medium rolled pieces" if round(inj_it.grams) >= 210
+                                    else ("1 ½ medium rolled pieces" if round(inj_it.grams) >= 150 else "1 medium rolled piece")
+                                )
+                                weekly_food_grams["C001"] = weekly_food_grams.get("C001", 0.0) + 60.0
+                                cur_kcal += food_macros(dataset.food_by_id["C001"], 60.0).kcal
+
+                    # Update meal warnings if calorie target is now satisfied
+                    if cur_kcal >= target_kcal_val - 45.0:
+                        day_warnings = [
+                            w for w in day_warnings
+                            if "Daily targets were not reached within practical portion caps" not in w
+                        ]
 
             # Final Day Totals
             totals = MacroTotals()
@@ -1389,7 +1480,19 @@ def _generate_core_week(
         day=GeneratedDay(d,current.strftime("%A"),current,fasting,meals,totals,list(dict.fromkeys(day_warnings)),status)
         days.append(day)
         all_warnings.extend(day.warnings)
-    return days, weekly_food_grams, all_warnings
+
+    # Rebuild weekly_food_grams strictly from final adjusted meals & recipes so grocery totals never drift
+    reconciled_grams: dict[str, float] = {}
+    for day in days:
+        for m in day.meals:
+            for item in m.items:
+                if item.food_id:
+                    reconciled_grams[item.food_id] = reconciled_grams.get(item.food_id, 0.0) + item.grams
+                elif item.recipe_id:
+                    for r_fid, r_grams in _ingredient_food_grams(dataset, item.recipe_id, item.grams).items():
+                        if r_fid:
+                            reconciled_grams[r_fid] = reconciled_grams.get(r_fid, 0.0) + r_grams
+    return days, reconciled_grams, all_warnings
 
 
 def generate_plan(
