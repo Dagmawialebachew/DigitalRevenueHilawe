@@ -33,6 +33,121 @@ from scheduler.retarget_hot_unpaid_leads import get_fallback_product_id
 from meal_plan.payment import looks_like_bank_sms, submit_meal_payment_photo, submit_meal_payment_sms
 from meal_plan.runtime import frontend_url, frontend_url_is_valid
 REPORT_CACHE = {}
+_RECHECK_PING_COOLDOWNS: dict[tuple[int, int], float] = {}
+_RECHECK_COOLDOWN_SECONDS = 600
+
+
+async def _handle_duplicate_proof(
+    message: types.Message,
+    bot: Bot,
+    user_id: int,
+    lang: str,
+    duplicate: dict,
+) -> None:
+    """
+    Smart repeat-receipt handler:
+      - Different user_id  -> hard-block Fraud Replay (no group forward).
+      - Same user, approved -> tell user plan is already unlocked.
+      - Same user, pending  -> calm Re-Check reply + threaded 10-min-cooldown ping to payment group.
+    """
+    dup_owner = int(duplicate.get("user_id") or 0)
+    dup_status = str(duplicate.get("status") or "").lower()
+    dup_id = int(duplicate.get("id") or 0)
+    dup_stream = str(duplicate.get("stream") or "sales")
+    dup_txn = str(duplicate.get("txn_id") or "").strip()
+
+    # 1. Cross-user replay -> strict fraud block
+    if dup_owner != int(user_id):
+        dup_msg = (
+            "⚠️ <b>DUPLICATE RECEIPT DETECTED</b>\n\n"
+            "This transfer screenshot has already been submitted in our system and cannot be reused.\n\n"
+            "If you made a new payment, please upload the distinct official transfer receipt for this order."
+            if lang == "EN"
+            else (
+                "⚠️ <b>ይህ ደረሰኝ ከዚህ ቀደም ተመዝግቧል!</b>\n\n"
+                "ይህ የክፍያ ማረጋገጫ ፎቶ ቀደም ሲል በሲስተሙ ውስጥ ጥቅም ላይ ውሏል፤ ደግመው መጠቀም አይችሉም።\n\n"
+                "እባክዎ ለአዲሱ ትዕዛዝ የተከፈለበትን ትክክለኛ እና አዲስ ደረሰኝ ይላኩ።"
+            )
+        )
+        await message.answer(dup_msg, reply_markup=rb.main_menu(lang), parse_mode="HTML")
+        return
+
+    # 2. Same user, already approved -> point to existing plan
+    if dup_status == "approved":
+        ok_msg = (
+            f"✅ <b>You're already approved!</b>\n\n"
+            f"This receipt (<code>#{dup_id}</code>) has already unlocked your access. "
+            f"Tap <b>My Plan</b> below to open it anytime."
+            if lang == "EN"
+            else (
+                f"✅ <b>ክፍያዎ ቀድሞውኑ ጸድቋል!</b>\n\n"
+                f"ይህ ደረሰኝ (<code>#{dup_id}</code>) ቀድሞ ተረጋግጧል። "
+                f"ከታች <b>📦 የእኔ እቅድ</b> የሚለውን ተጭነው ይክፈቱት።"
+            )
+        )
+        await message.answer(ok_msg, reply_markup=rb.main_menu(lang), parse_mode="HTML")
+        return
+
+    # 3. Same user, still pending -> calm Re-Check message + threaded ping to payment group
+    recheck_msg = (
+        f"🔄 <b>RECEIPT ALREADY RECEIVED — RE-CHECK</b>\n\n"
+        f"Don't worry! Your screenshot (<code>#{dup_id}</code>) is already in line. "
+        f"We've flagged it as a <b>Re-Check</b> for Coach Hilawe right now. ⏳"
+        if lang == "EN"
+        else (
+            f"🔄 <b>ደረሰኝዎ ቀድሞ ደርሶናል — Re-Check!</b>\n\n"
+            f"አይጨነቁ! የላኩት ደረሰኝ (<code>#{dup_id}</code>) ቀድሞ ወደ ክፍያ ቡድን ገብቷል። "
+            f"አሁን <b>Re-Check</b> ብለን ለኮች ህላዌ አሳውቀናል፤ እንደተረጋገጠ እዚሁ ይላክልዎታል። ⏳"
+        )
+    )
+    await message.answer(recheck_msg, reply_markup=rb.main_menu(lang), parse_mode="HTML")
+
+    key = (int(user_id), dup_id)
+    now_ts = time.monotonic()
+    last_ping = _RECHECK_PING_COOLDOWNS.get(key, 0.0)
+    if now_ts - last_ping < _RECHECK_COOLDOWN_SECONDS:
+        return
+    _RECHECK_PING_COOLDOWNS[key] = now_ts
+
+    group_chat_id = duplicate.get("group_chat_id") or settings.ADMIN_PAYMENT_LOG_ID
+    group_msg_id = duplicate.get("group_msg_id")
+    uname = f"@{message.from_user.username}" if message.from_user.username else "No username"
+    ref_line = f"<code>{html.escape(dup_txn)}</code>" if dup_txn else "<i>Not detected yet</i>"
+    ping_text = (
+        f"🟣 <b>RE-CHECK — STILL PENDING</b>\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+        f"👤 <b>User:</b> {html.escape(message.from_user.full_name)} ({uname})\n"
+        f"🆔 <b>User ID:</b> <code>{user_id}</code>  ·  <b>PID:</b> <code>#{dup_id}</code>\n"
+        f"💰 <b>Expected:</b> <code>{float(duplicate.get('amount') or 0):,.2f} ETB</code>\n"
+        f"🔢 <b>Txn Ref:</b> {ref_line}\n"
+        f"🔁 <i>User re-uploaded the same pending receipt asking for a re-check.</i>"
+    )
+    kb_ping = InlineKeyboardBuilder()
+    if dup_stream == "club":
+        kb_ping.button(text="✅ APPROVE CLUB ENTRY", callback_data=f"club_approve_{dup_id}")
+        kb_ping.button(text="❌ REJECT RECEIPT", callback_data=f"club_reject_{dup_id}")
+    else:
+        kb_ping.button(text="✅ APPROVE & DELIVER PDF", callback_data=f"approve_{dup_id}")
+        kb_ping.button(text="❌ REJECT / FAKE", callback_data=f"reject_{dup_id}")
+    kb_ping.button(text="💬 OPEN USER CHAT", url=f"tg://user?id={user_id}")
+    kb_ping.adjust(1)
+
+    try:
+        kwargs = {
+            "chat_id": group_chat_id,
+            "text": ping_text,
+            "reply_markup": kb_ping.as_markup(),
+            "parse_mode": "HTML",
+        }
+        if group_msg_id:
+            kwargs["reply_to_message_id"] = int(group_msg_id)
+        try:
+            await bot.send_message(**kwargs)
+        except Exception:
+            kwargs.pop("reply_to_message_id", None)
+            await bot.send_message(**kwargs)
+    except Exception as ping_err:
+        logger.warning("Failed to send RE-CHECK ping for PID #%s: %s", dup_id, ping_err)
 
 router = Router(name="payment")
 logger = logging.getLogger(__name__)
@@ -167,23 +282,11 @@ async def handle_payment_proof(message: types.Message, state: FSMContext, db: Da
     amount = data.get('amount')
     proof_file_id = message.photo[-1].file_id
 
-    # ANTI-REPLAY / ANTI-FRAUD SHIELD: Prevent reusing existing proof screenshots
+    # Smart repeat-receipt handling (fraud block vs already-approved vs pending Re-Check)
     duplicate = await db.check_duplicate_proof(proof_file_id)
     if duplicate:
         await state.clear()
-        if lang == "EN":
-            dup_msg = (
-                "⚠️ <b>DUPLICATE RECEIPT DETECTED</b>\n\n"
-                "This transfer screenshot has already been submitted in our system and cannot be reused.\n\n"
-                "If you made a new payment, please upload the distinct official transfer receipt for this order."
-            )
-        else:
-            dup_msg = (
-                "⚠️ <b>ይህ ደረሰኝ ከዚህ ቀደም ተመዝግቧል!</b>\n\n"
-                "ይህ የክፍያ ማረጋገጫ ፎቶ ቀደም ሲል በሲስተሙ ውስጥ ጥቅም ላይ ውሏል፤ ደግመው መጠቀም አይችሉም።\n\n"
-                "እባክዎ ለአዲሱ ትዕዛዝ የተከፈለበትን ትክክለኛ እና አዲስ ደረሰኝ ይላኩ።"
-            )
-        await message.answer(dup_msg, reply_markup=rb.main_menu(lang), parse_mode="HTML")
+        await _handle_duplicate_proof(message, bot, user_id, lang, duplicate)
         return
 
     # 1. IMMEDIATE FEEDBACK & REMOVE CANCEL KEYBOARD
@@ -269,14 +372,40 @@ async def notify_admin_payment(bot: Bot, message: types.Message, data: dict, pay
             item_title=product_title,
         )
 
+        # If same user had a prior rejected/pending card in the payment group, reply directly to thread both cards
+        reply_to_msg_id = None
+        try:
+            prev_msg = await db._pool.fetchrow(
+                """
+                SELECT group_msg_id FROM payments
+                WHERE user_id = $1 AND id <> $2 AND status IN ('rejected', 'pending')
+                  AND group_msg_id IS NOT NULL
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                message.from_user.id,
+                payment_id,
+            )
+            if prev_msg and prev_msg["group_msg_id"]:
+                reply_to_msg_id = int(prev_msg["group_msg_id"])
+        except Exception:
+            reply_to_msg_id = None
+
         # 2. Forward Stamped Image with Executive Caption & Action Buttons to Admin Channel
-        sent_msg = await bot.send_photo(
-            chat_id=settings.ADMIN_PAYMENT_LOG_ID,
-            photo=photo_payload,
-            caption=caption,
-            reply_markup=keyboard,
-            parse_mode="HTML"
-        )
+        send_kwargs = {
+            "chat_id": settings.ADMIN_PAYMENT_LOG_ID,
+            "photo": photo_payload,
+            "caption": caption,
+            "reply_markup": keyboard,
+            "parse_mode": "HTML",
+        }
+        if reply_to_msg_id:
+            send_kwargs["reply_to_message_id"] = reply_to_msg_id
+        try:
+            sent_msg = await bot.send_photo(**send_kwargs)
+        except Exception:
+            send_kwargs.pop("reply_to_message_id", None)
+            sent_msg = await bot.send_photo(**send_kwargs)
         try:
             await db._pool.execute(
                 "UPDATE payments SET group_chat_id = $1, group_msg_id = $2 WHERE id = $3",
@@ -484,19 +613,10 @@ async def handle_unprompted_photo(message: types.Message, state: FSMContext, bot
     if is_buying_state:
         proof_file_id = message.photo[-1].file_id
 
-        # Anti-replay / duplicate shield
+        # Smart repeat-receipt handling (fraud block vs already-approved vs pending Re-Check)
         duplicate = await db.check_duplicate_proof(proof_file_id)
         if duplicate:
-            dup_msg = (
-                "⚠️ <b>ይህ ደረሰኝ ከዚህ ቀደም ተመዝግቧል!</b>\n\n"
-                "ይህ የክፍያ ማረጋገጫ ፎቶ ቀደም ሲል በሲስተሙ ውስጥ ጥቅም ላይ ውሏል፤ ደግመው መጠቀም አይችሉም።\n\n"
-                "እባክዎ ለአዲሱ ትዕዛዝ የተከፈለበትን ትክክለኛ እና አዲስ ደረሰኝ ይላኩ።"
-            ) if lang == "AM" else (
-                "⚠️ <b>DUPLICATE RECEIPT DETECTED</b>\n\n"
-                "This transfer screenshot has already been submitted in our system and cannot be reused.\n\n"
-                "If you made a new payment, please upload the distinct official transfer receipt for this order."
-            )
-            await message.answer(dup_msg, reply_markup=rb.main_menu(lang), parse_mode="HTML")
+            await _handle_duplicate_proof(message, bot, user_id, lang, duplicate)
             return
 
         product_id = resolve_user_product_id(user)

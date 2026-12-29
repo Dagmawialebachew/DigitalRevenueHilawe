@@ -418,7 +418,8 @@ class Database:
 
         # Check product sales
         p_row = await self._pool.fetchrow("""
-            SELECT id, user_id, amount, status, created_at, 'sales' as stream
+            SELECT id, user_id, amount, status, txn_id, group_chat_id, group_msg_id,
+                   created_at, 'sales' as stream
             FROM payments
             WHERE proof_file_id = $1 AND status IN ('approved', 'pending')
             LIMIT 1
@@ -428,7 +429,8 @@ class Database:
 
         # Check club payments
         c_row = await self._pool.fetchrow("""
-            SELECT id, user_id, amount, status, created_at, 'club' as stream
+            SELECT id, user_id, amount, status, txn_id, group_chat_id, group_msg_id,
+                   created_at, 'club' as stream
             FROM club_payments
             WHERE proof_file_id = $1 AND status IN ('approved', 'pending')
             LIMIT 1

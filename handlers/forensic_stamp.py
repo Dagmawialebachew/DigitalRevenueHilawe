@@ -79,6 +79,7 @@ def stamp_audit_banner_to_bytes(
 
     is_dup = verdict_info.get("is_duplicate", False)
     is_underpaid = verdict_info.get("is_underpayment", False)
+    is_recheck = verdict_info.get("is_recheck", False)
     is_verified = verdict_info.get("is_verified", False)
     gap = verdict_info.get("gap", 0.0)
 
@@ -87,6 +88,8 @@ def stamp_audit_banner_to_bytes(
         bg_color = (120, 15, 15)   # Crimson red (Fraud / Replay)
     elif is_underpaid:
         bg_color = (135, 55, 10)   # Deep amber/orange (Underpayment)
+    elif is_recheck:
+        bg_color = (74, 29, 118)   # Royal purple (RE-CHECK repeat submission)
     elif is_verified:
         bg_color = (10, 30, 58)    # Deep Navy (Verified)
     else:
@@ -98,7 +101,7 @@ def stamp_audit_banner_to_bytes(
     # ── LINE 1: Registered Amount + Status Badge ──────────────────────────────
     stream_label = verdict_info.get("stream_label", "ORDER")
     line1_left = f"{stream_label}: {amount:,.2f} ETB   |   ID: #{pid}"
-    title_color = (255, 80, 80) if is_dup else (255, 215, 0)
+    title_color = (255, 80, 80) if is_dup else ((230, 195, 255) if is_recheck else (255, 215, 0))
     draw.text((20, int(banner_h * 0.08)), line1_left, fill=title_color, font=font_title)
 
     # Badge configuration
@@ -109,6 +112,11 @@ def stamp_audit_banner_to_bytes(
     elif is_underpaid:
         badge_text = f"  ⚠️ UNDERPAYMENT ({gap:+.0f} ETB)  "
         badge_bg = (215, 85, 20)
+        badge_fg = (255, 255, 255)
+    elif is_recheck:
+        prev = verdict_info.get("prev_submissions") or {}
+        badge_text = f"  🔁 RE-CHECK (PREV #{prev.get('last_id', '?')} · {prev.get('last_status', 'RETRY')})  "
+        badge_bg = (142, 68, 173)
         badge_fg = (255, 255, 255)
     elif is_verified:
         provider = verdict_info.get("provider", "BANK").upper()
@@ -154,7 +162,19 @@ def stamp_audit_banner_to_bytes(
     status_str = verdict_info.get("bank_status", "Completed")
 
     line3 = f"Txn: {tid}   ·   Settled: {b_amt_str}   ·   Status: {status_str}"
-    line3_color = (255, 90, 90) if is_dup else ((255, 170, 70) if is_underpaid else ((120, 230, 160) if is_verified else (255, 195, 90)))
+    line3_color = (
+        (255, 90, 90)
+        if is_dup
+        else (
+            (255, 170, 70)
+            if is_underpaid
+            else (
+                (225, 190, 255)
+                if is_recheck
+                else ((120, 230, 160) if is_verified else (255, 195, 90))
+            )
+        )
+    )
     draw.text((20, line3_y), line3, fill=line3_color, font=font_details)
 
     # ── LINE 4: Telegram User Details & Timestamp ──────────────────────────────
@@ -262,17 +282,23 @@ async def process_and_stamp_incoming_proof(
             """, user_id, payment_id)
             if prev_stats and prev_stats["cnt"] > 0:
                 last_row = await db._pool.fetchrow(
-                    f"SELECT id, amount, status, created_at FROM {tbl} WHERE id = $1",
+                    f"SELECT id, amount, status, txn_id, group_msg_id, created_at FROM {tbl} WHERE id = $1",
                     prev_stats["last_id"],
                 )
                 if last_row:
+                    last_status = str(last_row["status"] or "unknown").upper()
                     verdict["prev_submissions"] = {
                         "count": int(prev_stats["cnt"]),
                         "last_id": last_row["id"],
                         "last_amount": float(last_row["amount"] or 0),
-                        "last_status": str(last_row["status"] or "unknown").upper(),
+                        "last_status": last_status,
+                        "last_txn_id": last_row["txn_id"] or "",
+                        "last_group_msg_id": last_row["group_msg_id"],
                         "last_date": last_row["created_at"].strftime("%b %d") if last_row["created_at"] else "",
                     }
+                    # Mark as RE-CHECK whenever the same user wasn't previously approved
+                    if last_status in ("REJECTED", "PENDING"):
+                        verdict["is_recheck"] = True
         except Exception as prev_err:
             logger.warning("Could not check prior submissions for user %s: %s", user_id, prev_err)
 
@@ -446,6 +472,7 @@ def _build_executive_caption(
     """Builds an executive-level Telegram HTML audit card."""
     is_dup = verdict.get("is_duplicate", False)
     is_underpaid = verdict.get("is_underpayment", False)
+    is_recheck = verdict.get("is_recheck", False)
     is_verified = verdict.get("is_verified", False)
     provider = verdict.get("provider", "CBE").upper()
     ref_id = verdict.get("txn_id", "Not Detected")
@@ -462,6 +489,27 @@ def _build_executive_caption(
         header = (
             f"⚠️ <b>FINANCIAL ALERT — UNDERPAYMENT DETECTED</b>\n"
             f"🚨 <i>Customer paid {settled:,.0f} ETB instead of {expected_amount:,.0f} ETB!</i>\n"
+        )
+    elif is_recheck:
+        prev = verdict.get("prev_submissions") or {}
+        prev_status = html.escape(str(prev.get("last_status", "PREVIOUS")))
+        prev_id = prev.get("last_id", "?")
+        prev_amt = float(prev.get("last_amount", 0) or 0)
+        prev_date = html.escape(str(prev.get("last_date", "")))
+        if is_verified:
+            vsrc = verdict.get("verify_source") or provider
+            check_line = f"🟢 <i>Bank check matched ({html.escape(str(vsrc))}) — confirm manually before approving.</i>\n"
+        else:
+            fail_reason = str(verdict.get("fail_reason") or "").strip()
+            check_line = (
+                f"ℹ️ <b>Check:</b> <code>{html.escape(fail_reason)}</code>\n"
+                if fail_reason
+                else "ℹ️ <i>Manual confirmation needed.</i>\n"
+            )
+        header = (
+            f"🟣 <b>RE-CHECK — PREVIOUSLY {prev_status}</b>\n"
+            f"🔁 <i>User submitted again to re-check (prev <code>#{prev_id}</code> · {prev_amt:,.0f} ETB · {prev_date}).</i>\n"
+            f"{check_line}"
         )
     elif is_verified:
         vsrc = verdict.get("verify_source")
@@ -560,6 +608,7 @@ def _build_smart_keyboard(
     builder = InlineKeyboardBuilder()
     is_dup = verdict.get("is_duplicate", False)
     is_underpaid = verdict.get("is_underpayment", False)
+    is_recheck = verdict.get("is_recheck", False)
 
     if stream == "sales":
         if is_dup:
@@ -568,6 +617,10 @@ def _build_smart_keyboard(
         elif is_underpaid:
             builder.button(text="⚠️ REJECT UNDERPAYMENT", callback_data=f"reject_{payment_id}")
             builder.button(text="✅ APPROVE PARTIAL AMOUNT", callback_data=f"approve_{payment_id}")
+        elif is_recheck:
+            builder.button(text="✅ APPROVE & DELIVER PDF", callback_data=f"approve_{payment_id}")
+            builder.button(text="❌ KEEP REJECTED", callback_data=f"reject_{payment_id}")
+            builder.button(text="💬 OPEN USER CHAT", url=f"tg://user?id={user_id}")
         else:
             builder.button(text="✅ APPROVE & DELIVER PDF", callback_data=f"approve_{payment_id}")
             builder.button(text="❌ REJECT / FAKE", callback_data=f"reject_{payment_id}")
@@ -582,6 +635,10 @@ def _build_smart_keyboard(
         elif is_underpaid:
             builder.button(text="⚠️ REJECT UNDERPAYMENT", callback_data=reject_cb)
             builder.button(text="✅ ACCEPT & GRANT ENTRY", callback_data=approve_cb)
+        elif is_recheck:
+            builder.button(text="✅ APPROVE CLUB ENTRY", callback_data=approve_cb)
+            builder.button(text="❌ KEEP REJECTED", callback_data=reject_cb)
+            builder.button(text="💬 OPEN USER CHAT", url=f"tg://user?id={user_id}")
         else:
             label = "✅ APPROVE RENEWAL (+30 DAYS)" if is_renewal else "✅ APPROVE CLUB ENTRY"
             builder.button(text=label, callback_data=approve_cb)
