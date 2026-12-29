@@ -671,9 +671,9 @@ def build_contextual_query_keyboard(
         kb.adjust(1)
         return kb.as_markup()
 
-    # 6. Financial Hardship Objection (dynamic deal price: preserves active 399 Br broadcast deal, otherwise 600 Br downsell)
+    # 6. Financial Hardship Objection (dynamic deal price: preserves active flash broadcast deal <= 450 Br, otherwise 600 Br downsell)
     if is_hardship_intent(query):
-        show_price = int(price) if abs(float(price or 0.0) - 399.0) < 0.5 else 600
+        show_price = int(round(float(price))) if (0 < float(price or 0.0) <= 450.0) else 600
         kb.button(text=f"🔥 ልዩ የ {show_price} ብር እድል ጀምር ({show_price} ብር)", callback_data=f"pay_{product_id}")
         kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
         kb.adjust(1)
@@ -791,14 +791,14 @@ async def handle_user_query_message(message: types.Message, state: FSMContext, b
         meal_ctx = await _resolve_meal_plan_context(db, user_id)
     meal_state = meal_ctx["state"]
 
-    # 6. Check Hardship / Budget Objection (600 Br Workout Downsell — NEVER trigger on Meal Plan, Home, or active 399 Br broadcast deal)
-    has_active_399 = (not has_active_plan) and (not is_meal_plan_query) and (abs(float(price or 0.0) - 399.0) < 0.5)
+    # 6. Check Hardship / Budget Objection (600 Br Workout Downsell — NEVER trigger on Meal Plan, Home, or active flash broadcast deal <= 450 Br)
+    has_active_flash = (not has_active_plan) and (not is_meal_plan_query) and (0 < float(price or 0.0) <= 450.0)
     is_hardship = False
     if (
         not has_active_plan
         and not is_meal_plan_query
         and not is_home_query
-        and not has_active_399
+        and not has_active_flash
         and is_hardship_intent(message.text or "")
     ):
         is_hardship = True
