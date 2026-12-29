@@ -151,21 +151,35 @@ class CoachHybridRetriever:
         if not api_key or not self._vectors:
             return None
 
+        import time
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{EMBED_MODEL}:embedContent?key={api_key}"
         payload = {
             "model": f"models/{EMBED_MODEL}",
             "content": {"parts": [{"text": query}]},
         }
         timeout = aiohttp.ClientTimeout(total=2.5)
+        t0 = time.monotonic()
         try:
             async with aiohttp.ClientSession(timeout=timeout) as session:
                 async with session.post(url, json=payload, headers={"Content-Type": "application/json"}) as resp:
+                    elapsed_ms = int((time.monotonic() - t0) * 1000)
                     if resp.status != 200:
                         return None
                     data = await resp.json()
                     vec = data["embedding"]["values"]
                     if len(vec) != self._dim:
                         return None
+                    try:
+                        from services.ai_usage import schedule_ai_usage_log
+                        schedule_ai_usage_log(
+                            feature="rag_embed",
+                            model=EMBED_MODEL,
+                            fallback_text=query,
+                            latency_ms=elapsed_ms,
+                            status="ok",
+                        )
+                    except Exception:
+                        pass
                     return _l2_normalize_list(vec)
         except (asyncio.TimeoutError, aiohttp.ClientError, KeyError, ValueError):
             return None

@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | Make Page 3 Dynamic & Build Samrawit Addisu Combined PDF (`YeGena Tsom` + Transition Guide + `Post-Gena Wed/Fri` Plan) |
+| **Active Task / Request** | Build Honest Real-Time AI Usage & Cost Hub (`ai_usage_logs`, `services/ai_usage.py`, `api/api.py`, Mini App `AiUsageView.jsx`) |
 | **Session Status** | ✅ **COMPLETED** |
 | **Overall Progress** | `[████████████████████] 100%` |
-| **Session Started** | 2026-12-29 15:02:00 (EAT) |
-| **Last Updated** | 2026-12-29 15:08:00 (EAT) |
-| **Current In-Flight Step** | Dispatched **V2 (`id=56`)** Review Card (`575646`) + 4 inline buttons + 26p Combined PDF (`575648`) to `-5592866261` (awaiting Approve click / git push approval) |
+| **Session Started** | 2026-12-29 22:11:13 (EAT) |
+| **Last Updated** | 2026-12-29 22:18:30 (EAT) |
+| **Current In-Flight Step** | AI Usage & Cost Hub built, migration `0015` live in Neon, round-trip DB test passed — ready to commit & push both repos on approval |
 
 ---
 
@@ -21,10 +21,10 @@
 
 ### Current Session Tasks
 
-- [x] **Milestone 1: Dynamic Page 3 (`html_pdf_renderer.py`)** — Replaced hardcoded `R023/R020/R001/R024` with top 4 actual pot/batch recipes from each client's plan (fixed `fasting_core` var), verified on both Combined & 15-page Part 1 PDFs.
-- [x] **Milestone 2: Generate & Verify Part 2 (`Post-Gena` Wed/Fri, `Jan 7–13`) to `10.0 / 10.0`** — Hit **`10.0 / 10.0`** (`0` errors, `0` warnings) across both Part 1 (`1,883 kcal / 125 g P`) and Part 2 (`1,890 kcal / 123 g P`), liked foods including Avocado included in both!
-- [x] **Milestone 3: Build Combined Tailored PDF (with Transition Guide Divider)** — Built [Samrawit-Addisu-Combined-Plan.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Samrawit-Addisu-Combined-Plan.pdf) (`26` pages, `2,466.5 KB`) with dark-forest Phase Transition Guide (`p14`), dynamic recipe pages (`p3` & `p15`), separate market lists (`p12–13` & `p23–24`), and 2-week logbook (`p25`).
-- [x] **Milestone 4: Visually Inspect Pages & Present Before Dispatch** — Inspected all `26` pages (re-verified fixed pages `2`, `14`, `16`, `20` + Part 1 `p3`), zero English leaks, zero overlaps, holding Telegram `-5592866261` dispatch for founder sign-off.
+- [x] **Milestone 1: Migration & AI Usage Service** — Created [0015_add_ai_usage_logs.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0015_add_ai_usage_logs.sql), applied live in Neon Postgres, built [services/ai_usage.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/ai_usage.py) with published Gemini per-1M pricing & non-blocking logging.
+- [x] **Milestone 2: Wire Live Gemini Call Sites & API Endpoints** — Hooked [coach_ai.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py), [coach_rag.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_rag.py), and [verify.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/verify.py) to log real `usageMetadata`, added `/api/admin/ai-usage/{summary,logs,pricing}` in [api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py).
+- [x] **Milestone 3: Build Mini App `AI Usage` Tab** — Created [AiUsageView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/AiUsageView.jsx) (`KPIs`, `Chart.js` stacked daily trend + feature donut, feature suite cards, transparent All-In Tech Cost card, scale/model simulator, live filterable request feed) and wired `App.jsx`, `Sidebar.jsx`, `Header.jsx`, `api.js`.
+- [x] **Milestone 4: Verify End-to-End** — `py_compile` exit `0`, live Neon round-trip smoke test passed (`remaining=0`), JSX delimiter balance verified (`0/0/0` across all 5 files).
 - [x] Render and check portions and totals
 - [x] Inspect all pages and refine
 ---
@@ -57,6 +57,21 @@
 - 2026-12-28 13:44:52 (EAT) — Redesigned all 15 pages. Checked 30 calendar links, 32 write-in fields, 41 checkboxes and daily sums. Kept the first proof.
 
 - 2026-12-28 12:38:35 (EAT) — Completed the Amharic comparison proof. Inspected 15 pages, checked 28 swaps and seven daily totals, and rebuilt 41 grocery quantities from final portions. No delivery.
+
+### Session: 2026-12-29 (Part 6) — Final Dec 29 Close (`101,248 Br` Dec Record!)
+
+* **349 Br Window Closed (`22:10 EAT`):** `0` active unpaid `349 Br` users remaining (all back to full price `1,299 Br`).
+* **Today (`2026-12-29`):** **`45` approved workout = `17,605 Br`** *(new all-time single-day workout volume record, beating Dec 27's `44`)* + `1` Club (`299 Br`) = **`17,904 Br` approved** (`3` pending `1,047 Br`). Final 30-min wave added `4` approved (`1,396 Br`).
+* **Monthly Records:** Calendar Dec 1–29 = **`101,248 Br`** (first `100k+` month ever) · Since Payout `#59` = **`103,744 Br`** (`W=85,713` · `C=2,691` · `M=15,340`) · Dagmawi share (server `$28.56 × 192 = 5,483.52 Br` deducted): **`31,281.24 Br`** pre-tax / **`26,342.29 Br`** after 15% tax.
+
+### Session: 2026-12-29 (Part 5) — Final 30-Min 349 Br Voice Broadcast & Smart `RE-CHECK` Flow (`9f737eb`)
+
+* **Final 30-Min Voice Broadcast ([send_broadcast_349_final30.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/send_broadcast_349_final30.py)):** Extended ONLY existing unpaid `349 Br` users (`7,835`) to **`22:09 EAT`** (`+35 min`), skipping paid/pending/new `1,299 Br` joiners. **`6,720` delivered** · `1,115` blocked · **`0` failed** · **`1m 43s`** (`uploaded_media_1798568977064.ogg`). Summary sent to `1131741322`.
+* **Smart `RE-CHECK` Receipt Handling (`9f737eb`, pushed to `origin/main`):**
+  1. [database/db.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/db.py): Returned `txn_id`, `group_chat_id`, `group_msg_id` from `check_duplicate_proof`.
+  2. [handlers/forensic_stamp.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/forensic_stamp.py): Added purple **`RE-CHECK`** banner/badge/buttons (no green auto-verify look) when same `user_id` had a prior `REJECTED`/`PENDING` submission, plus kept fraud replays crimson red.
+  3. [handlers/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/payment.py): Shared `_handle_duplicate_proof` — hard-blocks cross-user fraud replays, tells already-approved users to open **My Plan**, gives pending repeat users a calm **`Re-Check`** reply + 10-min-cooldown threaded ping to `group_msg_id`, and threads new cards from prior rejected/pending users directly under the old card.
+* **Checks:** `py_compile` clean across all 3 files + all `RE-CHECK` unit checks passed.
 
 ### Session: 2026-12-29 (Part 4) — 349 Br 3-Hour-Left Voice-Only Broadcast
 

@@ -16,6 +16,7 @@ from typing import Any, Dict, Optional
 import aiohttp
 
 from config import settings
+from services.ai_usage import extract_gemini_usage, schedule_ai_usage_log
 from services.coach_rag import get_coach_rag_pipeline
 
 logger = logging.getLogger("COACH_AI")
@@ -332,13 +333,20 @@ In Ethiopian culture, "አትሌት" means an Olympic track runner. ALWAYS addre
 """
 
 
-async def call_gemini_api(prompt: str, system_instruction: str) -> Optional[str]:
-    """Calls Gemini REST API with fast aiohttp client, multi-part joining, and model fallback."""
+async def call_gemini_api(
+    prompt: str,
+    system_instruction: str,
+    *,
+    user_id: Optional[int] = None,
+    feature: str = "coach_chat",
+) -> Optional[str]:
+    """Calls Gemini REST API with fast aiohttp client, multi-part joining, model fallback, and usage logging."""
     api_key = settings.GEMINI_API_KEY
     if not api_key:
         logger.warning("No GEMINI_API_KEY configured.")
         return None
 
+    import time
     headers = {"Content-Type": "application/json; charset=utf-8"}
     payload = {
         "system_instruction": {
@@ -360,10 +368,13 @@ async def call_gemini_api(prompt: str, system_instruction: str) -> Optional[str]
     async with aiohttp.ClientSession(timeout=timeout) as session:
         for model in PRIMARY_MODELS:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            t0 = time.monotonic()
             try:
                 async with session.post(url, headers=headers, json=payload) as resp:
+                    elapsed_ms = int((time.monotonic() - t0) * 1000)
                     if resp.status == 200:
                         data = await resp.json()
+                        usage = extract_gemini_usage(data)
                         candidates = data.get("candidates", [])
                         if candidates:
                             parts = candidates[0].get("content", {}).get("parts", [])
@@ -374,6 +385,15 @@ async def call_gemini_api(prompt: str, system_instruction: str) -> Optional[str]
                             if text_chunks:
                                 full_text = "".join(text_chunks).strip()
                                 if full_text:
+                                    schedule_ai_usage_log(
+                                        feature=feature,
+                                        model=model,
+                                        usage=usage,
+                                        fallback_text=(system_instruction + prompt + full_text),
+                                        user_id=user_id,
+                                        latency_ms=elapsed_ms,
+                                        status="ok",
+                                    )
                                     return full_text
                     elif resp.status in (404, 503, 429):
                         logger.warning(f"Model {model} returned HTTP {resp.status}, trying fallback...")
@@ -381,6 +401,14 @@ async def call_gemini_api(prompt: str, system_instruction: str) -> Optional[str]
                     else:
                         err_text = await resp.text()
                         logger.error(f"Gemini API error ({model}) HTTP {resp.status}: {err_text[:200]}")
+                        schedule_ai_usage_log(
+                            feature=feature,
+                            model=model,
+                            user_id=user_id,
+                            latency_ms=elapsed_ms,
+                            status="error",
+                            meta={"http_status": resp.status},
+                        )
             except (asyncio.TimeoutError, aiohttp.ClientError) as e:
                 logger.warning(f"Gemini request timeout/error for {model}: {e}")
                 continue
@@ -500,7 +528,12 @@ async def generate_coach_reply(
             f"የደንበኛው ጥያቄ፦ \"{query}\""
         )
 
-    ai_text = await call_gemini_api(prompt=user_context, system_instruction=system_instruction)
+    ai_text = await call_gemini_api(
+        prompt=user_context,
+        system_instruction=system_instruction,
+        user_id=user.get("telegram_id"),
+        feature="coach_chat",
+    )
 
     if ai_text:
         # Strip any accidental trailing fake button bracket line like "[የግል የምግብ ፕላን...]"

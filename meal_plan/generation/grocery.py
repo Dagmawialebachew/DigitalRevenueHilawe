@@ -149,8 +149,15 @@ def build_grocery(weekly_food_grams: dict[str, float], dataset: HilaweDataset) -
         if fid == "A011" or ("egg" in str(food.get("Food Name", "")).lower() and "white" not in str(food.get("Food Name", "")).lower()):
             egg_count = max(1, int(round(planned / 50.0)))
             planned_g = float(egg_count * 50)
-            purchase_qty_en = "1 carton (10–12 eggs)" if egg_count <= 12 else f"1–2 cartons ({egg_count} eggs)"
-            purchase_qty_am = "1 ካርቶን (10–12 ፍሬ)" if egg_count <= 12 else f"1–2 ካርቶን ({egg_count} ፍሬ)"
+            if egg_count <= 10:
+                purchase_qty_en = "1 carton (10–12 eggs)"
+                purchase_qty_am = "1 ካርቶን (10–12 ፍሬ)"
+            elif egg_count <= 12:
+                purchase_qty_en = "1 carton (12 eggs)"
+                purchase_qty_am = "1 ካርቶን (12 ፍሬ)"
+            else:
+                purchase_qty_en = f"1–2 cartons ({egg_count} eggs)"
+                purchase_qty_am = f"1–2 ካርቶን ({egg_count} ፍሬ)"
             rows.append({
                 "food_id": fid,
                 "buy_item": "Fresh whole eggs",
@@ -479,14 +486,16 @@ def build_grocery(weekly_food_grams: dict[str, float], dataset: HilaweDataset) -
 
         if factor > 1:
             name = _dry_name(str(food.get("Food Name") or ""))
-            qty_en = f"~ {buy/1000:.1f} kg dry" if buy >= 1000 else f"~ {round(buy)} g dry"
-            qty_am = f"~ {buy/1000:.1f} ኪ.ግ ጥሬ" if buy >= 1000 else f"~ {round(buy)} ግ ጥሬ"
+            buy_kg_ceil = math.ceil(buy / 100.0) / 10.0
+            qty_en = f"~ {buy_kg_ceil:.1f} kg dry" if buy >= 1000 else f"~ {round(buy)} g dry"
+            qty_am = f"~ {buy_kg_ceil:.1f} ኪ.ግ ጥሬ" if buy >= 1000 else f"~ {round(buy)} ግ ጥሬ"
             guide = (f"Plan uses ~ {planned_rounded/1000:.1f} kg cooked" if planned_rounded >= 1000 else f"Plan uses ~ {round(planned_rounded)} g cooked") + f" • estimated {factor:.1f}× cooking yield"
             note = "Dry purchase estimate. Cooking water, product, batch method, package size and waste can change purchase need."
         else:
             name = str(food.get("Food Name") or "")
-            qty_en = f"{buy/1000:.1f} kg" if buy >= 1000 else f"{round(buy)} g"
-            qty_am = f"{buy/1000:.1f} ኪ.ግ" if buy >= 1000 else f"{round(buy)} ግ"
+            buy_kg_ceil = math.ceil(buy / 100.0) / 10.0
+            qty_en = f"{buy_kg_ceil:.1f} kg" if buy >= 1000 else f"{round(buy)} g"
+            qty_am = f"{buy_kg_ceil:.1f} ኪ.ግ" if buy >= 1000 else f"{round(buy)} ግ"
             guide = familiar_portion(planned_rounded / max(1.0, _n(food.get('Standard Portion g'))), str(food.get('Familiar Measure') or 'standard portion'))
             note = "Adjust for household waste, package size and client preference."
 

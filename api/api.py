@@ -216,6 +216,11 @@ def setup_admin_routes(app: web.Application):
     # --- Meal Plan Telemetry & Live Radar ---
     app.router.add_get("/api/admin/meal/telemetry", get_meal_telemetry_analytics)
 
+    # --- AI Usage & Cost Hub ---
+    app.router.add_get("/api/admin/ai-usage/summary", get_ai_usage_summary_route)
+    app.router.add_get("/api/admin/ai-usage/logs", get_ai_usage_logs_route)
+    app.router.add_get("/api/admin/ai-usage/pricing", get_ai_usage_pricing_route)
+
     # --- Transaction & Payout Management ---
     app.router.add_get("/api/admin/payouts/pending", get_pending_payout_stats)
     app.router.add_get("/api/admin/payouts/pending/transactions", get_pending_payout_transactions)
@@ -233,6 +238,49 @@ async def get_meal_telemetry_analytics(request: web.Request) -> web.Response:
     from meal_plan.telemetry import get_telemetry_analytics
     data = await get_telemetry_analytics(db, hours=hours)
     return web.json_response(data)
+
+
+async def get_ai_usage_summary_route(request: web.Request) -> web.Response:
+    """GET /api/admin/ai-usage/summary?days=30&fx=130 - Real Gemini token & API spend summary."""
+    db = request.app["db"]
+    try:
+        days = int(request.query.get("days", "30"))
+    except (ValueError, TypeError):
+        days = 30
+    try:
+        fx = float(request.query.get("fx", "130.0"))
+    except (ValueError, TypeError):
+        fx = 130.0
+    from services.ai_usage import get_ai_usage_summary
+    data = await get_ai_usage_summary(db, days=days, fx_rate=fx)
+    return web.json_response(data)
+
+
+async def get_ai_usage_logs_route(request: web.Request) -> web.Response:
+    """GET /api/admin/ai-usage/logs?limit=50&feature=all&fx=130 - Recent logged AI calls."""
+    db = request.app["db"]
+    try:
+        limit = int(request.query.get("limit", "50"))
+    except (ValueError, TypeError):
+        limit = 50
+    try:
+        fx = float(request.query.get("fx", "130.0"))
+    except (ValueError, TypeError):
+        fx = 130.0
+    feature = (request.query.get("feature") or "all").strip()
+    from services.ai_usage import get_ai_usage_logs
+    data = await get_ai_usage_logs(db, limit=limit, feature=feature, fx_rate=fx)
+    return web.json_response(data)
+
+
+async def get_ai_usage_pricing_route(request: web.Request) -> web.Response:
+    """GET /api/admin/ai-usage/pricing?fx=130 - Published token rates & infra line config."""
+    try:
+        fx = float(request.query.get("fx", "130.0"))
+    except (ValueError, TypeError):
+        fx = 130.0
+    from services.ai_usage import get_pricing_config
+    return web.json_response(get_pricing_config(fx))
 
 
 # --- Analysis & Secondary APIs ---------------------------------------------

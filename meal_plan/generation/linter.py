@@ -732,6 +732,13 @@ class MealPlanLinter:
                                 f"{dname} {meal.get('source_slot')}: swap for '{for_fid}' drops protein from {orig_p:.1f}g to {opt_p:.1f}g",
                                 {"day": dname, "slot": meal.get("source_slot"), "for_food_id": for_fid},
                             ))
+                        fam_check = str((opt or {}).get("familiar_am") or "")
+                        if fam_check.count("(") != fam_check.count(")"):
+                            findings.append(LintFinding(
+                                "RULE_SWAP_TYPO", "Unbalanced Parenthesis", LintSeverity.ERROR,
+                                f"{dname} {meal.get('source_slot')}: unbalanced parenthesis in swap text '{fam_check}'",
+                                {"day": dname, "slot": meal.get("source_slot"), "for_food_id": for_fid},
+                            ))
 
     # -------------------------------------------------------------------------
     # SUMMARY MARKDOWN BUILDER

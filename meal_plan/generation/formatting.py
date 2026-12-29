@@ -84,6 +84,8 @@ MEASURE_DICT_AM: dict[str, str] = {
     "large pepper": "ትልቅ ቃሪያ",
     "large tomato": "ትልቅ ቲማቲም",
     "large banana": "ትልቅ ሙዝ",
+    "small banana": "ትንሽ ሙዝ",
+    "dates": "ቴምር",
     "medium apple": "መካከለኛ ፖም (አፕል)",
     "medium banana": "መካከለኛ ሙዝ",
     "medium orange": "መካከለኛ ብርቱካን",

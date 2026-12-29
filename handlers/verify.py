@@ -405,12 +405,14 @@ async def _gemini_vision_extract(image_bytes: bytes) -> tuple[dict | None, str]:
 
     for model in GEMINI_VISION_MODELS:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        t0_vis = time.monotonic()
         try:
             resp = await client.post(
                 url,
                 params={"key": GEMINI_API_KEY},
                 json=payload,
             )
+            elapsed_vis_ms = int((time.monotonic() - t0_vis) * 1000)
             if resp.status_code in (404, 429, 500, 502, 503, 504):
                 last_err = f"Gemini {model} HTTP {resp.status_code}"
                 logger.warning("Gemini Vision fallback %s returned HTTP %s", model, resp.status_code)
@@ -421,6 +423,17 @@ async def _gemini_vision_extract(image_bytes: bytes) -> tuple[dict | None, str]:
                 return None, last_err
 
             body = resp.json()
+            try:
+                from services.ai_usage import extract_gemini_usage, schedule_ai_usage_log
+                schedule_ai_usage_log(
+                    feature="receipt_vision",
+                    model=model,
+                    usage=extract_gemini_usage(body),
+                    latency_ms=elapsed_vis_ms,
+                    status="ok",
+                )
+            except Exception:
+                pass
             candidates = body.get("candidates") or []
             if not candidates:
                 last_err = "Gemini Vision returned no candidates"

@@ -78,20 +78,27 @@ def build_exchange_options(
             elif cand_id == "C020":
                 sg = min(40.0, max(10.0, sg))
             elif cand_id == "C007" and food_id == "C008":
-                # Proportional ratio: 80g whole-wheat bread <-> 50g dry oats (40g bread <-> 25g oats)
-                sg = float(max(15.0, round(base_grams * (50.0 / 80.0))))
+                # EFCT calorie match: 100g whole-wheat bread <-> 50g dry oats (2:1 bread:oats)
+                sg = float(max(15.0, round(base_grams / 2.0)))
             elif cand_id == "C007":
                 sg = min(80.0, max(25.0, sg))
+            elif cand_id == "C008" and food_id == "C007":
+                # EFCT calorie match: 50g dry oats <-> 100g whole-wheat bread, 60g <-> 120g
+                sg = float(min(140.0, max(40.0, round(base_grams * 2.0))))
             elif cand_id in ("C008", "C009"):
-                sg = min(100.0, max(30.0, sg))
+                sg = min(120.0, max(30.0, sg))
             elif cand_id in ("C010", "C011"):
                 if cand_id == "C011" and food_id == "C001":
                     # Ethiopian FCT white-teff injera to boiled white-fleshed sweet potato:
                     # 60g injera ≈ 70g, 120g ≈ 140g, 180g ≈ 210g, 240g ≈ 280g
                     sg = float(max(70.0, round((base_grams / 60.0) * 70.0)))
-                elif cand_id == "C011" and food_id in ("C003", "C004"):
+                elif cand_id == "C011" and food_id == "C004":
+                    # EFCT cooked brown rice to boiled white-fleshed sweet potato:
+                    # 140g -> 155g, 180g -> 200g, 200g -> 222g (1.11x)
+                    sg = float(max(50.0, round(base_grams * 1.11)))
+                elif cand_id == "C011" and food_id == "C003":
                     # Ethiopian FCT cooked white rice to boiled white-fleshed sweet potato:
-                    # 110g rice ≈ 100g, 250g rice ≈ 227g
+                    # 110g rice ≈ 100g, 220g rice ≈ 200g
                     sg = float(max(50.0, round(base_grams * (100.0 / 110.0))))
                 else:
                     sg = min(300.0, max(50.0, sg))
@@ -99,7 +106,10 @@ def build_exchange_options(
                 sg = max(30.0, sg)
         elif swap_type == "protein":
             c_prot_per_g = float(cand_obj.get("Protein / 100 g") or 0) / 100.0
-            if c_prot_per_g >= 0.05:
+            if food_id == "P013" and cand_id == "P002":
+                # 35g roasted chickpeas (kolo) -> ~80g cooked & drained chickpeas by energy
+                sg = float(max(40.0, round((base_grams * (80.0 / 35.0)) / 5.0) * 5.0))
+            elif c_prot_per_g >= 0.05:
                 sg = round((target_prot_g / c_prot_per_g) / 10.0) * 10.0
             else:
                 sg = float(cand_obj.get("Standard Portion g") or 100.0)
@@ -111,7 +121,17 @@ def build_exchange_options(
             else:
                 sg = max(30.0, sg)
         else:
-            sg = float(cand_obj.get("Standard Portion g") or 30.0)
+            # Fat swap: match calories tightly rather than blindly using Standard Portion g!
+            if cand_id == "T003" and food_id == "T004":
+                # Roasted peanuts (585 kcal/100g) <-> peanut butter (588 kcal/100g): ~1.05x
+                sg = float(max(10.0, round(base_grams * (21.0 / 20.0))))
+            elif cand_id == "T007" and food_id in ("T001", "T002", "T003"):
+                # Whole sesame seeds (573 kcal/100g): 10g oil or 15g peanuts -> 15g sesame
+                sg = float(max(10.0, round((target_kcal / 5.73) / 5.0) * 5.0))
+            elif cand_id == "T004" and food_id == "T003":
+                sg = float(max(10.0, round(base_grams)))
+            else:
+                sg = float(cand_obj.get("Standard Portion g") or 30.0)
 
         # Dynamic familiar portion without redundant 'approx.' / 'በግምት'
         if cand_id == "C001":
@@ -480,7 +500,10 @@ def build_exchange_options(
                             cups = round((sg / 140.0) * 4) / 4
                             fam_am, fam_en = f"~{cups:g} ሲኒ የበሰለ ፓስታ", f"~{cups:g} cup cooked pasta"
                         if fallback_fid == "C011":
-                            sg = float(max(50.0, round(base_grams * (100.0 / 110.0))))
+                            if food_id == "C004":
+                                sg = float(max(50.0, round(base_grams * 1.11)))
+                            else:
+                                sg = float(max(50.0, round(base_grams * (100.0 / 110.0))))
                             if sg >= 210.0:
                                 fam_am, fam_en = "1 ከግማሽ መካከለኛ ነጭ ስኳር ድንች", "1 ½ medium white sweet potatoes"
                             elif sg >= 130.0:
@@ -600,8 +623,8 @@ def build_exchange_options(
                 if cand:
                     safe, _ = food_is_safe(cand, answers, fasting=fasting)
                     if safe:
-                        sg = 25.0
-                        fam_am, fam_en = "በግምት 1 አነስተኛ ጭብጥ / እፍኝ", "approx. 1 small handful (25g)"
+                        sg = float(max(10.0, round(base_grams * (21.0 / 20.0))))
+                        fam_am, fam_en = f"በግምት {round(sg)} ግ የተቆላ ለውዝ", f"approx. {round(sg)}g roasted peanuts"
                         cand_macros = {
                             "kcal": float(cand.get("kcal / 100 g") or 0) * (sg / 100.0),
                             "protein": float(cand.get("Protein / 100 g") or 0) * (sg / 100.0),

@@ -115,13 +115,13 @@ def _get_embedded_fonts_css() -> str:
     css_rules: list[str] = []
     for (family, weight), font_path in font_files.items():
         if font_path.exists():
-            b64 = base64.b64encode(font_path.read_bytes()).decode("ascii")
+            uri = font_path.resolve().as_uri()
             alias = "Noto Serif Ethiopic" if "Serif" in family else "Noto Sans Ethiopic"
             css_rules.append(
-                f"@font-face{{font-family:'{family}';src:url('data:font/truetype;charset=utf-8;base64,{b64}') format('truetype');font-weight:{weight};font-style:normal;font-display:block;}}"
+                f"@font-face{{font-family:'{family}';src:url('{uri}') format('truetype');font-weight:{weight};font-style:normal;font-display:block;}}"
             )
             css_rules.append(
-                f"@font-face{{font-family:'{alias}';src:url('data:font/truetype;charset=utf-8;base64,{b64}') format('truetype');font-weight:{weight};font-style:normal;font-display:block;}}"
+                f"@font-face{{font-family:'{alias}';src:url('{uri}') format('truetype');font-weight:{weight};font-style:normal;font-display:block;}}"
             )
 
     sur_files = [
@@ -131,9 +131,9 @@ def _get_embedded_fonts_css() -> str:
     ]
     for weight, font_path in sur_files:
         if font_path.exists():
-            b64 = base64.b64encode(font_path.read_bytes()).decode("ascii")
+            uri = font_path.resolve().as_uri()
             css_rules.append(
-                f"@font-face{{font-family:'Sur';font-weight:{weight};src:url('data:font/ttf;base64,{b64}') format('truetype');unicode-range:U+1200-137F;font-display:block;}}"
+                f"@font-face{{font-family:'Sur';font-weight:{weight};src:url('{uri}') format('truetype');unicode-range:U+1200-137F;font-display:block;}}"
             )
 
     _FONTS_CACHE = "\n".join(css_rules)
@@ -614,6 +614,28 @@ def _format_portion(item: dict[str, Any], is_am: bool, foods_map: dict[str, Any]
         else:
             tbsp = max(0.5, round((g / 14.0) * 2) / 2)
             hint = f"{tbsp:g} የሾርባ ማንኪያ" if is_am else f"about {tbsp:g} tbsp"
+    elif fid in ("C003", "C004"):
+        # Standard cooked rice cup = 150g everywhere (never label both 140g and 200g as "1 cup")
+        if g >= 240:
+            hint = "1 ⅔ ሲኒ የበሰለ" if is_am else "~1⅔ cups cooked"
+        elif g >= 210:
+            hint = "1 ከግማሽ ሲኒ የበሰለ" if is_am else "~1½ cups cooked"
+        elif g >= 175:
+            hint = "1 ከሩብ ሲኒ የበሰለ" if is_am else "~1¼ cups cooked"
+        elif g >= 130:
+            hint = "1 ሲኒ የበሰለ" if is_am else "~1 cup cooked"
+        else:
+            hint = "ግማሽ ሲኒ የበሰለ" if is_am else "~½ cup cooked"
+    elif fid == "T004":
+        # Standard peanut butter spoon = 15g per level tablespoon everywhere
+        if g <= 11:
+            hint = "2 የሻይ ማንኪያ" if is_am else "about 2 tsp"
+        elif g <= 17:
+            hint = "1 የሾርባ ማንኪያ" if is_am else "1 level tbsp"
+        elif g <= 23:
+            hint = "1 ከግማሽ የሾርባ ማንኪያ" if is_am else "1½ level tbsp"
+        else:
+            hint = "2 የሾርባ ማንኪያ" if is_am else "2 level tbsp"
     elif fid == "C007":
         if g >= 90:
             hint = "1 ከሩብ ሲኒ ጥሬ" if is_am else "about 1¼ cups dry"
@@ -661,9 +683,16 @@ def _render_meal_block(m: dict[str, Any], is_am: bool, foods_map: dict[str, Any]
             if src_item is not None:
                 src_name = _clean_food_name(src_fid, str(src_item.get("food_name") or ""), is_am)
                 rhs = raw_sw.split("፦")[-1].split(": ")[-1].split(" —")[0].strip()
+                # Never truncate inside parentheses (fixes missing closing ')' in swap lines)
+                open_diff = rhs.count("(") - rhs.count(")")
+                if open_diff > 0:
+                    rhs = rhs + (")" * open_diff)
                 lbl = "ምትክ" if is_am else "Swap"
                 swap_html = f'<div class="swap"><b>{lbl}</b> &nbsp; {escape(src_name)} ({rounded(src_item.get("grams"))} {unit}) &nbsp; ➔ &nbsp; {escape(rhs)}</div>'
             else:
+                open_diff = raw_sw.count("(") - raw_sw.count(")")
+                if open_diff > 0:
+                    raw_sw = raw_sw + (")" * open_diff)
                 swap_html = f'<div class="swap">{escape(raw_sw)}</div>'
             break
 
@@ -1238,17 +1267,28 @@ def render_html_pdf(
 
     target_tmp_pdf = pdf_path.with_name(f"{pdf_path.stem}_render_{uuid.uuid4().hex[:6]}.pdf")
 
+    profile_dir = Path(tempfile.mkdtemp(prefix="hilawe_chrome_"))
     cmd = [
         browser,
         "--headless=new",
+        f"--user-data-dir={profile_dir}",
         "--disable-gpu",
+        "--disable-gpu-sandbox",
         "--no-sandbox",
+        "--no-zygote",
         "--disable-dev-shm-usage",
         "--disable-software-rasterizer",
         "--disable-extensions",
         "--disable-background-networking",
+        "--disable-component-update",
+        "--disable-default-apps",
+        "--disable-sync",
+        "--disable-crash-reporter",
+        "--metrics-recording-only",
+        "--mute-audio",
         "--no-first-run",
         "--hide-scrollbars",
+        "--disable-features=Translate,BackForwardCache,AcceptCHFrame,MediaRouter,OptimizationHints",
         "--run-all-compositor-stages-before-draw",
         "--font-render-hinting=none",
         "--disable-threaded-animation",
@@ -1257,11 +1297,36 @@ def render_html_pdf(
         html_path.resolve().as_uri(),
     ]
 
-    with _RENDER_SEMAPHORE:
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=150)
-    if res.returncode != 0 or not target_tmp_pdf.exists() or target_tmp_pdf.stat().st_size == 0:
-        err_msg = res.stderr or res.stdout or f"Chromium exited with code {res.returncode}"
-        raise RuntimeError(f"Headless Chromium PDF print failed: {err_msg}")
+    import signal
+    try:
+        with _RENDER_SEMAPHORE:
+            popen_kwargs: dict[str, Any] = {
+                "stdout": subprocess.PIPE,
+                "stderr": subprocess.PIPE,
+                "text": True,
+                "encoding": "utf-8",
+                "errors": "replace",
+            }
+            if os.name != "nt":
+                popen_kwargs["start_new_session"] = True
+            proc = subprocess.Popen(cmd, **popen_kwargs)
+            try:
+                out_s, err_s = proc.communicate(timeout=210)
+            except subprocess.TimeoutExpired as exc:
+                if os.name != "nt":
+                    try:
+                        os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                    except Exception:
+                        proc.kill()
+                else:
+                    proc.kill()
+                proc.communicate()
+                raise RuntimeError(f"Headless Chromium PDF print timed out after 210s") from exc
+            if proc.returncode != 0 or not target_tmp_pdf.exists() or target_tmp_pdf.stat().st_size == 0:
+                err_msg = err_s or out_s or f"Chromium exited with code {proc.returncode}"
+                raise RuntimeError(f"Headless Chromium PDF print failed: {err_msg}")
+    finally:
+        shutil.rmtree(profile_dir, ignore_errors=True)
 
     core_days = (plan.get("core_week") or plan.get("days") or [])[:7]
     duration = int((plan.get("product") or {}).get("duration_days") or 30)
