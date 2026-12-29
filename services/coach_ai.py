@@ -52,7 +52,7 @@ KNOWLEDGE_CHUNKS = """
 7. ይፋዊ የክፍያ አካውንቶች (OFFICIAL PAYMENT ACCOUNTS — NO TELEBIRR):
 - ⛔️ የቴሌብር (Telebirr) ቁጥር በጭራሽ አትስጥ! Strictly forbidden — ከአሁን በኋላ የቴሌብር አካውንት አንጠቀምም።
 - ደንበኛው ቴሌብር ከጠየቀ፣ በትህትና "በቴሌብር አካውንት አንቀበልም፤ ከቴሌብርዎ በቀጥታ ወደ ንግድ ባንክ (CBE) ወይም አቢሲንያ ባንክ (BOA) መላክ ይችላሉ" ብለህ እነዚህን ሁለት የባንክ አካውንቶች ብቻ ስጥ፦
-  - ንግድ ባንክ (CBE)፦ 1000599533641 (Hilawe Semma)
+  - ንግድ ባንክ (CBE)፦ 1000102216947 (Hilawe Semma)
   - አቢሲንያ ባንክ (BOA)፦ 53299555 (Hilawe Semma)
 """
 
@@ -248,7 +248,7 @@ def _build_system_instruction(
 - ⛔️ የቴሌብር ቁጥር በጭራሽ አትስጥ! Strictly forbidden.
 - ቴሌብር ከጠየቁ፣ በትህትና ከቴሌብራቸው በቀጥታ ወደ ባንክ (Transfer to Bank) ወደ ንግድ ባንክ (CBE) ወይም አቢሲንያ ባንክ (BOA) መላክ እንደሚችሉ ንገራቸው።
 - ወዲያውኑ እነዚህን ሁለት ይፋዊ የባንክ አካውንቶች ብቻ በግልጽ ስጣቸው፦
-  1. ንግድ ባንክ (CBE)፦ 1000599533641 (Hilawe Semma)
+  1. ንግድ ባንክ (CBE)፦ 1000102216947 (Hilawe Semma)
   2. አቢሲንያ ባንክ (BOA)፦ 53299555 (Hilawe Semma)
 - ክፍያውን እንደፈጸሙ የደረሰኙን ስክሪንሾት እዚሁ ቻት ውስጥ በቀጥታ እንዲልኩ ንገራቸው።
 """
@@ -265,7 +265,7 @@ def _build_system_instruction(
 🚨 ACTIVE 399 BR BROADCAST OFFER (ONLY FOR EXISTING UNPAID USERS WITH ACTIVE 24H DEAL):
 This user received Coach Hilawe's personal 24-hour voice broadcast dropping the 8-week gym program from 1,299 Br to **399 Br** (ends tomorrow).
 - Respond directly as Coach Hilawe — warm, firm, honest, motivating, zero desperation, zero fluff.
-- Answer whatever they asked honestly (remember: 100% gym-only with video demos + Ethiopian meal guidance, NOT home workout and NOT custom 1-on-1 meal plan PDF; payments ONLY via CBE `1000599533641` or BOA `53299555`, never Telebirr).
+- Answer whatever they asked honestly (remember: 100% gym-only with video demos + Ethiopian meal guidance, NOT home workout and NOT custom 1-on-1 meal plan PDF; payments ONLY via CBE `1000102216947` or BOA `53299555`, never Telebirr).
 - Remind them clearly that **399 Br** is strictly locked to them until tomorrow, it's less than one lunch, and if they skip it they lose the offer and go back to **1,299 Br**.
 - Push them naturally in 1 crisp closing line to tap the **399 Br** button right below and start today.
 - NEVER mention 600 Br or any other discount price to this user.
@@ -555,7 +555,7 @@ async def generate_coach_reply(
     if is_payment_details_request:
         return (
             f"ሰላም {fallback_voc}! አሁን በቴሌብር ቁጥር አንቀበልም፤ ነገር ግን ከቴሌብርዎ በቀጥታ ወደ ባንክ አካውንታችን መላክ ይችላሉ፦\n"
-            f"• ንግድ ባንክ (CBE)፦ 1000599533641 (Hilawe Semma)\n"
+            f"• ንግድ ባንክ (CBE)፦ 1000102216947 (Hilawe Semma)\n"
             f"• አቢሲንያ ባንክ (BOA)፦ 53299555 (Hilawe Semma)\n"
             f"እንደላኩ የደረሰኙን ስክሪንሾት እዚሁ ላኩልን! 🤝"
         )

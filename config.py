@@ -47,7 +47,7 @@ class Settings:
     DESIGN_PHOTO_ID: str = os.getenv("DESIGN_PHOTO_ID", "AgACAgQAAxkBAAICD2ml995Hk2v_RvtWWalCMmnL_HVbAAJ_Dmsbkw8xUTFX3jgeoXQOAQADAgADdwADOgQ")
     VERIFY_API_KEY: str = os.getenv("VERIFY_API", "sk_live_703d1fcdb5ed42916cd619be3c251062e4656eb7ddfcb268")
     OCR_SPACE_API_KEY: str = os.getenv("OCR_SPACE_API_KEY", "helloworld")
-    CBE_SUFFIX: str = os.getenv("CBE_SUFFIX", "99533641")
+    CBE_SUFFIX: str = os.getenv("CBE_SUFFIX") or (os.getenv("BANK_CBE", "")[-8:] if len(os.getenv("BANK_CBE", "")) >= 8 else "02216947")
     ABYSSINIA_SUFFIX: str = os.getenv("ABYSSINIA_SUFFIX", "99555")
     CLUB_GROUP_ID: int = int(os.getenv("CLUB_GROUP_ID", "-1004486063628"))
     GCP_API_KEY: str = os.getenv("GCP_API_KEY", "")

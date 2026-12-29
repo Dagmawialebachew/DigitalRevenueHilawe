@@ -310,7 +310,7 @@ async def on_open_meal_profile_card(callback: types.CallbackQuery, bot: Bot):
     if existing_order and existing_order.get("payment_id") and existing_order.get("pay_status") == "PENDING":
         pay_amt = existing_order.get("settlement_amount") or existing_order.get("amount") or 0
         pay_cur = existing_order.get("settlement_currency") or existing_order.get("currency") or "ETB"
-        cbe_acc = settings.BANK_CBE or "1000599533641"
+        cbe_acc = settings.BANK_CBE or "1000102216947"
         cbe_name = settings.BANK_CBE_NAME or "Hilawe Semma"
         boa_acc = settings.BANK_BOA or "53299555"
         boa_name = settings.BANK_BOA_NAME or "Hilawe Semma"
@@ -513,7 +513,7 @@ async def on_plan_picked(callback: types.CallbackQuery, state: FSMContext, bot: 
     await state.set_state(MealPaymentState.awaiting_proof)
     await state.update_data(meal_payment_id=payment_id)
 
-    cbe_acc = settings.BANK_CBE or "1000599533641"
+    cbe_acc = settings.BANK_CBE or "1000102216947"
     cbe_name = settings.BANK_CBE_NAME or "Hilawe Semma"
     boa_acc = settings.BANK_BOA or "53299555"
     boa_name = settings.BANK_BOA_NAME or "Hilawe Semma"

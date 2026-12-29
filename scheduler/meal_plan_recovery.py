@@ -158,7 +158,7 @@ def render_recovery_message(user_row: Dict[str, Any]) -> Tuple[str, Optional[Inl
     disc_pct = pricing["discount_pct"]
     orig_amt_int = int(original_amount)
 
-    cbe_acc = settings.BANK_CBE or "1000599533641"
+    cbe_acc = settings.BANK_CBE or "1000102216947"
     cbe_name = settings.BANK_CBE_NAME or "Hilawe Semma"
     boa_acc = settings.BANK_BOA or "53299555"
     boa_name = settings.BANK_BOA_NAME or "Hilawe Semma"

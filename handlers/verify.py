@@ -99,7 +99,7 @@ DEDICATED_FALLBACK_ENDPOINTS = {
 }
 
 # Existing CBE receiver account suffix.
-CBE_SUFFIX = str(getattr(settings, "CBE_SUFFIX", "99533641")).strip()
+CBE_SUFFIX = str(getattr(settings, "CBE_SUFFIX", "02216947")).strip()
 
 # Bank of Abyssinia requires a 5-digit suffix.
 # Prefer an env/config value. Screenshot fallback retained only for compatibility.
@@ -1684,12 +1684,12 @@ async def _verify_telebirr_direct(reference: str, qr_url: str = "") -> dict | No
         if amount <= 0:
             return None
 
-        # Use bank account field (e.g. "1000599533641 Mr Hilawe Semma Melesse") when present
+        # Use bank account field (e.g. "1000102216947 Mr Hilawe Semma Melesse") when present
         receiver = bank_acc or credited
         if not receiver:
             return None
 
-        # Normalize Hilawe spelling variants ("Hilawe Semma" / account 1000599533641)
+        # Normalize Hilawe spelling variants ("Hilawe Semma" / account 1000102216947)
         if CBE_SUFFIX and CBE_SUFFIX in receiver:
             if "hilawe" not in receiver.lower():
                 receiver = f"{receiver} (Hilawe Sema Melese)"
