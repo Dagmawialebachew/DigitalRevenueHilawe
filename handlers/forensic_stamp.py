@@ -615,8 +615,19 @@ def _build_smart_keyboard(
             builder.button(text="🚨 REJECT DUPLICATE (FRAUD)", callback_data=f"reject_{payment_id}")
             builder.button(text="⚠️ FORCE APPROVE (OVERRIDE)", callback_data=f"approve_{payment_id}")
         elif is_underpaid:
+            settled_val = float(verdict.get("settled_amount") or 0.0)
+            approve_cb = (
+                f"approve_partial_{payment_id}_{int(round(settled_val))}"
+                if settled_val > 0
+                else f"approve_{payment_id}"
+            )
+            lbl = (
+                f"✅ APPROVE PARTIAL ({settled_val:,.0f} ETB)"
+                if settled_val > 0
+                else "✅ APPROVE PARTIAL AMOUNT"
+            )
             builder.button(text="⚠️ REJECT UNDERPAYMENT", callback_data=f"reject_{payment_id}")
-            builder.button(text="✅ APPROVE PARTIAL AMOUNT", callback_data=f"approve_{payment_id}")
+            builder.button(text=lbl, callback_data=approve_cb)
         elif is_recheck:
             builder.button(text="✅ APPROVE & DELIVER PDF", callback_data=f"approve_{payment_id}")
             builder.button(text="❌ KEEP REJECTED", callback_data=f"reject_{payment_id}")

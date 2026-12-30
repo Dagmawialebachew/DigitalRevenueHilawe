@@ -600,9 +600,25 @@ async def approve_payment(
     db: Database,
     bot: Bot,
 ):
-    payment_id = int(
-        callback.data.split("_")[1]
-    )
+    parts = callback.data.split("_")
+    partial_amount: float | None = None
+    if callback.data.startswith("approve_partial_") and len(parts) >= 4:
+        payment_id = int(parts[2])
+        try:
+            cand = float(parts[3])
+            if cand > 0:
+                partial_amount = cand
+        except ValueError:
+            partial_amount = None
+    else:
+        payment_id = int(parts[1])
+
+    if partial_amount is not None:
+        await db._pool.execute(
+            "UPDATE payments SET amount = $1 WHERE id = $2 AND status = 'pending'",
+            partial_amount,
+            payment_id,
+        )
 
     info = await db.approve_payment(
         payment_id
@@ -701,10 +717,16 @@ async def approve_payment(
             or ""
         )
 
+        partial_line = (
+            f"\n💰 <b>Recorded Amount:</b> <code>{partial_amount:,.2f} ETB</code> (Partial)"
+            if partial_amount is not None
+            else ""
+        )
         new_caption = (
             f"{old_caption}\n\n"
             f"✅ <b>APPROVED & DELIVERED</b>\n"
             f"👤 <b>By Admin:</b> {admin_name}"
+            f"{partial_line}"
         )
 
         await callback.message.edit_caption(
