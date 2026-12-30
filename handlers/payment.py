@@ -154,18 +154,50 @@ logger = logging.getLogger(__name__)
 
 admin_id = 1131741322
 
-def resolve_user_product_id(user: dict | None) -> int:
+def _build_finish_form_markup(lang: str) -> types.InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    label = "🎯 ፎርሙን ጨርስ (30 ሰከንድ)" if lang == "AM" else "🎯 Finish Form (30 sec)"
+    builder.button(text=label, callback_data="retarget_resume")
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+async def _send_finish_form_prompt(message: types.Message, lang: str, extra_note: str = "") -> None:
+    if lang == "EN":
+        body = (
+            "📋 <b>Let's finish your quick 30-second form first!</b>\n\n"
+            "To make sure you get your <b>exact</b> 8-week plan (gender, level, and days/week), "
+            "please tap below and finish the form before we lock in your plan."
+        )
+    else:
+        body = (
+            "📋 <b>መጀመሪያ አጭር ፎርሙን እንጨርስ!</b>\n\n"
+            "ትክክለኛውን የ8-ሳምንት እቅድዎን (ጾታ፣ ደረጃ፣ እና በሳምንት ስንት ቀን) እንድንሰጥዎ "
+            "ከታች ያለውን ቁልፍ ተጭነው 30 ሰከንድ ውስጥ ፎርሙን ይጨርሱ።"
+        )
+    if extra_note:
+        body = f"{body}\n\n{extra_note}"
+    await message.answer(body, reply_markup=_build_finish_form_markup(lang), parse_mode="HTML")
+
+
+def resolve_user_product_id(user: dict | None) -> int | None:
+    """
+    Strictly resolves the exact product ID from the user's real profile.
+    Zero fake fallbacks: returns None if any required field is missing or invalid
+    so the bot asks the user to finish their form instead of sending a wrong plan.
+    """
     if not user:
-        return 4
-    prod_id = user.get("matched_product_id")
-    if prod_id:
-        return int(prod_id)
-    return get_fallback_product_id(
-        lang=user.get("language") or "AM",
-        gender=user.get("gender") or "MALE",
-        level=user.get("level") or "BEGINNER",
-        freq=user.get("frequency") or 3
-    )
+        return None
+    lang = str(user.get("language") or "").strip().upper()
+    gender = str(user.get("gender") or "").strip().upper()
+    level = str(user.get("level") or "").strip().upper()
+    freq_raw = user.get("frequency")
+    try:
+        freq = int(freq_raw) if freq_raw is not None else None
+    except (TypeError, ValueError):
+        freq = None
+
+    return get_fallback_product_id(lang=lang, gender=gender, level=level, freq=freq)
 
 def resolve_user_price(user: dict | None, default_price: float = 1299.0) -> float:
     if not user:
@@ -190,15 +222,20 @@ async def initiate_payment(callback: types.CallbackQuery, state: FSMContext, db:
     except Exception:
         pass
     
-    product_id = int(callback.data.split("_")[1])
     user_id = callback.from_user.id
-
     user_data = await db.get_user(user_id)
     lang = ((user_data.get("language") if user_data else None) or "AM").upper()
 
+    # Always resolve exact product from the user's real profile (never trust stale/broadcast pay_22 IDs)
+    product_id = resolve_user_product_id(dict(user_data) if user_data else None)
+    if product_id is None:
+        await _send_finish_form_prompt(callback.message, lang)
+        return
+
     product = await db._pool.fetchrow("SELECT * FROM products WHERE id = $1", product_id)
     if not product:
-        return await callback.message.answer("⚠️ System Error: Plan not found.")
+        await _send_finish_form_prompt(callback.message, lang)
+        return
 
     # --- Price Logic with Expiry Check ---
     display_price = product['price']
@@ -620,6 +657,29 @@ async def handle_unprompted_photo(message: types.Message, state: FSMContext, bot
             return
 
         product_id = resolve_user_product_id(user)
+        if product_id is None:
+            note = (
+                "<i>Your receipt photo was received — once you finish the form, please re-send it here.</i>"
+                if lang == "EN"
+                else "<i>የላኩት ፎቶ ደርሶናል — ፎርሙን እንደጨረሱ እባክዎ ደረሰኙን ድጋሚ ይላኩ።</i>"
+            )
+            await _send_finish_form_prompt(message, lang, extra_note=note)
+            try:
+                await bot.send_photo(
+                    chat_id=admin_id,
+                    photo=proof_file_id,
+                    caption=(
+                        f"⚠️ <b>RECEIPT FROM INCOMPLETE PROFILE</b>\n"
+                        f"👤 {html.escape(message.from_user.full_name)} (<code>{user_id}</code>)\n"
+                        f"@{message.from_user.username or 'No username'}\n"
+                        f"Asked user to finish their 30-sec form before assigning a plan."
+                    ),
+                    parse_mode="HTML",
+                )
+            except Exception:
+                pass
+            return
+
         amount = resolve_user_price(user)
 
         payment_id = await db.create_payment(
@@ -750,7 +810,7 @@ def build_contextual_query_keyboard(
     query: str,
     user: dict | None,
     has_active_plan: bool,
-    product_id: int,
+    product_id: int | None,
     price: float,
     bot_username: str,
     meal_ctx: dict | None = None,
@@ -787,6 +847,13 @@ def build_contextual_query_keyboard(
     # 5. Active Paid Workout Members (non-meal-plan queries): strictly no workout checkout button
     if has_active_plan:
         kb.button(text="📦 የእኔን እቅድ ተመልከት", callback_data="view_current_plan")
+        kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
+        kb.adjust(1)
+        return kb.as_markup()
+
+    # 4b. Profile incomplete for exact plan match -> send finish-form button instead of fake pay_22
+    if product_id is None:
+        kb.button(text="🎯 መጀመሪያ ፎርሙን ጨርስ (30 ሰከንድ)", callback_data="retarget_resume")
         kb.button(text="💬 አሰልጣኝ ህላዌን አናግር", url=f"https://t.me/{settings.SUPPORT_BOT_USERNAME}")
         kb.adjust(1)
         return kb.as_markup()

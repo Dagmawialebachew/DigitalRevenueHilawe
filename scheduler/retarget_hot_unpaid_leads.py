@@ -38,40 +38,57 @@ logging.basicConfig(
 logger = logging.getLogger("HOT_LEADS_RECOVERY")
 
 
-def get_fallback_product_id(lang: str, gender: str, level: str, freq: int) -> int:
+def get_fallback_product_id(lang: str | None, gender: str | None, level: str | None, freq: int | None) -> int | None:
     """
-    Guarantees a clean 949 ETB product match for all intake combinations.
+    Strictly maps a complete user profile to its exact catalog product ID.
+    Zero fake fallbacks:
+      - Returns None if language, gender, level, or frequency is missing/invalid.
+      - GLUTE_FOCUSED plans (#7, #8, #12, #16, #21, #25) are returned ONLY when level == 'GLUTE_FOCUSED' (female).
+      - BEGINNER / INTERMEDIATE / ADVANCED map to the exact shared (lang, level, freq) plan for both genders.
     """
-    lang = (lang or "AM").upper()
-    gender = (gender or "MALE").upper()
-    freq = freq if freq in (3, 4, 5) else 3
+    lang_u = (lang or "").strip().upper()
+    gender_u = (gender or "").strip().upper()
+    lvl_u = (level or "").strip().upper()
+    if lang_u not in ("AM", "EN") or gender_u not in ("MALE", "FEMALE"):
+        return None
+    try:
+        freq_i = int(freq) if freq is not None else None
+    except (TypeError, ValueError):
+        return None
+    if freq_i not in (3, 4, 5):
+        return None
 
-    if gender == "FEMALE":
-        # Female products in catalog (all 949 ETB)
-        if lang == "AM":
-            mapping = {3: 8, 4: 16, 5: 25}
-        else:
-            mapping = {3: 7, 4: 12, 5: 21}
-        return mapping.get(freq, 8 if lang == "AM" else 7)
+    if "GLUTE" in lvl_u:
+        if gender_u != "FEMALE":
+            return None
+        glute_map = {
+            "AM": {3: 8, 4: 16, 5: 25},
+            "EN": {3: 7, 4: 12, 5: 21},
+        }
+        return glute_map[lang_u][freq_i]
 
-    # Male products in catalog (all 949 ETB)
-    lvl = (level or "BEGINNER").upper()
-    if lang == "AM":
-        if "ADVANCED" in lvl:
-            mapping = {3: 6, 4: 15, 5: 24}
-        elif "INTERMEDIATE" in lvl:
-            mapping = {3: 5, 4: 14, 5: 23}
-        else:
-            mapping = {3: 4, 4: 13, 5: 22}
-        return mapping.get(freq, 4)
+    if "ADVANCED" in lvl_u:
+        lvl_key = "ADVANCED"
+    elif "INTERMEDIATE" in lvl_u:
+        lvl_key = "INTERMEDIATE"
+    elif "BEGINNER" in lvl_u:
+        lvl_key = "BEGINNER"
     else:
-        if "ADVANCED" in lvl:
-            mapping = {3: 3, 4: 11, 5: 19}
-        elif "INTERMEDIATE" in lvl:
-            mapping = {3: 2, 4: 10, 5: 18}
-        else:
-            mapping = {3: 1, 4: 9, 5: 17}
-        return mapping.get(freq, 1)
+        return None
+
+    shared_map = {
+        "AM": {
+            "BEGINNER": {3: 4, 4: 13, 5: 22},
+            "INTERMEDIATE": {3: 5, 4: 14, 5: 23},
+            "ADVANCED": {3: 6, 4: 15, 5: 24},
+        },
+        "EN": {
+            "BEGINNER": {3: 1, 4: 9, 5: 17},
+            "INTERMEDIATE": {3: 2, 4: 10, 5: 18},
+            "ADVANCED": {3: 3, 4: 11, 5: 19},
+        },
+    }
+    return shared_map[lang_u][lvl_key][freq_i]
 
 
 def render_hot_lead_message(user: Dict[str, Any]) -> Tuple[str, InlineKeyboardMarkup]:
@@ -102,7 +119,7 @@ def render_hot_lead_message(user: Dict[str, Any]) -> Tuple[str, InlineKeyboardMa
     obstacle = (user.get("obstacle") or "DIET").upper()
     level = user.get("level") or "BEGINNER"
 
-    product_id = user.get("product_id") or get_fallback_product_id(lang, "FEMALE" if is_female else "MALE", level, freq)
+    product_id = get_fallback_product_id(lang, user.get("gender"), user.get("level"), user.get("frequency"))
 
     if lang == "AM":
         # ──────────────────────────────────────────────────────────
@@ -217,7 +234,7 @@ def render_hot_lead_message(user: Dict[str, Any]) -> Tuple[str, InlineKeyboardMa
             [
                 InlineKeyboardButton(
                     text=btn_text,
-                    callback_data=f"pay_{product_id}"
+                    callback_data=f"pay_{product_id}" if product_id else "retarget_resume"
                 )
             ]
         ]
@@ -376,7 +393,7 @@ async def run_launch(db: Database, bot: Bot, days: int = 7):
                 sent += 1
                 await db.execute(
                     "UPDATE users SET last_broadcast_msg_id = $1, matched_product_id = $2 WHERE telegram_id = $3",
-                    msg.message_id, u.get("product_id") or get_fallback_product_id(u.get("language", "AM"), u.get("gender", "MALE"), u.get("level", "BEGINNER"), u.get("frequency", 3)), uid
+                    msg.message_id, get_fallback_product_id(u.get("language"), u.get("gender"), u.get("level"), u.get("frequency")), uid
                 )
             except TelegramForbiddenError:
                 blocked += 1
