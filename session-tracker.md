@@ -8,12 +8,12 @@
 
 | Metric | Status / Value |
 | --- | --- |
-| **Active Task / Request** | Build Honest Real-Time AI Usage & Cost Hub (`ai_usage_logs`, `services/ai_usage.py`, `api/api.py`, Mini App `AiUsageView.jsx`) |
+| **Active Task / Request** | Fix Meal Plan Approve Blocker, Deliver Samrawit Addisu V5 FINAL (`ACTIVE`), Wire Meal Plan AI Usage Logging & Push All Fixes |
 | **Session Status** | ✅ **COMPLETED** |
 | **Overall Progress** | `[████████████████████] 100%` |
-| **Session Started** | 2026-12-29 22:11:13 (EAT) |
-| **Last Updated** | 2026-12-29 22:18:30 (EAT) |
-| **Current In-Flight Step** | AI Usage & Cost Hub built, migration `0015` live in Neon, round-trip DB test passed — ready to commit & push both repos on approval |
+| **Session Started** | 2026-12-30 10:15:00 (EAT) |
+| **Last Updated** | 2026-12-30 10:43:00 (EAT) |
+| **Current In-Flight Step** | Samrawit V5 (`id=59`) approved & delivered (`msg 597437`, `Order #123 ACTIVE`); Meal Plan group card `597105` updated (`replies 597438, 597439`); committing & pushing all 6 source fixes + tracker |
 
 ---
 
@@ -21,15 +21,14 @@
 
 ### Current Session Tasks
 
-- [x] **Milestone 1: Migration & AI Usage Service** — Created [0015_add_ai_usage_logs.sql](file:///d:/The%20hobby%202/DigitalRevenueHilawe/database/migrations/0015_add_ai_usage_logs.sql), applied live in Neon Postgres, built [services/ai_usage.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/ai_usage.py) with published Gemini per-1M pricing & non-blocking logging.
-- [x] **Milestone 2: Wire Live Gemini Call Sites & API Endpoints** — Hooked [coach_ai.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_ai.py), [coach_rag.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/coach_rag.py), and [verify.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/verify.py) to log real `usageMetadata`, added `/api/admin/ai-usage/{summary,logs,pricing}` in [api/api.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/api/api.py).
-- [x] **Milestone 3: Build Mini App `AI Usage` Tab** — Created [AiUsageView.jsx](file:///d:/The%20hobby%202/DigitalRevenueHilaweMiniApp/src/views/AiUsageView.jsx) (`KPIs`, `Chart.js` stacked daily trend + feature donut, feature suite cards, transparent All-In Tech Cost card, scale/model simulator, live filterable request feed) and wired `App.jsx`, `Sidebar.jsx`, `Header.jsx`, `api.js`.
-- [x] **Milestone 4: Verify End-to-End** — `py_compile` exit `0`, live Neon round-trip smoke test passed (`remaining=0`), JSX delimiter balance verified (`0/0/0` across all 5 files).
-- [x] Render and check portions and totals
-- [x] Inspect all pages and refine
+- [x] **Milestone 1: Apply Permanent Source Fixes** — Updated [helpers.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/helpers.py), [swaps.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/swaps.py), and [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py) for EFCT sweet-potato swap ratios (`C004` `143/129`, `C007` `374/129`), `የበሰለና የተንጠፈጠፈ ሽምብራ` (cooked & drained chickpeas), and cooked rice cup scale (`150 g = 1 cup`).
+- [x] **Milestone 2: Build V4 FINAL PDF & Automated Checks** — Built [Samrawit-Addisu-15days-Plan-V4-FINAL.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Samrawit-Addisu-15days-Plan-V4-FINAL.pdf) (`28` pages, `2,503.8 KB`, `84` interactive checkboxes, `VERIFIED / HS` seal, `0` unbalanced parens).
+- [x] **Milestone 3: Visually Inspect Key Pages & Polish** — Inspected pages `1–28`, caught & fixed `የታጠፈ` ("folded") → `የተንጠፈጠፈ` ("drained") on `p. 3, 5, 15, 17, 25` + `helpers.py`, and fixed `ውሃ 2.3–3.0 ሊ` line-wrap on `p. 18`. Rebuilt and re-verified.
+- [x] **Milestone 4: Dispatch V4 FINAL to Meal Plan Group** — Registered V4 (`id = 58`, superseded V3 `id = 57`), stored Telegram `file_id`, and posted Review Card (`597090`) + PDF (`597091`) with all 4 inline buttons to `-5592866261`.
 ---
 
-## 📦 Recent Session Deliverables & File Links
+## 📦 Recent Session Deliverables & File Links
+
 
 [Photographic edition](./Codex-Template-Sample.pdf) · [First proof](./scratch/codex-v1.pdf) · [Artwork](./scratch/codex-art/)
 
@@ -52,11 +51,72 @@
 
 ---
 
-## 📜 Historical Session Log
+## 📜 Historical Session Log
+
+### Session: 2026-12-30 — Approve Fix, Samrawit V5 Delivery (`ACTIVE`) & Push
+
+* **Root Cause Fixed in [review_repository.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/review_repository.py):**
+  - `Order #123` was still stuck on `GENERATION_FAILED` (from Dec 27 `job_id = 22`), blocking `approve_version()`.
+  - Removed hard `DOCX + PDF` requirement so PDF-only versions approve cleanly.
+  - Added `skip_rerender` guard (`skip_rerender_on_approve` / `post_gena_part2` / `coach_review_edits_v5`) so custom/coach-reviewed PDFs never get overwritten on approve.
+* **Live Delivery (`Order #123`, `user_id = 356967550`):**
+  - `V5 (id=59)` → `DELIVERED`, `Order #123` → **`ACTIVE`** (`order_version=12`, dates `2026-12-30..2027-01-13`, `duration_days=7` paid + bonus Genna week).
+  - Sent exact V5 FINAL PDF (`28` pages, `telegram_file_id` preserved untouched) with short English Coach Hilawe caption (`msg 597437`).
+  - Updated Meal Plan group (`-5592866261`) card `597105` to `approved_keyboard` + threaded replies `597438` and `597439`.
+* **Additional Fixes Shipped Together:** [helpers.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/helpers.py), [swaps.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/swaps.py), [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py), [ai_usage.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/services/ai_usage.py), and [gemini_coach.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/ai/gemini_coach.py).
+
+### Session: 2026-12-29 (Part 8) — Samrawit Addisu V5 FINAL + Full DB Logging
+
+* **Deliverable:** [Samrawit-Addisu-15days-Plan-V5-FINAL.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Samrawit-Addisu-15days-Plan-V5-FINAL.pdf) (`28` pages, `2,526.9 KB`, `84` interactive checkboxes, `VERIFIED / HS` seal, `0` unbalanced parens).
+* **Database Records Saved (`Order #123`):**
+  - `meal_plan_versions`: **`5` total versions** (`V1=55`, `V2=56`, `V3=57`, `V4=58 SUPERSEDED`, **`V5=59 REVIEW_PENDING`**) with `coach_review_edits_v5` + updated `A007` note stored right inside `plan_json`.
+  - `meal_plan_reviews`: **`2` review log entries** (Coach V4 feedback on `id=58`, V5 applied record on `id=59`).
+  - `meal_plan_artifacts`: V5 PDF path, SHA-256, size, and `telegram_file_id` stored.
+  - `meal_orders`: `current_plan_version_id = 59`, bumped `version = 8`.
+* **Group Dispatch (`-5592866261`):** Review Card `597105` + PDF `597106` with all 4 inline buttons.
+* **Coach Hilawe V4 Review Fixes (All Applied):**
+  - Separated fridge `4°C` vs freezer `−18°C` notes (`pp. 12, 14, 23`, incl. Jan 8 fish).
+  - Kept `10 g` olive oil with `በግምት ¾ የሾርባ ማንኪያ` (`pp. 8, 10, 18, 28`).
+  - Jan 4 firm tofu note (`~17 g protein/100 g`) + `20 g` PB = `በግምት 1⅓ የሾርባ ማንኪያ` (`p. 10`).
+  - Swap disclaimer on `pp. 5, 11, 17, 22`; tilapia labeled `1,550 (+63 ግ)` (`p. 12`).
+  - Exact cooked rice cup scale (`150 g/cup`): `~0.93 / ~0.57 / ~1.27` on `pp. 5, 18, 21` (plus permanent fix in [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py)).
+
+### Session: 2026-12-29 (Part 7) — Samrawit Addisu V4 FINAL (28-Page Combined PDF)
+
+* **Deliverable:** [Samrawit-Addisu-15days-Plan-V4-FINAL.pdf](file:///d:/The%20hobby%202/DigitalRevenueHilawe/Samrawit-Addisu-15days-Plan-V4-FINAL.pdf) (`28` pages, `2,503.8 KB`, `84` interactive checkboxes, `VERIFIED / HS` seal, `0` unbalanced parens).
+* **Coach Hilawe V3 Review Edits Applied:**
+  - Whole-produce EFCT market weights, boneless tilapia (`2.2 kg` / `490 g`), usable tofu (`704 g` / `387 g`), `1.7 kg` injera, `12`-egg carton + exact breakdown on `pp. 12–13, 23–24`.
+  - Full-batch scaling notes (`pp. 12, 23`), 2-day `4°C` fish storage rule (`p. 12`), nutrition heading replacing `4°C` (`p. 13`).
+  - Explicit `(ጾም)` tags (`p. 4`), all 4 recipe links (`pp. 3, 15, 25, 26`), Coach's exact Dec 30 & Jan 6 reminders (`p. 5`), consistent hydration wording (`pp. 2, 14, 28`).
+  - Exact scaled Egg Firfir (`450 g`, `p. 15`), `+49 kcal` Ayib clarity note (`p. 18`), check-in reminder (`p. 22`), `90% ቀጭን / 10% ስብ` mince + exact scaled `275 g` Doro Wot (`31 g` egg, `p. 26`), `2–3` morning weigh-ins averaged + fibre check (`p. 27`).
+* **Permanent Code Fixes (Uncommitted Locally):** [helpers.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/helpers.py), [swaps.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/generation/swaps.py), [html_pdf_renderer.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/meal_plan/documents/html_pdf_renderer.py) — EFCT sweet-potato swap ratios (`155/222/105/174 g`), cooked rice cup scale (`150 g = 1 cup`), and safe `else` branch for empty `familiar`.
+* **Visual Check Catches Fixed Before Delivery:** Replaced `የታጠፈ` ("folded") with `የተንጠፈጠፈ` ("drained") across `p. 3, 5, 15, 17, 25` and `helpers.py`, plus fixed `ውሃ 2.3–3.0 ሊ` line wrap on `p. 18`.
+* **Status:** Dispatched **V4 (`id = 58`)** to `-5592866261` (`card_msg_id = 597090`, `pdf_msg_id = 597091`, Telegram `file_id` stored, V3 `id = 57` superseded). Ready to push the 3 permanent code fixes on request.
+
 
 - 2026-12-28 13:44:52 (EAT) — Redesigned all 15 pages. Checked 30 calendar links, 32 write-in fields, 41 checkboxes and daily sums. Kept the first proof.
 
 - 2026-12-28 12:38:35 (EAT) — Completed the Amharic comparison proof. Inspected 15 pages, checked 28 swaps and seven daily totals, and rebuilt 41 grocery quantities from final portions. No delivery.
+
+### Session: 2026-12-30 (Part 2) — Fixed Partial Approval Recording (`#976` & `2db3d7e`)
+
+* **Root Cause:** Underpayment button `✅ APPROVE PARTIAL AMOUNT` in [handlers/forensic_stamp.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/forensic_stamp.py) called the same `approve_{payment_id}` handler as full approvals, leaving `payments.amount` at the inflated invoice price (`1,299.00`).
+* **Live Bank Check (`#976`, `ሩት ብርሀኔ`, `FT26364S14PK`):** Verified directly against CBE's PDF server (`0` Veritas credits) — `RUTH BIRHANE MULAT → HILAWE SEMA MELESE`, actual settled amount = **`350.00 ETB`**.
+* **DB Fix:** Updated `payments.id = 976` from `1,299.00` → **`350.00`** (`UPDATE 1`).
+* **Code Fix Pushed (`2db3d7e`):** [handlers/forensic_stamp.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/forensic_stamp.py) encodes settled cash in `approve_partial_{payment_id}_{amount}` (labeled with exact ETB); [handlers/admin.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/admin.py) updates `payments.amount` (only while `status = 'pending'`) and prints `Recorded Amount: X ETB (Partial)` on the group card. Tests passed.
+
+### Session: 2026-12-30 — Removed Fake Product Fallbacks & Fixed Strict Matching (`93afed3`)
+
+* **Root Causes Found:**
+  1. Broadcast buttons fell back to `or 22` (`AM/MALE/BEGINNER/5x`) when `matched_product_id` was `NULL`, and `initiate_payment` trusted `pay_22` blindly instead of resolving from the user's real profile.
+  2. `get_fallback_product_id` in [retarget_hot_unpaid_leads.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scheduler/retarget_hot_unpaid_leads.py) forced all `FEMALE` users onto `GLUTE_FOCUSED` (`#8/#16/#25`) even when they picked `BEGINNER`/`INTERMEDIATE`/`ADVANCED`.
+  3. `products.id = 12` (`EN 4x Glute`) had typo `gender='MALE'` — fixed in Postgres (`UPDATE 1`).
+* **Fix Pushed (`93afed3`):**
+  1. [handlers/payment.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/handlers/payment.py): `resolve_user_product_id` returns exact match or `None` (**zero fake fallbacks**). Both `initiate_payment` (`pay_*`) and `handle_direct_proof_photo` ask incomplete users to finish the 30-sec form (`retarget_resume`) instead of guessing.
+  2. [scheduler/retarget_hot_unpaid_leads.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scheduler/retarget_hot_unpaid_leads.py): `GLUTE_FOCUSED` only when `level == 'GLUTE_FOCUSED'` (female); shared `(lang, level, freq)` plans for `BEGINNER`/`INTERMEDIATE`/`ADVANCED`.
+* **Checks:** All strict-matching assertions passed (`py_compile` + unit checks).
+* **Dec 27–30 Scan (`95` approved):** `57` exact match · **`37` wrong plan delivered** (`16` wrong `#22` + `20` forced `GLUTE_FOCUSED` + `1` stale EN `#7`) · **`1` incomplete profile (`#890`)**.
+* **Corrected Resend ([resend_18_exact_plans.py](file:///d:/The%20hobby%202/DigitalRevenueHilawe/scratch/resend_18_exact_plans.py)):** Sent exact right PDFs + polite note + updated `payments.product_id` & `users.matched_product_id` to all **`18/18` targeted buyers** (`16` wrong `#22` incl. `TH` `#929 → #4`, `#970` `Nardos → #4`, and `yeam` `#957 → #14`) — **`0` blocked, `0` failed**. Remaining `19` `GLUTE_FOCUSED` women and incomplete `#890` left untouched per founder instruction.
 
 ### Session: 2026-12-29 (Part 6) — Final Dec 29 Close (`101,248 Br` Dec Record!)
 

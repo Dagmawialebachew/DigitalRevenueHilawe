@@ -609,33 +609,36 @@ def _format_portion(item: dict[str, Any], is_am: bool, foods_map: dict[str, Any]
     if fid == "P009":
         return name, g, ("ከመዘፈቁ በፊት ይመዝኑ" if is_am else "Weigh dry before soaking")
     if fid in ("T001", "T002"):
+        # Standard oil level tablespoon ≈ 13.5g (half tbsp ≈ 6.8g, ¾ tbsp ≈ 10.1g)
         if g <= 6:
             hint = "1 የሻይ ማንኪያ" if is_am else "about 1 tsp"
+        elif 8 <= g <= 11:
+            hint = "በግምት ¾ የሾርባ ማንኪያ" if is_am else "about ¾ tbsp"
+        elif 12 <= g <= 15:
+            hint = "1 የሾርባ ማንኪያ" if is_am else "about 1 tbsp"
         else:
-            tbsp = max(0.5, round((g / 14.0) * 2) / 2)
-            hint = f"{tbsp:g} የሾርባ ማንኪያ" if is_am else f"about {tbsp:g} tbsp"
+            tbsp = max(0.5, round((g / 13.5) * 4) / 4)
+            hint = f"በግምት {tbsp:g} የሾርባ ማንኪያ" if is_am else f"about {tbsp:g} tbsp"
     elif fid in ("C003", "C004"):
-        # Standard cooked rice cup = 150g everywhere (never label both 140g and 200g as "1 cup")
-        if g >= 240:
-            hint = "1 ⅔ ሲኒ የበሰለ" if is_am else "~1⅔ cups cooked"
-        elif g >= 210:
-            hint = "1 ከግማሽ ሲኒ የበሰለ" if is_am else "~1½ cups cooked"
-        elif g >= 175:
-            hint = "1 ከሩብ ሲኒ የበሰለ" if is_am else "~1¼ cups cooked"
-        elif g >= 130:
-            hint = "1 ሲኒ የበሰለ" if is_am else "~1 cup cooked"
+        # Standard cooked rice cup = 150g everywhere (exact ratio matching Page 28!)
+        if abs(g - 150) <= 2:
+            hint = "1 ሲኒ የበሰለ" if is_am else "1 cup cooked"
         else:
-            hint = "ግማሽ ሲኒ የበሰለ" if is_am else "~½ cup cooked"
+            cups = round(g / 150.0, 2)
+            hint = f"~{cups:g} ሲኒ የበሰለ" if is_am else f"~{cups:g} cups cooked"
     elif fid == "T004":
         # Standard peanut butter spoon = 15g per level tablespoon everywhere
         if g <= 11:
             hint = "2 የሻይ ማንኪያ" if is_am else "about 2 tsp"
         elif g <= 17:
             hint = "1 የሾርባ ማንኪያ" if is_am else "1 level tbsp"
-        elif g <= 23:
+        elif g <= 21:
+            hint = "በግምት 1⅓ የሾርባ ማንኪያ" if is_am else "about 1⅓ tbsp"
+        elif g <= 24:
             hint = "1 ከግማሽ የሾርባ ማንኪያ" if is_am else "1½ level tbsp"
         else:
-            hint = "2 የሾርባ ማንኪያ" if is_am else "2 level tbsp"
+            tbsp = round((g / 15.0) * 2) / 2
+            hint = f"{tbsp:g} የሾርባ ማንኪያ" if is_am else f"{tbsp:g} level tbsp"
     elif fid == "C007":
         if g >= 90:
             hint = "1 ከሩብ ሲኒ ጥሬ" if is_am else "about 1¼ cups dry"

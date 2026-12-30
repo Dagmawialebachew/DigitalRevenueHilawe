@@ -92,10 +92,13 @@ def build_exchange_options(
                     # Ethiopian FCT white-teff injera to boiled white-fleshed sweet potato:
                     # 60g injera ≈ 70g, 120g ≈ 140g, 180g ≈ 210g, 240g ≈ 280g
                     sg = float(max(70.0, round((base_grams / 60.0) * 70.0)))
+                elif cand_id == "C011" and food_id == "C007":
+                    # EFCT dry oats (374 kcal/100g) to boiled white sweet potato (129 kcal/100g): 60g -> 174g
+                    sg = float(max(50.0, round(base_grams * (374.0 / 129.0))))
                 elif cand_id == "C011" and food_id == "C004":
                     # EFCT cooked brown rice to boiled white-fleshed sweet potato:
-                    # 140g -> 155g, 180g -> 200g, 200g -> 222g (1.11x)
-                    sg = float(max(50.0, round(base_grams * 1.11)))
+                    # 140g -> 155g, 180g -> 200g, 200g -> 222g, 95g -> 105g
+                    sg = float(max(50.0, round(base_grams * (143.0 / 129.0))))
                 elif cand_id == "C011" and food_id == "C003":
                     # Ethiopian FCT cooked white rice to boiled white-fleshed sweet potato:
                     # 110g rice ≈ 100g, 220g rice ≈ 200g

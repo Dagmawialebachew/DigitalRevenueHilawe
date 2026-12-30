@@ -100,6 +100,25 @@ def extract_gemini_usage(response_json: Optional[Dict[str, Any]]) -> Dict[str, i
     }
 
 
+def extract_genai_sdk_usage(response: Any) -> Dict[str, int]:
+    """Extract token counts from a google-genai SDK response object."""
+    meta = getattr(response, "usage_metadata", None)
+    if meta is None:
+        return {"input_tokens": 0, "output_tokens": 0, "cached_tokens": 0, "total_tokens": 0}
+    in_tok = int(getattr(meta, "prompt_token_count", None) or 0)
+    out_tok = int(getattr(meta, "candidates_token_count", None) or 0) + int(
+        getattr(meta, "thoughts_token_count", None) or 0
+    )
+    cached_tok = int(getattr(meta, "cached_content_token_count", None) or 0)
+    total_tok = int(getattr(meta, "total_token_count", None) or (in_tok + out_tok))
+    return {
+        "input_tokens": max(0, in_tok),
+        "output_tokens": max(0, out_tok),
+        "cached_tokens": max(0, cached_tok),
+        "total_tokens": max(0, total_tok),
+    }
+
+
 def _estimate_text_tokens(text: str) -> int:
     """Lightweight fallback token estimate when an endpoint (e.g. embedContent) omits usageMetadata."""
     if not text:
@@ -214,12 +233,40 @@ async def log_ai_usage(
 
 
 def schedule_ai_usage_log(**kwargs: Any) -> None:
-    """Fire-and-forget wrapper so Telegram replies never wait on usage logging."""
+    """Fire-and-forget wrapper so user flows never wait on usage logging.
+
+    Works both inside an async event loop and from sync/CLI call sites.
+    """
     try:
         loop = asyncio.get_running_loop()
         loop.create_task(log_ai_usage(**kwargs))
     except RuntimeError:
-        pass
+        import threading
+
+        def _run_sync() -> None:
+            async def _insert_once() -> None:
+                dsn = os.getenv("DATABASE_URL")
+                if not dsn:
+                    try:
+                        from config import settings
+                        dsn = getattr(settings, "DATABASE_URL", None)
+                    except Exception:
+                        dsn = None
+                if not dsn:
+                    return
+                import asyncpg
+                conn = await asyncpg.connect(dsn, timeout=5)
+                try:
+                    await log_ai_usage(db=conn, **kwargs)
+                finally:
+                    await conn.close()
+
+            try:
+                asyncio.run(_insert_once())
+            except Exception as exc:
+                logger.debug("sync log_ai_usage skipped: %s", exc)
+
+        threading.Thread(target=_run_sync, daemon=True).start()
 
 
 def get_pricing_config(fx_rate: float = DEFAULT_USD_TO_ETB) -> Dict[str, Any]:

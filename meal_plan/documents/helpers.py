@@ -344,10 +344,22 @@ def format_swap_text(meal: Any, swap_item: dict[str, Any], is_am: bool = True) -
             familiar = "1 መካከለኛ ነጭ ስኳር ድንች" if is_am else "1 medium white sweet potato"
         else:
             familiar = "ግማሽ መካከለኛ ነጭ ስኳር ድንች" if is_am else "½ medium white sweet potato"
-    elif fid == "C011" and for_fid in ("C003", "C004"):
+    elif fid == "C011" and for_fid == "C004":
+        # EFCT cooked brown rice (143 kcal/100g) to boiled white sweet potato (129 kcal/100g):
+        # 140g -> 155g, 180g -> 200g, 200g -> 222g, 95g -> 105g
+        rice_item = next((it for it in (meal.get("items") or []) if str(it.get("food_id") or "") == "C004"), None)
+        rice_g = float((rice_item or {}).get("grams") or 140.0)
+        grams_val = float(max(50.0, round(rice_g * (143.0 / 129.0))))
+        if grams_val >= 210.0:
+            familiar = "1 ከግማሽ መካከለኛ ነጭ ስኳር ድንች" if is_am else "1 ½ medium white sweet potatoes"
+        elif grams_val >= 130.0:
+            familiar = "1 መካከለኛ ነጭ ስኳር ድንች" if is_am else "1 medium white sweet potato"
+        else:
+            familiar = "1 ትንሽ ነጭ ስኳር ድንች" if is_am else "1 small white sweet potato"
+    elif fid == "C011" and for_fid == "C003":
         # Ethiopian FCT cooked white rice to boiled white-fleshed sweet potato:
-        # 110g rice ≈ 100g, 250g rice ≈ 227g
-        rice_item = next((it for it in (meal.get("items") or []) if str(it.get("food_id") or "") in ("C003", "C004")), None)
+        # 110g rice ≈ 100g, 220g rice ≈ 200g
+        rice_item = next((it for it in (meal.get("items") or []) if str(it.get("food_id") or "") == "C003"), None)
         rice_g = float((rice_item or {}).get("grams") or 110.0)
         grams_val = float(max(50.0, round(rice_g * (100.0 / 110.0))))
         if grams_val >= 210.0:
@@ -356,6 +368,15 @@ def format_swap_text(meal: Any, swap_item: dict[str, Any], is_am: bool = True) -
             familiar = "1 መካከለኛ ነጭ ስኳር ድንች" if is_am else "1 medium white sweet potato"
         else:
             familiar = "1 ትንሽ ነጭ ስኳር ድንች" if is_am else "1 small white sweet potato"
+    elif fid == "C011" and for_fid == "C007":
+        # EFCT dry oats (374 kcal/100g) to boiled white sweet potato (129 kcal/100g): 60g -> 174g
+        oat_item = next((it for it in (meal.get("items") or []) if str(it.get("food_id") or "") == "C007"), None)
+        oat_g = float((oat_item or {}).get("grams") or 50.0)
+        grams_val = float(max(50.0, round(oat_g * (374.0 / 129.0))))
+        familiar = "1 መካከለኛ ነጭ ስኳር ድንች" if is_am else "1 medium white sweet potato"
+    elif fid == "P002" and for_fid == "P013":
+        # Label preparation state explicitly: cooked & drained chickpeas
+        swap_name = "የበሰለና የተንጠፈጠፈ ሽምብራ" if is_am else "cooked, drained chickpeas"
     elif for_fid == "A018" and fid == "A011":
         # Match EPHI plain ayib protein (16.2 g / 100 g) using 2 whole eggs (100 g = 12.6 g P)
         # plus cooked egg whites (0.124 g P / g): 100 g -> ~25 g P, 130 g -> ~29 g P, 160 g -> ~32 g P
@@ -398,6 +419,8 @@ def format_swap_text(meal: Any, swap_item: dict[str, Any], is_am: bool = True) -
                 detail = f"{swap_name} ({swap_qty} — {fam_clean})"
             else:
                 detail = f"{swap_name} ({swap_qty})"
+    else:
+        detail = f"{swap_name} ({swap_qty})"
 
     # Clean double em-dashes
     detail = re.sub(r"—{2,}", " — ", detail)

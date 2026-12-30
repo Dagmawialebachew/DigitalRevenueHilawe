@@ -484,12 +484,12 @@ class MealPlanReviewRepository:
                 if not in_place_revision and order["state"] != "REVIEW_PENDING":
                     raise ConcurrentUpdate("This plan version is no longer awaiting approval")
 
-                artifact_count = await conn.fetchval(
-                    "SELECT COUNT(*) FROM meal_plan_artifacts WHERE plan_version_id=$1 AND artifact_type IN ('DOCX','PDF')",
+                pdf_exists = await conn.fetchval(
+                    "SELECT COUNT(*) FROM meal_plan_artifacts WHERE plan_version_id=$1 AND artifact_type='PDF'",
                     plan_version_id,
                 )
-                if int(artifact_count or 0) != 2:
-                    raise ConcurrentUpdate("Both DOCX and PDF artifacts are required before approval")
+                if int(pdf_exists or 0) < 1:
+                    raise ConcurrentUpdate("A PDF artifact is required before approval")
 
                 plan_json = version.get("plan_json")
                 if isinstance(plan_json, str):
@@ -500,8 +500,14 @@ class MealPlanReviewRepository:
                 # Advisory review warnings (logged for audit, do not block approval)
                 warnings = review_warning_lines(plan_json) if plan_json else []
 
-                # Option A: Compile clean client PDF upon approval (for generated plans)
-                if plan_json and version.get("source") != "MANUAL_REPLACEMENT":
+                # Preserve custom multi-part / coach-reviewed PDFs instead of overwriting them
+                skip_rerender = bool(
+                    plan_json.get("skip_rerender_on_approve")
+                    or plan_json.get("post_gena_part2")
+                    or plan_json.get("coach_review_edits_v5")
+                )
+                # Option A: Compile clean client PDF upon approval (for standard generated plans)
+                if plan_json and version.get("source") != "MANUAL_REPLACEMENT" and not skip_rerender:
                     name = str(version.get("full_name") or "Meal Plan Client")
                     plan_public_id = f"MP-{version['order_id']:06d}"
                     duration_days = int(version.get("duration_days") or 7)

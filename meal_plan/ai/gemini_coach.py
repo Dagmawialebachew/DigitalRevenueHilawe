@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import re
+import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -170,6 +171,7 @@ Return your response strictly as valid JSON matching this schema:
 }}
 """
         try:
+            t0 = time.monotonic()
             response = self.client.models.generate_content(
                 model=self.model,
                 contents=prompt,
@@ -178,6 +180,20 @@ Return your response strictly as valid JSON matching this schema:
                     temperature=0.2,
                 )
             )
+            latency_ms = int((time.monotonic() - t0) * 1000)
+            try:
+                from services.ai_usage import extract_genai_sdk_usage, schedule_ai_usage_log
+                schedule_ai_usage_log(
+                    feature="meal_plan",
+                    model=self.model,
+                    usage=extract_genai_sdk_usage(response),
+                    fallback_text=prompt + (response.text or ""),
+                    latency_ms=latency_ms,
+                    status="ok",
+                    meta={"op": "audit_plan_semantics", "client_name": answers.get("full_name")},
+                )
+            except Exception:
+                pass
             raw_text = response.text or "{}"
             data = json.loads(raw_text)
             return SemanticAuditResult(
@@ -262,6 +278,7 @@ Translate the Coach's feedback into JSON strictly adhering to:
 }}
 """
         try:
+            t0 = time.monotonic()
             response = self.client.models.generate_content(
                 model=self.model,
                 contents=prompt,
@@ -270,6 +287,20 @@ Translate the Coach's feedback into JSON strictly adhering to:
                     temperature=0.1,
                 )
             )
+            latency_ms = int((time.monotonic() - t0) * 1000)
+            try:
+                from services.ai_usage import extract_genai_sdk_usage, schedule_ai_usage_log
+                schedule_ai_usage_log(
+                    feature="meal_plan",
+                    model=self.model,
+                    usage=extract_genai_sdk_usage(response),
+                    fallback_text=prompt + (response.text or ""),
+                    latency_ms=latency_ms,
+                    status="ok",
+                    meta={"op": "synthesize_feedback_rule", "author": author},
+                )
+            except Exception:
+                pass
             raw_text = response.text or "{}"
             data = json.loads(raw_text)
             rule = FeedbackRule(
