@@ -16,6 +16,7 @@ Executed BEFORE any payment proof is forwarded to admin channels:
 from __future__ import annotations
 
 import asyncio
+import gc
 import html
 import io
 import logging
@@ -36,6 +37,19 @@ from handlers.verify import extract_local_data, verify_external, is_hilawe_recei
 
 logger = logging.getLogger("forensic_stamp")
 
+# Keep heavy image decoding/stamping 1-at-a-time so flash-sale bursts never OOM 512 MB hosts.
+_IMAGE_SEM_BY_LOOP: dict[int, asyncio.Semaphore] = {}
+
+
+def _get_image_sem() -> asyncio.Semaphore:
+    loop = asyncio.get_running_loop()
+    key = id(loop)
+    sem = _IMAGE_SEM_BY_LOOP.get(key)
+    if sem is None:
+        sem = asyncio.Semaphore(1)
+        _IMAGE_SEM_BY_LOOP[key] = sem
+    return sem
+
 
 def _sanitize_str(text: Any) -> str:
     """Sanitize strings for PIL TrueType rendering (stripping unprintable chars)."""
@@ -55,9 +69,12 @@ def stamp_audit_banner_to_bytes(
     Stamps high-contrast, large-font audit banner onto image and returns BytesIO.
     Matches the forensic design of the Master Audit system.
     """
-    # Ensure RGB
+    # Ensure RGB and cap width to keep RAM usage small on 512 MB hosts
     if img.mode != "RGB":
         img = img.convert("RGB")
+    if img.width > 1280:
+        ratio = 1280.0 / img.width
+        img = img.resize((1280, max(1, int(img.height * ratio))), Image.Resampling.LANCZOS)
 
     w, h = img.size
 
@@ -237,15 +254,17 @@ async def process_and_stamp_incoming_proof(
         "username": username or "No Username",
     }
 
+    img_buf: io.BytesIO | None = None
     try:
-        # 1. Download image into memory
-        file_info = await bot.get_file(proof_file_id)
-        img_buf = io.BytesIO()
-        await bot.download_file(file_info.file_path, destination=img_buf)
-        img_buf.seek(0)
+        async with _get_image_sem():
+            # 1. Download image into memory
+            file_info = await bot.get_file(proof_file_id)
+            img_buf = io.BytesIO()
+            await bot.download_file(file_info.file_path, destination=img_buf)
+            img_buf.seek(0)
 
-        # 2. Extract OCR and Local Clues (OCR.space + automatic Gemini Vision fallback)
-        local_data = await extract_local_data(img_buf)
+            # 2. Extract OCR and Local Clues (OCR.space + automatic Gemini Vision fallback)
+            local_data = await extract_local_data(img_buf)
         ref_id = local_data.get("ref") if local_data else None
         provider = local_data.get("provider", "CBE") if local_data else "CBE"
         raw_text = local_data.get("raw_text", "") if local_data else ""
@@ -405,25 +424,31 @@ async def process_and_stamp_incoming_proof(
                     payment_id, expected_amount, settled_amt, gap
                 )
 
-        # 8. Stamp the Visual Banner onto Image
-        img_buf.seek(0)
-        with Image.open(img_buf) as pil_img:
-            stamped_bytes_io = stamp_audit_banner_to_bytes(
-                pil_img,
-                amount=expected_amount,
-                pid=payment_id,
-                verdict_info=verdict,
-            )
+        # 8. Stamp the Visual Banner onto Image (under 1-at-a-time memory gate)
+        async with _get_image_sem():
+            img_buf.seek(0)
+            with Image.open(img_buf) as pil_img:
+                stamped_bytes_io = stamp_audit_banner_to_bytes(
+                    pil_img,
+                    amount=expected_amount,
+                    pid=payment_id,
+                    verdict_info=verdict,
+                )
 
-        photo_payload = BufferedInputFile(
-            stamped_bytes_io.getvalue(),
-            filename=f"audit_{stream}_{payment_id}.jpg"
-        )
+            photo_payload = BufferedInputFile(
+                stamped_bytes_io.getvalue(),
+                filename=f"audit_{stream}_{payment_id}.jpg"
+            )
+            stamped_bytes_io.close()
 
     except Exception as exc:
         logger.error("Error in forensic stamping pipeline for %s #%s: %s", stream, payment_id, exc, exc_info=True)
         # Safe fallback: send original proof photo without crashing
         photo_payload = proof_file_id
+    finally:
+        if img_buf is not None:
+            img_buf.close()
+        gc.collect()
 
     elapsed = time.perf_counter() - start_time
 

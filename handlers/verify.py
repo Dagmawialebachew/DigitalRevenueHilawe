@@ -259,7 +259,7 @@ def _preprocess_for_ocr(img_stream: io.BytesIO) -> bytes:
     img = Image.open(img_stream).convert("RGB")
     w, h = img.size
 
-    max_width = 1600
+    max_width = 1280
     min_width = 700
 
     if w > max_width:
@@ -644,16 +644,31 @@ def _is_plausible_ref(val: str | None) -> bool:
 def _decode_qr_from_bytes(image_bytes: bytes) -> str:
     """
     Decode QR payload directly from receipt image bytes using OpenCV.
-    Handles screenshots and photos of phone screens with crop + upscale fallback.
+    Memory-capped for 512 MB hosts: downscales large screenshots first and
+    caps any crop upscale so buffers stay small (~10-15 MB peak).
     """
     if _cv2 is None or _np is None or not image_bytes:
         return ""
 
+    arr = img = crop = gray = up = th = None
     try:
         arr = _np.frombuffer(image_bytes, dtype=_np.uint8)
         img = _cv2.imdecode(arr, _cv2.IMREAD_COLOR)
+        del arr
+        arr = None
         if img is None:
             return ""
+
+        # Cap full-image width first to avoid huge buffers on phone screenshots
+        h, w = img.shape[:2]
+        if w > 1100:
+            scale_down = 1100.0 / w
+            img = _cv2.resize(
+                img,
+                (1100, max(1, int(h * scale_down))),
+                interpolation=_cv2.INTER_AREA,
+            )
+
         det = _cv2.QRCodeDetector()
         data, _, _ = det.detectAndDecode(img)
         if data and data.strip():
@@ -662,17 +677,33 @@ def _decode_qr_from_bytes(image_bytes: bytes) -> str:
         h, _ = img.shape[:2]
         crop = img[int(h * 0.45):, :]
         gray = _cv2.cvtColor(crop, _cv2.COLOR_BGR2GRAY)
-        for scale in (1.5, 2.0, 3.0):
-            up = _cv2.resize(gray, None, fx=scale, fy=scale, interpolation=_cv2.INTER_CUBIC)
-            data, _, _ = det.detectAndDecode(up)
-            if data and data.strip():
-                return data.strip()
-            _, th = _cv2.threshold(up, 0, 255, _cv2.THRESH_BINARY + _cv2.THRESH_OTSU)
-            data, _, _ = det.detectAndDecode(th)
-            if data and data.strip():
-                return data.strip()
+        del crop, img
+        crop = img = None
+
+        data, _, _ = det.detectAndDecode(gray)
+        if data and data.strip():
+            return data.strip()
+
+        ch, cw = gray.shape[:2]
+        max_dim = max(ch, cw)
+        if max_dim < 1500 and max_dim > 0:
+            # Single bounded upscale (at most 1.5x, never above 1500px)
+            safe_scale = min(1.5, 1500.0 / max_dim)
+            if safe_scale > 1.05:
+                up = _cv2.resize(gray, None, fx=safe_scale, fy=safe_scale, interpolation=_cv2.INTER_CUBIC)
+                data, _, _ = det.detectAndDecode(up)
+                if data and data.strip():
+                    return data.strip()
+                _, th = _cv2.threshold(up, 0, 255, _cv2.THRESH_BINARY + _cv2.THRESH_OTSU)
+                del up
+                up = None
+                data, _, _ = det.detectAndDecode(th)
+                if data and data.strip():
+                    return data.strip()
     except Exception as exc:
         logger.debug("QR decode failed: %s", exc)
+    finally:
+        del arr, img, crop, gray, up, th
     return ""
 
 
